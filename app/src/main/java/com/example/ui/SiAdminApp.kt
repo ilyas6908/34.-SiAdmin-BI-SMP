@@ -13,19 +13,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Grading
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Grading
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MenuBook
-import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,10 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -67,6 +62,9 @@ import com.example.data.UiState
 import com.example.data.signOutGoogle
 import com.example.ui.components.AppFooterBar
 import com.example.ui.components.BuildNotificationStrip
+import com.example.ui.components.PillBottomNavigationBar
+import com.example.ui.components.PillNavItem
+import com.example.ui.components.PillNavigationRail
 import com.example.ui.components.ReleaseHistoryDialog
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.JurnalScreen
@@ -76,15 +74,16 @@ import com.example.ui.screens.PerangkatScreen
 import com.google.firebase.auth.FirebaseUser
 
 enum class AppTab(
+    val id: String,
     val label: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
-    HOME("Home", Icons.Rounded.Home, Icons.Outlined.Home),
-    PERANGKAT("Perangkat", Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
-    JURNAL("Jurnal", Icons.Rounded.EditNote, Icons.Outlined.EditNote),
-    NILAI("Nilai", Icons.Rounded.Grading, Icons.Outlined.Grading),
-    LAINNYA("Lainnya", Icons.Rounded.MoreHoriz, Icons.Outlined.MoreHoriz)
+    HOME("home", "Beranda", Icons.Rounded.Home, Icons.Outlined.Home),
+    PERANGKAT("perangkat", "Perangkat", Icons.Rounded.MenuBook, Icons.Outlined.MenuBook),
+    JURNAL("jurnal", "Jurnal", Icons.Rounded.EditNote, Icons.Outlined.EditNote),
+    NILAI("nilai", "Nilai", Icons.Rounded.Grading, Icons.Outlined.Grading),
+    LAINNYA("lainnya", "Lainnya", Icons.Rounded.GridView, Icons.Outlined.GridView)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,13 +114,24 @@ fun SiAdminApp(
     var showReleaseDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val navItems = remember {
+        AppTab.entries.map {
+            PillNavItem(
+                id = it.id,
+                label = it.label,
+                selectedIcon = it.selectedIcon,
+                unselectedIcon = it.unselectedIcon
+            )
+        }
+    }
+
     LaunchedEffect(vm) {
         vm.messages.collect { msg ->
             snackbarHostState.showSnackbar(msg)
         }
     }
 
-    // Back gesture from secondary tabs returns to Home
+    // Back gesture from secondary tabs returns to Beranda
     BackHandler(enabled = currentTab != AppTab.HOME) {
         currentTab = AppTab.HOME
     }
@@ -202,33 +212,13 @@ fun SiAdminApp(
             bottomBar = {
                 Column(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
                     if (!useRail) {
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.primary
-                        ) {
-                            AppTab.entries.forEach { tab ->
-                                val selected = currentTab == tab
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { currentTab = tab },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = tab.label
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = tab.label,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    },
-                                    modifier = Modifier.testTag("nav_tab_${tab.name.lowercase()}")
-                                )
+                        PillBottomNavigationBar(
+                            items = navItems,
+                            selectedId = currentTab.id,
+                            onSelect = { id ->
+                                AppTab.entries.firstOrNull { it.id == id }?.let { currentTab = it }
                             }
-                        }
+                        )
                     }
                     // Standar PAKETAPLIKASI.MD: Notifikasi Build (di atas footer) + Footer Aplikasi
                     BuildNotificationStrip(onClick = { showReleaseDialog = true })
@@ -242,32 +232,20 @@ fun SiAdminApp(
                     .padding(innerPadding)
             ) {
                 if (useRail) {
-                    NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .width(84.dp)
-                    ) {
-                        AppTab.entries.forEach { tab ->
-                            val selected = currentTab == tab
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { currentTab = tab },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
-                                    )
-                                },
-                                label = { Text(tab.label, maxLines = 1) },
-                                modifier = Modifier.testTag("rail_tab_${tab.name.lowercase()}")
-                            )
+                    PillNavigationRail(
+                        items = navItems,
+                        selectedId = currentTab.id,
+                        onSelect = { id ->
+                            AppTab.entries.firstOrNull { it.id == id }?.let { currentTab = it }
                         }
-                    }
+                    )
                 }
 
-                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                ) {
                     if (isBusy) {
                         LinearProgressIndicator(
                             modifier = Modifier.fillMaxWidth(),
@@ -351,6 +329,7 @@ fun SiAdminApp(
                                 assessments = assessments,
                                 onSaveStudent = vm::saveStudent,
                                 onDeleteStudent = vm::deleteStudent,
+                                onImportStudents = vm::importStudents,
                                 onSaveAssessment = vm::saveAssessment,
                                 onDeleteAssessment = vm::deleteAssessment,
                                 onNotify = vm::emitMessage

@@ -144,6 +144,18 @@ class SiAdminViewModel(
         }
     }
 
+    fun importStudents(students: List<StudentRecord>) {
+        viewModelScope.launch {
+            _isBusy.value = true
+            val result = repository.importStudentsBatch(students)
+            _isBusy.value = false
+            result.fold(
+                onSuccess = { count -> _messages.emit("$count siswa berhasil diimpor dari CSV.") },
+                onFailure = { e -> _messages.emit(e.localizedMessage ?: "Gagal mengimpor file CSV siswa.") }
+            )
+        }
+    }
+
     fun saveAssessment(record: AssessmentRecord, onDone: () -> Unit = {}) {
         runMutation("Nilai & kehadiran siswa tersimpan.") {
             repository.saveAssessment(record).also {

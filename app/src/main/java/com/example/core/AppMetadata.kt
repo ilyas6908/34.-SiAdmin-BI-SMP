@@ -25,6 +25,8 @@ object AppMetadata {
     const val APP_NAME = "SiAdmin BI SMP"
     const val DEVELOPER_NAME = "Ilyas Auliya Alqarany"
     const val PACKAGE_STANDARD_NAME = "PAKETAPLIKASI.MD"
+    const val SHARE_URL = "https://ais-pre-pvkcn5kwjifo2qyfspalha-462227003636.asia-east1.run.app"
+    const val GITHUB_PAGES_URL = "https://ilyas6908.github.io"
 
     val versionName: String
         get() = BuildConfig.VERSION_NAME
@@ -47,16 +49,38 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "1.1.0",
+            buildNumber = 3,
+            releaseDate = "01 Jan 2027",
+            headline = "Koreksi LJK Foto, Impor/Ekspor CSV, Validasi Cetak & Siap Vercel/GitHub",
+            highlights = listOf(
+                "Tab baru Koreksi LJK di menu Nilai: pilih foto LJK via Photo Picker, atur kunci jawaban A/B/C/D, centang jawaban siswa, hitung skor otomatis, dan simpan langsung ke Rekap Nilai.",
+                "Impor daftar siswa massal dari file CSV dan ekspor Rekap Nilai ke CSV (siap diolah ke e-Rapor, tanpa izin penyimpanan luas).",
+                "Kode validasi dokumen cetak unik di setiap PDF resmi A4.",
+                "Konfigurasi siap auto-deploy untuk GitHub Pages (.github/workflows/pages.yml) dan Vercel (vercel.json), lengkap dengan tombol salin tautan berbagi."
+            )
+        ),
+        ReleaseNote(
+            versionName = "1.0.1",
+            buildNumber = 2,
+            releaseDate = "01 Jan 2027",
+            headline = "Navigasi bawah pill-style responsif & halaman web GitHub Pages",
+            highlights = listOf(
+                "Navigasi bawah modern dengan kapsul aktif berbingkai (Beranda, Perangkat, Jurnal, Nilai, dan Lainnya berikon grid 4 kotak).",
+                "Responsif penuh di HP, foldable, tablet (NavigationRail pill-style), dan halaman web pendamping.",
+                "Standar navigasi bawah pill-style resmi ditambahkan ke PAKETAPLIKASI.MD."
+            )
+        ),
+        ReleaseNote(
             versionName = "1.0.0",
             buildNumber = 1,
             releaseDate = "01 Jan 2027",
             headline = "Rilis perdana: Perangkat Kelas 7–9, Cloud Google & Cetak PDF",
             highlights = listOf(
-                "Pengelompokan perangkat ajar Kurikulum Merdeka Fase D per Kelas 7, 8, dan 9 (CP/ATP, Prota, Promes, Modul Ajar, Asesmen).",
+                "Pengelompokan perangkat ajar Kurikulum Merdeka Fase D per Kelas 7, 8, dan 9.",
                 "Jurnal mengajar harian serta rekap nilai & kehadiran siswa per rombel.",
                 "Sinkronisasi cloud antarperangkat menggunakan akun Google (Firebase Firestore).",
-                "Cetak PDF A4 siap cetak dengan kop sekolah, blok tanda tangan, dan footer standar kiri-kanan.",
-                "Penerapan penuh standar PAKETAPLIKASI.MD: navigasi adaptif multi-perangkat, notifikasi build di atas footer, dan versi dinamis."
+                "Cetak PDF A4 siap cetak dengan kop sekolah, blok tanda tangan, dan footer standar kiri-kanan."
             )
         )
     )
@@ -66,29 +90,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v1.1",
+            targetVersion = "v1.2",
             title = "Asisten Modul Ajar & Rubrik AI",
             description = "Menyusun pemantik, diferensiasi belajar, LKPD, dan soal asesmen otomatis sesuai topik teks Kelas 7, 8, dan 9."
         ),
         RoadmapSuggestion(
-            targetVersion = "v1.2",
-            title = "Impor & Ekspor Daftar Siswa CSV",
-            description = "Unggah data rombel dari Dapodik/Excel dan ekspor rekap nilai akhir untuk diolah ke e-Rapor."
+            targetVersion = "v1.3",
+            title = "Deteksi Gelembung LJK Otomatis (OMR)",
+            description = "Pengenalan otomatis lingkaran hitam lembar jawaban menggunakan ML Kit / OpenCV dari kamera langsung."
         ),
         RoadmapSuggestion(
-            targetVersion = "v1.3",
+            targetVersion = "v1.4",
             title = "Jadwal Mengajar & Pengingat Jurnal",
             description = "Tampilan jadwal mingguan interaktif lengkap dengan pengingat mengisi jurnal dan target Prota/Promes."
         ),
         RoadmapSuggestion(
-            targetVersion = "v1.4",
-            title = "QR Validasi & Berbagi Paket MGMP",
-            description = "Menambahkan kode QR keaslian di footer dokumen cetak serta berbagi perangkat antar-rekan MGMP Bahasa Indonesia."
-        ),
-        RoadmapSuggestion(
             targetVersion = "v1.5",
-            title = "Logo Kop Surat Sekolah & Mode Hemat Tinta",
-            description = "Unggah logo resmi sekolah/pemda melalui Photo Picker dan pilihan cetak hitam-putih hemat tinta."
+            title = "Logo Kop Surat Sekolah & Berbagi Paket MGMP",
+            description = "Unggah logo resmi sekolah/pemda ke kop surat PDF serta berbagi paket perangkat antar-rekan MGMP."
         )
     )
 }

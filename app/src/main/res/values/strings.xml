@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">SiAdmin BI SMP</string>
     <string name="app_subtitle">Administrasi Guru Bahasa Indonesia</string>
-    <string name="nav_home">Home</string>
+    <string name="nav_home">Beranda</string>
     <string name="nav_perangkat">Perangkat</string>
     <string name="nav_jurnal">Jurnal</string>
     <string name="nav_nilai">Nilai</string>

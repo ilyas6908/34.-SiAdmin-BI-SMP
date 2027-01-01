@@ -411,6 +411,44 @@ class SiAdminRepository(private val db: FirebaseFirestore) {
         }
     }
 
+    suspend fun importStudentsBatch(students: List<StudentRecord>): Result<Int> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/students"
+        return try {
+            val uid = requireUserId()
+            if (students.isEmpty()) return Result.success(0)
+            val colRef = userDoc(uid).collection("students")
+            docPath = colRef.path
+            val limited = students.take(200)
+            val batch = db.batch()
+            limited.forEach { st ->
+                val cleanName = st.fullName.trim().take(120)
+                if (cleanName.isNotEmpty()) {
+                    val docRef = colRef.document()
+                    val cleanGrade = if (st.grade in GradeLevels) st.grade else 7
+                    val cleanGender = if (st.gender == "P") "P" else "L"
+                    val payload = mapOf(
+                        "userId" to uid,
+                        "fullName" to cleanName,
+                        "nisn" to st.nisn.trim().take(30),
+                        "gender" to cleanGender,
+                        "grade" to cleanGrade,
+                        "classGroup" to st.classGroup.trim().ifBlank { defaultClassGroupForGrade(cleanGrade) }.take(30),
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                    batch.set(docRef, payload)
+                }
+            }
+            batch.commit().await()
+            Result.success(limited.size)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
     // --- ASSESSMENTS ---
 
     fun observeAssessments(): Flow<List<AssessmentRecord>> = flow {
