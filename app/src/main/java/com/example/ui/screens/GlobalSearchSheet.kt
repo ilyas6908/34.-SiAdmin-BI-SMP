@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.core.CounselingLogStore
 import com.example.core.ImportedPdfStore
+import com.example.core.LanguageReferenceBank
 import com.example.core.LiteracyLogStore
 import com.example.core.MindMapStore
 import com.example.core.ParentMeetingStore
@@ -45,12 +46,19 @@ import com.example.data.StudentRecord
 import com.example.data.TeachingDevice
 import com.example.data.TeachingJournal
 
+data class SearchRoute(
+    val targetTab: String, // "perangkat", "jurnal", "nilai"
+    val grade: Int? = null,
+    val nilaiSubTab: Int? = null,
+    val openAction: String? = null
+)
+
 private data class SearchHit(
     val id: String,
     val badge: String,
     val title: String,
     val subtitle: String,
-    val targetTab: String // "perangkat", "jurnal", "nilai"
+    val route: SearchRoute
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,7 +68,7 @@ fun GlobalSearchSheet(
     journals: List<TeachingJournal>,
     students: List<StudentRecord>,
     assessments: List<AssessmentRecord>,
-    onNavigate: (String) -> Unit,
+    onNavigate: (SearchRoute) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -80,40 +88,158 @@ fun GlobalSearchSheet(
         if (q.isEmpty()) return@remember emptyList()
 
         students.filter { it.fullName.lowercase().contains(q) || it.classGroup.lowercase().contains(q) || it.nisn.contains(q) }
-            .take(5).forEach { out.add(SearchHit("st_${it.id}", "Siswa", it.fullName, "${it.classGroup} • NISN ${it.nisn.ifBlank { "-" }}", "nilai")) }
+            .take(5).forEach {
+                out.add(
+                    SearchHit(
+                        "st_${it.id}", "Siswa", it.fullName,
+                        "${it.classGroup} • NISN ${it.nisn.ifBlank { "-" }}",
+                        SearchRoute(targetTab = "nilai", grade = it.grade, nilaiSubTab = 1)
+                    )
+                )
+            }
 
         devices.filter { it.title.lowercase().contains(q) || it.category.lowercase().contains(q) }
-            .take(5).forEach { out.add(SearchHit("dv_${it.id}", "Perangkat", it.title, "Kelas ${it.grade} • ${it.semester}", "perangkat")) }
+            .take(5).forEach {
+                out.add(
+                    SearchHit(
+                        "dv_${it.id}", "Perangkat", it.title,
+                        "Kelas ${it.grade} • ${it.semester}",
+                        SearchRoute(targetTab = "perangkat", grade = it.grade)
+                    )
+                )
+            }
 
         importedPdfs.filter { it.title.lowercase().contains(q) || it.originalFileName.lowercase().contains(q) || it.category.lowercase().contains(q) }
-            .take(4).forEach { out.add(SearchHit("pdf_${it.id}", "PDF Asli", it.title, "Kelas ${it.grade} • ${ImportedPdfStore.formatBytes(it.fileSizeBytes)} • ${it.pageCount} hal.", "perangkat")) }
+            .take(4).forEach {
+                out.add(
+                    SearchHit(
+                        "pdf_${it.id}", "PDF Asli", it.title,
+                        "Kelas ${it.grade} • ${ImportedPdfStore.formatBytes(it.fileSizeBytes)} • ${it.pageCount} hal.",
+                        SearchRoute(targetTab = "perangkat", grade = it.grade)
+                    )
+                )
+            }
 
         mindMaps.filter { it.topic.lowercase().contains(q) || it.textType.lowercase().contains(q) || it.centralIdea.lowercase().contains(q) }
-            .take(4).forEach { out.add(SearchHit("mm_${it.id}", "Mind Map", it.topic, "Kelas ${it.grade} • ${it.textType}", "perangkat")) }
+            .take(4).forEach {
+                out.add(
+                    SearchHit(
+                        "mm_${it.id}", "Mind Map", it.topic,
+                        "Kelas ${it.grade} • ${it.textType}",
+                        SearchRoute(targetTab = "perangkat", grade = it.grade, openAction = "mindmap")
+                    )
+                )
+            }
 
         journals.filter { it.topic.lowercase().contains(q) || it.classGroup.lowercase().contains(q) }
-            .take(5).forEach { out.add(SearchHit("jr_${it.id}", "Jurnal", it.topic, "${it.classGroup} • ${it.dateIso}", "jurnal")) }
+            .take(5).forEach {
+                out.add(
+                    SearchHit(
+                        "jr_${it.id}", "Jurnal", it.topic,
+                        "${it.classGroup} • ${it.dateIso}",
+                        SearchRoute(targetTab = "jurnal")
+                    )
+                )
+            }
 
         assessments.filter { it.studentName.lowercase().contains(q) || it.title.lowercase().contains(q) }
-            .take(5).forEach { out.add(SearchHit("as_${it.id}", "Nilai", "${it.studentName} — ${it.score}", "${it.assessmentType}: ${it.title}", "nilai")) }
+            .take(5).forEach {
+                out.add(
+                    SearchHit(
+                        "as_${it.id}", "Nilai", "${it.studentName} — ${it.score}",
+                        "${it.assessmentType}: ${it.title}",
+                        SearchRoute(targetTab = "nilai", grade = it.grade, nilaiSubTab = 0)
+                    )
+                )
+            }
 
         taskChecklists.filter { it.title.lowercase().contains(q) || it.classGroup.lowercase().contains(q) || it.taskType.lowercase().contains(q) }
-            .take(4).forEach { out.add(SearchHit("tk_${it.id}", "Tugas", it.title, "${it.classGroup} • ${it.taskType}", "nilai")) }
+            .take(4).forEach {
+                out.add(
+                    SearchHit(
+                        "tk_${it.id}", "Tugas", it.title,
+                        "${it.classGroup} • ${it.taskType}",
+                        SearchRoute(targetTab = "nilai", nilaiSubTab = 0, openAction = "tasks")
+                    )
+                )
+            }
 
         scoreboards.filter { it.title.lowercase().contains(q) || it.classGroup.lowercase().contains(q) }
-            .take(4).forEach { out.add(SearchHit("sb_${it.id}", "Skor Kuis", it.title, "${it.classGroup} • ${it.groups.size} kelompok", "nilai")) }
+            .take(4).forEach {
+                out.add(
+                    SearchHit(
+                        "sb_${it.id}", "Skor Kuis", it.title,
+                        "${it.classGroup} • ${it.groups.size} kelompok",
+                        SearchRoute(targetTab = "nilai", nilaiSubTab = 0, openAction = "scoreboard")
+                    )
+                )
+            }
 
         parentMeetings.filter { it.studentName.lowercase().contains(q) || it.parentName.lowercase().contains(q) || it.topic.lowercase().contains(q) }
-            .take(4).forEach { out.add(SearchHit("pm_${it.id}", "Wali Murid", it.studentName, "${it.meetingType} • ${it.parentName}", "nilai")) }
+            .take(4).forEach {
+                out.add(
+                    SearchHit(
+                        "pm_${it.id}", "Wali Murid", it.studentName,
+                        "${it.meetingType} • ${it.parentName}",
+                        SearchRoute(targetTab = "nilai", nilaiSubTab = 0, openAction = "meeting")
+                    )
+                )
+            }
 
         bankItems.filter { it.questionText.lowercase().contains(q) || it.topic.lowercase().contains(q) }
-            .take(4).forEach { out.add(SearchHit("bk_${it.id}", "Bank Soal", it.topic.ifBlank { "Butir Soal" }, "Kelas ${it.grade} • ${it.difficultyLabel}", "nilai")) }
+            .take(4).forEach {
+                out.add(
+                    SearchHit(
+                        "bk_${it.id}", "Bank Soal", it.topic.ifBlank { "Butir Soal" },
+                        "Kelas ${it.grade} • ${it.difficultyLabel}",
+                        SearchRoute(targetTab = "nilai", nilaiSubTab = 3)
+                    )
+                )
+            }
 
         glsItems.filter { it.bookTitle.lowercase().contains(q) || it.studentName.lowercase().contains(q) }
-            .take(4).forEach { out.add(SearchHit("gl_${it.id}", "GLS", it.bookTitle, "${it.studentName} (${it.classGroup})", "nilai")) }
+            .take(4).forEach {
+                out.add(
+                    SearchHit(
+                        "gl_${it.id}", "GLS", it.bookTitle,
+                        "${it.studentName} (${it.classGroup})",
+                        SearchRoute(targetTab = "nilai", nilaiSubTab = 0, openAction = "gls")
+                    )
+                )
+            }
 
         counselingItems.filter { it.studentName.lowercase().contains(q) || it.description.lowercase().contains(q) || it.category.lowercase().contains(q) }
-            .take(4).forEach { out.add(SearchHit("cs_${it.id}", it.entryType, it.studentName, "${it.classGroup} • ${it.category}", "nilai")) }
+            .take(4).forEach {
+                out.add(
+                    SearchHit(
+                        "cs_${it.id}", it.entryType, it.studentName,
+                        "${it.classGroup} • ${it.category}",
+                        SearchRoute(targetTab = "nilai", nilaiSubTab = 0, openAction = "counseling")
+                    )
+                )
+            }
+
+        LanguageReferenceBank.sampleTexts.filter { it.title.lowercase().contains(q) || it.textType.lowercase().contains(q) }
+            .take(3).forEach {
+                out.add(
+                    SearchHit(
+                        "ref_${it.id}", "Bank Teks", it.title,
+                        "Kelas ${it.grade} • ${it.textType}",
+                        SearchRoute(targetTab = "perangkat", grade = it.grade, openAction = "langref")
+                    )
+                )
+            }
+
+        LanguageReferenceBank.standardWords.filter { it.standard.lowercase().contains(q) || it.nonStandard.lowercase().contains(q) }
+            .take(3).forEach {
+                out.add(
+                    SearchHit(
+                        "kb_${it.standard}", "KBBI Baku", "✓ ${it.standard} (bukan ${it.nonStandard})",
+                        it.note,
+                        SearchRoute(targetTab = "perangkat", openAction = "langref")
+                    )
+                )
+            }
 
         out
     }
@@ -133,7 +259,7 @@ fun GlobalSearchSheet(
                 value = query,
                 onValueChange = { query = it },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                placeholder = { Text("Cari siswa, perangkat, jurnal, nilai, soal, GLS...") },
+                placeholder = { Text("Cari siswa, perangkat, jurnal, nilai, KBBI, teks...") },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -141,7 +267,7 @@ fun GlobalSearchSheet(
             )
             if (query.isBlank()) {
                 Text(
-                    "Ketik kata kunci untuk langsung mencari lintas seluruh data aplikasi.",
+                    "Ketik kata kunci untuk langsung melompat ke kelas, sub-tab, atau alat yang tepat.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 18.dp)
@@ -169,7 +295,7 @@ fun GlobalSearchSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    onNavigate(hit.targetTab)
+                                    onNavigate(hit.route)
                                     onDismiss()
                                 }
                         ) {

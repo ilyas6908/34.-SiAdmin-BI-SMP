@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Assignment
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Badge
@@ -120,6 +121,7 @@ fun LainnyaScreen(
     var showArchiveSheet by remember { mutableStateOf(false) }
     var showExamAdminSheet by remember { mutableStateOf(false) }
     var showExamCardsSheet by remember { mutableStateOf(false) }
+    var showMonthlyReportSheet by remember { mutableStateOf(false) }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -509,6 +511,16 @@ fun LainnyaScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Kartu Peserta Ujian STS/SAS/SAT (PDF)")
                     }
+                    OutlinedButton(
+                        onClick = { showMonthlyReportSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_monthly_principal_report_button")
+                    ) {
+                        Icon(Icons.Rounded.Assessment, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Laporan Bulanan Kepsek (1-Klik PDF)")
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -581,7 +593,7 @@ fun LainnyaScreen(
                         Column {
                             Text("Cadangan Data Lokal (JSON)", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Simpan atau pulihkan Jadwal, Logo Kop, Kalender JP, Analisis Soal, Bank Soal, 8 Dimensi, Bobot Rapor & Rubrik.",
+                                "Simpan/pulihkan Jadwal, Logo Kop, Kalender JP, Analisis, Bank Soal, 8 Dimensi, Bobot, Rubrik, Spinner, Denah, Presensi, Tugas, Mind Map, Skor & TTD Wali. (File PDF asli disimpan terpisah tanpa kompresi.)",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -823,6 +835,15 @@ fun LainnyaScreen(
                         "• Observasi 8 Dimensi: ${sum.graduateObsCount}\n" +
                         "• Nilai akhir rapor: ${sum.reportEntryCount}\n" +
                         "• Rubrik unjuk kerja: ${sum.rubricCount}\n" +
+                        "• Jurnal Literasi (GLS): ${sum.literacyCount}\n" +
+                        "• Log Konseling: ${sum.counselingCount}\n" +
+                        "• Riwayat Kelompok Spinner: ${sum.spinnerGroupCount}\n" +
+                        "• Denah Duduk: ${sum.seatingChartCount}\n" +
+                        "• Entri Presensi Harian: ${sum.attendanceCount}\n" +
+                        "• Daftar Cek Tugas: ${sum.taskChecklistCount}\n" +
+                        "• Peta Pikiran (Mind Map): ${sum.mindMapCount}\n" +
+                        "• Papan Skor Kuis: ${sum.scoreboardCount}\n" +
+                        "• Berita Acara Wali Murid: ${sum.parentMeetingCount}\n" +
                         "• Kalender JP: ${if (sum.hasCalendar) "Ada" else "Kosong"}\n" +
                         "• Logo Kop PDF: ${(if (sum.hasLeftLogo) 1 else 0) + (if (sum.hasRightLogo) 1 else 0)} file"
                 )
@@ -885,6 +906,16 @@ fun LainnyaScreen(
             profile = profile,
             students = students,
             onDismiss = { showExamCardsSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showMonthlyReportSheet) {
+        MonthlyReportSheet(
+            profile = profile,
+            journals = journals,
+            assessments = assessments,
+            onDismiss = { showMonthlyReportSheet = false },
             onNotify = onNotify
         )
     }

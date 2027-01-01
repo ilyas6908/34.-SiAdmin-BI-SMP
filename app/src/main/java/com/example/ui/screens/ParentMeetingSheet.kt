@@ -6,8 +6,10 @@ import android.graphics.Color as AndroidColor
 import android.graphics.Paint as AndroidPaint
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.Handshake
@@ -56,14 +59,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.core.DateTimeUtil
 import com.example.core.ParentMeetingRecord
 import com.example.core.ParentMeetingStore
@@ -96,10 +103,10 @@ fun ParentMeetingSheet(
     var summary by remember { mutableStateOf("") }
     var followUp by remember { mutableStateOf("") }
 
-    val parentStrokes = remember { mutableStateListOf<StrokeSegment>() }
-    val teacherStrokes = remember { mutableStateListOf<StrokeSegment>() }
-    var parentPadSize by remember { mutableStateOf(IntSize(400, 140)) }
-    var teacherPadSize by remember { mutableStateOf(IntSize(400, 140)) }
+    var parentSigBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var teacherSigBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    // null = closed, "parent" / "teacher" = dedicated non-scrolling signature dialog
+    var activeSignatureTarget by remember { mutableStateOf<String?>(null) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -117,7 +124,7 @@ fun ParentMeetingSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Catatan Wali Murid & TTD Digital", style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "Dokumentasi konsultasi/home visit dengan tanda tangan langsung di layar & berita acara PDF.",
+                        "Dokumentasi konsultasi/home visit dengan tanda tangan layar penuh anti-geser & berita acara PDF.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -152,7 +159,7 @@ fun ParentMeetingSheet(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        students.take(20).forEach { st ->
+                        students.take(25).forEach { st ->
                             FilterChip(
                                 selected = selectedStudent?.id == st.id,
                                 onClick = {
@@ -213,18 +220,20 @@ fun ParentMeetingSheet(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                SignaturePadCard(
+                SignaturePreviewCard(
                     title = "Tanda Tangan Orang Tua / Wali",
-                    strokes = parentStrokes,
-                    onSizeChanged = { parentPadSize = it },
-                    onClear = { parentStrokes.clear() }
+                    bitmap = parentSigBitmap,
+                    testTag = "open_parent_sig_pad_button",
+                    onOpenPad = { activeSignatureTarget = "parent" },
+                    onClear = { parentSigBitmap = null }
                 )
 
-                SignaturePadCard(
+                SignaturePreviewCard(
                     title = "Tanda Tangan Guru Bahasa Indonesia",
-                    strokes = teacherStrokes,
-                    onSizeChanged = { teacherPadSize = it },
-                    onClear = { teacherStrokes.clear() }
+                    bitmap = teacherSigBitmap,
+                    testTag = "open_teacher_sig_pad_button",
+                    onOpenPad = { activeSignatureTarget = "teacher" },
+                    onClear = { teacherSigBitmap = null }
                 )
 
                 Button(
@@ -234,18 +243,12 @@ fun ParentMeetingSheet(
                             return@Button
                         }
                         val id = UUID.randomUUID().toString()
-                        val parentSigFile = if (parentStrokes.isNotEmpty()) {
-                            val bmp = renderStrokesToBitmap(parentStrokes, parentPadSize)
-                            val saved = ParentMeetingStore.saveSignatureBitmap(context, id, "parent", bmp)
-                            bmp.recycle()
-                            saved
-                        } else ""
-                        val teacherSigFile = if (teacherStrokes.isNotEmpty()) {
-                            val bmp = renderStrokesToBitmap(teacherStrokes, teacherPadSize)
-                            val saved = ParentMeetingStore.saveSignatureBitmap(context, id, "teacher", bmp)
-                            bmp.recycle()
-                            saved
-                        } else ""
+                        val parentSigFile = parentSigBitmap?.let { bmp ->
+                            ParentMeetingStore.saveSignatureBitmap(context, id, "parent", bmp)
+                        }.orEmpty()
+                        val teacherSigFile = teacherSigBitmap?.let { bmp ->
+                            ParentMeetingStore.saveSignatureBitmap(context, id, "teacher", bmp)
+                        }.orEmpty()
 
                         val record = ParentMeetingRecord(
                             id = id,
@@ -262,8 +265,8 @@ fun ParentMeetingSheet(
                         )
                         ParentMeetingStore.upsert(context, record)
                         records = ParentMeetingStore.loadAll(context)
-                        parentStrokes.clear()
-                        teacherStrokes.clear()
+                        parentSigBitmap = null
+                        teacherSigBitmap = null
                         topic = ""; summary = ""; followUp = ""; parentName = ""
                         showForm = false
                         onNotify("Berita acara pertemuan tersimpan. Siap dicetak PDF.")
@@ -345,13 +348,26 @@ fun ParentMeetingSheet(
             Spacer(modifier = Modifier.height(22.dp))
         }
     }
+
+    if (activeSignatureTarget != null) {
+        val isParent = activeSignatureTarget == "parent"
+        SignatureCaptureDialog(
+            title = if (isParent) "Tanda Tangan Orang Tua / Wali" else "Tanda Tangan Guru Bahasa Indonesia",
+            onCancel = { activeSignatureTarget = null },
+            onSave = { bmp ->
+                if (isParent) parentSigBitmap = bmp else teacherSigBitmap = bmp
+                activeSignatureTarget = null
+            }
+        )
+    }
 }
 
 @Composable
-private fun SignaturePadCard(
+private fun SignaturePreviewCard(
     title: String,
-    strokes: MutableList<StrokeSegment>,
-    onSizeChanged: (IntSize) -> Unit,
+    bitmap: Bitmap?,
+    testTag: String,
+    onOpenPad: () -> Unit,
     onClear: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -359,53 +375,166 @@ private fun SignaturePadCard(
             Icon(Icons.Rounded.Draw, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(title, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClear) {
-                Text("Ulangi")
+            if (bitmap != null) {
+                TextButton(onClick = onClear) { Text("Hapus") }
             }
         }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(120.dp)
+                .height(92.dp)
                 .background(Color.White, RoundedCornerShape(12.dp))
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
-                .onSizeChanged(onSizeChanged)
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragStart = { start ->
-                            strokes.add(StrokeSegment(listOf(start)))
-                        },
-                        onDrag = { change, _ ->
-                            change.consume()
-                            val lastIdx = strokes.lastIndex
-                            if (lastIdx >= 0) {
-                                val updated = strokes[lastIdx].points + change.position
-                                strokes[lastIdx] = StrokeSegment(updated)
-                            }
-                        }
+                .border(
+                    width = 1.dp,
+                    color = if (bitmap != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    shape = RoundedCornerShape(12.dp)
+                )
+                .clickable(onClick = onOpenPad)
+                .testTag(testTag),
+            contentAlignment = Alignment.Center
+        ) {
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = title,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(82.dp)
+                        .padding(horizontal = 12.dp)
+                )
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Rounded.Draw, contentDescription = null, tint = Color(0xFF6B7280), modifier = Modifier.size(18.dp))
+                    Text(
+                        text = "Ketuk untuk membuka kanvas tanda tangan",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF6B7280)
                     )
                 }
-        ) {
-            if (strokes.isEmpty()) {
-                Text(
-                    text = "Goreskan tanda tangan di sini",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF9AA3B2),
-                    modifier = Modifier.align(Alignment.Center)
-                )
             }
-            Canvas(modifier = Modifier.fillMaxWidth().height(120.dp)) {
-                strokes.forEach { seg ->
-                    if (seg.points.size >= 2) {
-                        val path = Path().apply {
-                            moveTo(seg.points.first().x, seg.points.first().y)
-                            seg.points.drop(1).forEach { lineTo(it.x, it.y) }
-                        }
-                        drawPath(
-                            path = path,
-                            color = Color(0xFF12243F),
-                            style = Stroke(width = 4.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        }
+    }
+}
+
+@Composable
+private fun SignatureCaptureDialog(
+    title: String,
+    onCancel: () -> Unit,
+    onSave: (Bitmap) -> Unit
+) {
+    val strokes = remember { mutableStateListOf<StrokeSegment>() }
+    var padSize by remember { mutableStateOf(IntSize(480, 220)) }
+
+    Dialog(
+        onDismissRequest = onCancel,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Rounded.Draw, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(title, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Area gambar terkunci (tidak tergeser scroll). Goreskan tanda tangan dengan jari.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .background(Color.White, RoundedCornerShape(14.dp))
+                        .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                        .onSizeChanged { padSize = it }
+                        .pointerInput(Unit) {
+                            detectDragGestures(
+                                onDragStart = { start ->
+                                    strokes.add(StrokeSegment(listOf(start)))
+                                },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    val lastIdx = strokes.lastIndex
+                                    if (lastIdx >= 0) {
+                                        val clamped = Offset(
+                                            change.position.x.coerceIn(0f, padSize.width.toFloat()),
+                                            change.position.y.coerceIn(0f, padSize.height.toFloat())
+                                        )
+                                        strokes[lastIdx] = StrokeSegment(strokes[lastIdx].points + clamped)
+                                    }
+                                }
+                            )
+                        }
+                ) {
+                    if (strokes.isEmpty()) {
+                        Text(
+                            text = "Tanda tangan di dalam kotak ini",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF9AA3B2),
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    }
+                    Canvas(modifier = Modifier.fillMaxWidth().height(220.dp)) {
+                        // Subtle baseline
+                        drawLine(
+                            color = Color(0xFFE5E7EB),
+                            start = Offset(24f, size.height * 0.78f),
+                            end = Offset(size.width - 24f, size.height * 0.78f),
+                            strokeWidth = 2f
+                        )
+                        strokes.forEach { seg ->
+                            if (seg.points.size >= 2) {
+                                val path = Path().apply {
+                                    moveTo(seg.points.first().x, seg.points.first().y)
+                                    seg.points.drop(1).forEach { lineTo(it.x, it.y) }
+                                }
+                                drawPath(
+                                    path = path,
+                                    color = Color(0xFF12243F),
+                                    style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                )
+                            } else if (seg.points.size == 1) {
+                                drawCircle(color = Color(0xFF12243F), radius = 2.5f, center = seg.points.first())
+                            }
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(onClick = { strokes.clear() }, modifier = Modifier.weight(1f)) {
+                        Text("Ulangi")
+                    }
+                    OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
+                        Text("Batal")
+                    }
+                    Button(
+                        onClick = {
+                            val bmp = renderStrokesToBitmap(strokes, padSize)
+                            onSave(bmp)
+                        },
+                        enabled = strokes.isNotEmpty(),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Pakai")
                     }
                 }
             }

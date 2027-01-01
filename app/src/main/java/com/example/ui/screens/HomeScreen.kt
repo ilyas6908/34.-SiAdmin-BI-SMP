@@ -31,12 +31,14 @@ import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.EventSeat
 import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.Grading
+import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Spellcheck
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -69,6 +71,7 @@ import com.example.R
 import com.example.core.AppMetadata
 import com.example.core.DateTimeUtil
 import com.example.core.ExamCountdownStore
+import com.example.core.ImportedPdfStore
 import com.example.data.AssessmentRecord
 import com.example.data.GradeLevels
 import com.example.data.StudentRecord
@@ -116,6 +119,9 @@ fun HomeScreen(
     var showMindMapSheet by remember { mutableStateOf(false) }
     var showScoreboardSheet by remember { mutableStateOf(false) }
     var showMeetingSheet by remember { mutableStateOf(false) }
+    var showLanguageRefSheet by remember { mutableStateOf(false) }
+    var showHeatmapSheet by remember { mutableStateOf(false) }
+    val allImportedPdfs = remember(devices.size) { ImportedPdfStore.loadAll(context) }
     var countdownRev by remember { mutableIntStateOf(0) }
     val upcomingMilestone = remember(countdownRev) {
         ExamCountdownStore.loadAll(context)
@@ -384,6 +390,24 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("TTD Wali", maxLines = 1)
                     }
+                    OutlinedButton(
+                        onClick = { showLanguageRefSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_langref_button")
+                    ) {
+                        Icon(Icons.Rounded.Spellcheck, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("KBBI/EYD", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showHeatmapSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_heatmap_button")
+                    ) {
+                        Icon(Icons.Rounded.GridOn, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Heatmap", maxLines = 1)
+                    }
                 }
             }
         }
@@ -450,6 +474,7 @@ fun HomeScreen(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 GradeLevels.forEach { grade ->
                     val gradeDocs = devices.filter { it.grade == grade }
+                    val gradePdfCount = allImportedPdfs.count { it.grade == grade }
                     val gradeReady = gradeDocs.count { it.status == "Siap" }
                     Surface(
                         modifier = Modifier
@@ -487,8 +512,11 @@ fun HomeScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = if (gradeDocs.isEmpty()) "Belum ada perangkat • Ketuk untuk isi"
-                                    else "${gradeDocs.size} perangkat • $gradeReady siap cetak",
+                                    text = when {
+                                        gradeDocs.isEmpty() && gradePdfCount == 0 -> "Belum ada perangkat • Ketuk untuk isi"
+                                        gradePdfCount > 0 -> "${gradeDocs.size} perangkat • $gradePdfCount PDF asli • $gradeReady siap cetak"
+                                        else -> "${gradeDocs.size} perangkat • $gradeReady siap cetak"
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -727,6 +755,24 @@ fun HomeScreen(
             profile = profile,
             students = students,
             onDismiss = { showMeetingSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showLanguageRefSheet) {
+        LanguageReferenceSheet(
+            defaultGrade = 7,
+            onDismiss = { showLanguageRefSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showHeatmapSheet) {
+        MasteryHeatmapSheet(
+            profile = profile,
+            students = students,
+            assessments = assessments,
+            onDismiss = { showHeatmapSheet = false },
             onNotify = onNotify
         )
     }

@@ -715,4 +715,28 @@ class AiAssistantRepository {
             items = out
         )
     }
+
+    suspend fun checkEydSentence(
+        inputText: String,
+        onChunk: (String) -> Unit
+    ): String {
+        val prompt = "Periksa teks/kalimat bahasa Indonesia berikut sesuai kaidah EYD V dan KBBI terbaru. " +
+            "Tampilkan dengan format singkat dan rapi:\n" +
+            "1. Versi Perbaikan Baku:\n" +
+            "2. Poin Koreksi (ejaan, kata baku, huruf kapital, atau tanda baca):\n" +
+            "3. Status Singkat (Sudah Baku / Perlu Revisi Ringan / Perlu Revisi):\n\n" +
+            "Teks:\n\"${inputText.trim().take(2000)}\""
+
+        return runWithFallback(primaryTextModel, fallbackTextModel) { model ->
+            val accumulated = StringBuilder()
+            model.generateContentStream(prompt).collect { chunk ->
+                val delta = chunk.text
+                if (!delta.isNullOrEmpty()) {
+                    accumulated.append(delta)
+                    onChunk(accumulated.toString())
+                }
+            }
+            accumulated.toString()
+        }
+    }
 }

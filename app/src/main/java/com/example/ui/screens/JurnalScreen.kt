@@ -311,7 +311,8 @@ fun JurnalScreen(
                 schedules = updated
                 ScheduleStore.saveAll(context, updated)
             },
-            onDismiss = { showScheduleSheet = false }
+            onDismiss = { showScheduleSheet = false },
+            onNotify = onNotify
         )
     }
 }

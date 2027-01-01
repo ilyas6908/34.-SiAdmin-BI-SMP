@@ -12,7 +12,10 @@ data class ScheduleEntry(
     val grade: Int,
     val classGroup: String,
     val lessonPeriod: String,
-    val room: String = ""
+    val room: String = "",
+    val startTime: String = "07:00", // HH:mm
+    val reminderEnabled: Boolean = true,
+    val reminderMinutesBefore: Int = 10
 )
 
 val IndonesianDays = listOf(
@@ -57,10 +60,13 @@ object ScheduleStore {
                     grade = obj.optInt("grade", 7),
                     classGroup = obj.optString("classGroup", "VII-A"),
                     lessonPeriod = obj.optString("lessonPeriod", "1-2"),
-                    room = obj.optString("room", "")
+                    room = obj.optString("room", ""),
+                    startTime = obj.optString("startTime", "07:00").ifBlank { "07:00" },
+                    reminderEnabled = obj.optBoolean("reminderEnabled", true),
+                    reminderMinutesBefore = obj.optInt("reminderMinutesBefore", 10).coerceIn(5, 60)
                 )
-            }.sortedWith(compareBy({ it.dayOfWeek }, { it.lessonPeriod }))
-        } catch (e: Exception) {
+            }.sortedWith(compareBy({ it.dayOfWeek }, { it.startTime }, { it.lessonPeriod }))
+        } catch (_: Exception) {
             emptyList()
         }
     }
@@ -76,6 +82,9 @@ object ScheduleStore {
                     put("classGroup", e.classGroup)
                     put("lessonPeriod", e.lessonPeriod)
                     put("room", e.room)
+                    put("startTime", e.startTime)
+                    put("reminderEnabled", e.reminderEnabled)
+                    put("reminderMinutesBefore", e.reminderMinutesBefore)
                 }
             )
         }

@@ -89,10 +89,10 @@ fun QuizScoreboardSheet(
 
     fun applyDelta(groupId: String, delta: Int) {
         val timeStr = SimpleDateFormat("HH:mm", Locale("id", "ID")).format(Date())
-        var targetName = ""
+        var targetName = "Kelompok"
         val newGroups = activeSession.groups.map { g ->
             if (g.id == groupId) {
-                targetName = g.name
+                targetName = g.name.ifBlank { "Kelompok" }
                 g.copy(score = (g.score + delta).coerceAtLeast(0))
             } else g
         }
@@ -165,6 +165,7 @@ fun QuizScoreboardSheet(
                                         groups = groups
                                     )
                                 )
+                                newClass = batch.classGroup
                                 onNotify("Kelompok dari \"${batch.taskTitle}\" dimuat ke Papan Skor.")
                             },
                             label = { Text("${batch.classGroup}: ${batch.taskTitle.take(16)}", maxLines = 1) }
@@ -212,6 +213,22 @@ fun QuizScoreboardSheet(
                                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.primary
                             )
+                            if (activeSession.groups.size > 1) {
+                                IconButton(
+                                    onClick = {
+                                        saveAndRefresh(
+                                            activeSession.copy(groups = activeSession.groups.filterNot { it.id == g.id })
+                                        )
+                                    }
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.DeleteOutline,
+                                        contentDescription = "Hapus ${g.name}",
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                         }
                         LinearProgressIndicator(
                             progress = { (g.score.toFloat() / maxScore).coerceIn(0f, 1f) },
@@ -319,7 +336,10 @@ fun QuizScoreboardSheet(
                 Text("Riwayat Sesi Tersimpan (${sessions.size})", style = MaterialTheme.typography.titleSmall)
                 sessions.forEach { s ->
                     Surface(
-                        onClick = { activeSession = s },
+                        onClick = {
+                            activeSession = s
+                            newClass = s.classGroup
+                        },
                         shape = RoundedCornerShape(10.dp),
                         color = if (s.id == activeSession.id) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                         else MaterialTheme.colorScheme.surface,

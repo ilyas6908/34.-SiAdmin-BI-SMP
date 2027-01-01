@@ -67,6 +67,19 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "2.2.0",
+            buildNumber = 15,
+            releaseDate = "01 Jan 2027",
+            headline = "Audit Jalur Menu, Notifikasi Jadwal, Bank Teks/KBBI-EYD V, Heatmap TP & Laporan Bulanan Kepsek",
+            highlights = listOf(
+                "Audit & perbaikan jalur aplikasi menyeluruh: dialog tanda tangan digital anti-geser (Ortu & Guru), Pencarian Global langsung ke kelas/sub-tab/alat, menu ringkas 'Semua Alat' di tab Nilai, BackHandler panel detail tablet, ringkasan pemulihan cadangan JSON lengkap, dan perbaikan Papan Skor kelompok.",
+                "Pengingat Jadwal Harian & Notifikasi Jam Mengajar: AlarmManager hemat baterai (tanpa izin exact alarm) + izin notifikasi Android 13+, atur jam mulai, opsi 5/10/15/30 menit sebelum masuk, sakelar global, dan tombol Uji Notifikasi.",
+                "Bank Teks Bacaan & Kamus KBBI/EYD V Ringkas (Beranda & Perangkat): 10 contoh teks autentik Kelas 7–9, kamus 53 pasang kata baku/tidak baku, 8 kaidah EYD V, pencarian cepat, salin teks, dan fitur Cek Kalimat AI.",
+                "Dashboard Progres Ketuntasan Per Rombel & TP (Heatmap): matriks siswa × materi/TP berkode warna Pengayaan/Tuntas/Remedial, peringatan materi terendah, dialog detail sel, baris % tuntas, dan cetak PDF Landscape A4.",
+                "Laporan Bulanan Kepala Sekolah (1-Klik PDF di menu Lainnya): agregasi otomatis JP dari Jurnal, presensi H/S/I/A, ketuntasan asesmen, log konseling/apresiasi & pertemuan wali murid lengkap tanda tangan resmi."
+            )
+        ),
+        ReleaseNote(
             versionName = "2.1.0",
             buildNumber = 14,
             releaseDate = "01 Jan 2027",
@@ -243,24 +256,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v2.2",
-            title = "Pengingat Jadwal Harian & Notifikasi Jam Mengajar",
-            description = "Notifikasi lokal otomatis sebelum jam pelajaran dimulai beserta tombol cepat membuka jurnal kelas dan presensi pertemuan."
+            targetVersion = "v2.6",
+            title = "Bank Soal HOTS & Paket Tryout ANBK/Literasi Kelas 9",
+            description = "Kumpulan stimulus teks panjang dan paket latihan literasi membaca model AKM/ANBK lengkap dengan timer ujian, analisis skor, dan cetak paket PDF."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.3",
-            title = "Bank Teks Bacaan & Kamus KBBI/EYD V Ringkas",
-            description = "Kumpulan contoh teks autentik Kelas 7–9 dan cek cepat penulisan kata baku/tidak baku serta kaidah tanda baca EYD V tanpa keluar aplikasi."
+            targetVersion = "v2.7",
+            title = "Portofolio Mading & Ekstrakurikuler Literasi Sekolah",
+            description = "Katalog karya puisi, cerpen, opini, dan resensi siswa lengkap dengan foto karya, kurasi terbitan bulanan, dan sertifikat penulis terbaik."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.4",
-            title = "Dashboard Progres Ketuntasan Per Rombel & Tujuan Pembelajaran",
-            description = "Peta panas (heatmap) capaian siswa per TP/materi untuk memetakan topik mana yang paling perlu pengulangan atau remedial klasikal."
+            targetVersion = "v2.8",
+            title = "Kartu QR Presensi & Validasi Cepat Ujian",
+            description = "Cetak kode QR unik pada kartu peserta ujian/siswa dan pindai cepat memakai kamera untuk pencatatan kehadiran pertemuan maupun ruang ujian."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.5",
-            title = "Ekspor Daftar Hadir & Nilai ke Format Laporan Bulanan Kepala Sekolah",
-            description = "Satu tombol cetak laporan kinerja bulanan guru berisi rekap jam tatap muka, presensi, ketuntasan materi, dan tindak lanjut konseling."
+            targetVersion = "v2.9",
+            title = "Dashboard Beban Mengajar & Progres Target Semester Guru",
+            description = "Visualisasi persentase ketercapaian Prota/Promes terhadap realisasi JP di jurnal harian agar ketertinggalan materi per rombel terdeteksi lebih awal."
         )
     )
 }

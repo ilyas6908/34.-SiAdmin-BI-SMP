@@ -36,7 +36,9 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.EventSeat
 import androidx.compose.material.icons.rounded.FactCheck
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Grading
+import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material.icons.rounded.PersonAdd
@@ -67,6 +69,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -106,7 +109,10 @@ fun NilaiScreen(
     onImportStudents: (List<StudentRecord>) -> Unit,
     onSaveAssessment: (AssessmentRecord, () -> Unit) -> Unit,
     onDeleteAssessment: (String) -> Unit,
-    onNotify: (String) -> Unit
+    onNotify: (String) -> Unit,
+    pendingSubTab: Int? = null,
+    pendingAction: String? = null,
+    onNavigationConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var activeTab by remember { mutableIntStateOf(0) } // 0 = Nilai, 1 = Siswa, 2 = LJK, 3 = Analisis, 4 = Rapor
@@ -135,6 +141,26 @@ fun NilaiScreen(
     var showERaporSheet by remember { mutableStateOf(false) }
     var showScoreboardSheet by remember { mutableStateOf(false) }
     var showMeetingSheet by remember { mutableStateOf(false) }
+    var showHeatmapSheet by remember { mutableStateOf(false) }
+    var showAllToolsSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(pendingSubTab, pendingAction) {
+        if (pendingSubTab != null || pendingAction != null) {
+            pendingSubTab?.let { target ->
+                if (target == 3) analysisRefreshKey += 1
+                activeTab = target.coerceIn(0, 4)
+            }
+            when (pendingAction) {
+                "tasks" -> showTaskSheet = true
+                "scoreboard" -> showScoreboardSheet = true
+                "meeting" -> showMeetingSheet = true
+                "gls" -> showLiteracySheet = true
+                "counseling" -> showCounselingSheet = true
+                "heatmap" -> showHeatmapSheet = true
+            }
+            onNavigationConsumed()
+        }
+    }
 
     val filteredStudents = remember(students, gradeFilter) {
         if (gradeFilter == 0) students else students.filter { it.grade == gradeFilter }
@@ -300,6 +326,24 @@ fun NilaiScreen(
                             .padding(horizontal = 16.dp, vertical = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        Button(
+                            onClick = { showAllToolsSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_all_nilai_tools_button")
+                        ) {
+                            Icon(Icons.Rounded.Apps, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Semua Alat", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showHeatmapSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_heatmap_button")
+                        ) {
+                            Icon(Icons.Rounded.GridOn, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Heatmap", maxLines = 1)
+                        }
                         OutlinedButton(
                             onClick = { showEssaySheet = true },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
@@ -956,6 +1000,124 @@ fun NilaiScreen(
             onDismiss = { showMeetingSheet = false },
             onNotify = onNotify
         )
+    }
+
+    if (showHeatmapSheet) {
+        MasteryHeatmapSheet(
+            profile = profile,
+            students = students,
+            assessments = assessments,
+            onDismiss = { showHeatmapSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showAllToolsSheet) {
+        NilaiAllToolsSheet(
+            onDismiss = { showAllToolsSheet = false },
+            onSelectTool = { key ->
+                showAllToolsSheet = false
+                when (key) {
+                    "heatmap" -> showHeatmapSheet = true
+                    "essay" -> showEssaySheet = true
+                    "analytics" -> showAnalyticsSheet = true
+                    "dimensi" -> showGraduateSheet = true
+                    "bobot" -> showReportWeightSheet = true
+                    "rubrik" -> showRubricSheet = true
+                    "piagam" -> showCertificateSheet = true
+                    "tren" -> showTrendSheet = true
+                    "ortu" -> showParentSheet = true
+                    "gls" -> showLiteracySheet = true
+                    "spinner" -> showSpinnerSheet = true
+                    "denah" -> showSeatingSheet = true
+                    "presensi" -> showAttendanceSheet = true
+                    "konseling" -> showCounselingSheet = true
+                    "tugas" -> showTaskSheet = true
+                    "timer" -> showTimerDialog = true
+                    "erapor" -> showERaporSheet = true
+                    "skor" -> showScoreboardSheet = true
+                    "meeting" -> showMeetingSheet = true
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NilaiAllToolsSheet(
+    onDismiss: () -> Unit,
+    onSelectTool: (String) -> Unit
+) {
+    val sections = remember {
+        listOf(
+            "Penilaian & Rapor" to listOf(
+                Triple("heatmap", "Heatmap TP / Rombel", "Peta panas ketuntasan per materi"),
+                Triple("erapor", "Ekspor e-Rapor", "CSV/Excel & PDF Landscape"),
+                Triple("bobot", "Bobot Nilai Rapor", "Hitung NA & cetak leger"),
+                Triple("essay", "Koreksi Esai AI", "Foto tulisan + EYD V"),
+                Triple("rubrik", "Rubrik Unjuk Kerja", "Pidato, diskusi & drama"),
+                Triple("analytics", "Grafik Progres", "Diagram batang & kehadiran"),
+                Triple("tren", "Tren Semester", "Ganjil vs Genap & 8 Dimensi")
+            ),
+            "Aktivitas & Kelas" to listOf(
+                Triple("spinner", "Spinner & Kelompok", "Acak nama & bagi kelompok"),
+                Triple("skor", "Papan Skor Kuis", "Poin kelompok live + PDF"),
+                Triple("denah", "Denah Duduk", "Acak/tukar kursi & cetak"),
+                Triple("presensi", "Presensi Harian", "Input H/S/I/A & rekap bulanan"),
+                Triple("tugas", "Cek Kelengkapan Tugas", "LKPD, proyek & remedi"),
+                Triple("timer", "Timer Kelas", "Hitung mundur kuis/ujian")
+            ),
+            "Karakter, Literasi & Wali Murid" to listOf(
+                Triple("dimensi", "8 Dimensi Lulusan", "Observasi Kemendikdasmen"),
+                Triple("piagam", "Piagam Apresiasi", "Sertifikat emas Landscape A4"),
+                Triple("gls", "Jurnal Literasi (GLS)", "Bintang baca siswa"),
+                Triple("konseling", "Konseling & Apresiasi", "Catatan kedisiplinan"),
+                Triple("ortu", "Laporan Perkembangan", "Surat & ringkasan ortu"),
+                Triple("meeting", "TTD Wali Murid", "Berita acara + tanda tangan")
+            )
+        )
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Semua Alat Nilai & Kelas", style = MaterialTheme.typography.headlineSmall)
+            sections.forEach { (heading, itemsList) ->
+                Text(heading, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                itemsList.chunked(2).forEach { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        pair.forEach { (key, title, sub) ->
+                            Surface(
+                                onClick = { onSelectTool(key) },
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+                                    Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                }
+                            }
+                        }
+                        if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(22.dp))
+        }
     }
 }
 

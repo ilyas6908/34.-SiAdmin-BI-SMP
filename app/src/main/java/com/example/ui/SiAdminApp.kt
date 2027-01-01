@@ -116,6 +116,9 @@ fun SiAdminApp(
     var currentTab by remember { mutableStateOf(AppTab.HOME) }
     var showReleaseDialog by remember { mutableStateOf(false) }
     var showSearchSheet by remember { mutableStateOf(false) }
+    var pendingPerangkatAction by remember { mutableStateOf<String?>(null) }
+    var pendingNilaiSubTab by remember { mutableStateOf<Int?>(null) }
+    var pendingNilaiAction by remember { mutableStateOf<String?>(null) }
     var isNotificationDismissed by remember(context) {
         mutableStateOf(AppMetadata.isBuildNotificationDismissed(context))
     }
@@ -345,7 +348,9 @@ fun SiAdminApp(
                                 onSaveDevice = vm::saveDevice,
                                 onDeleteDevice = vm::deleteDevice,
                                 onSeedTemplates = vm::seedTemplatesForGrade,
-                                onNotify = vm::emitMessage
+                                onNotify = vm::emitMessage,
+                                pendingAction = pendingPerangkatAction,
+                                onActionConsumed = { pendingPerangkatAction = null }
                             )
 
                             AppTab.JURNAL -> JurnalScreen(
@@ -365,7 +370,13 @@ fun SiAdminApp(
                                 onImportStudents = vm::importStudents,
                                 onSaveAssessment = vm::saveAssessment,
                                 onDeleteAssessment = vm::deleteAssessment,
-                                onNotify = vm::emitMessage
+                                onNotify = vm::emitMessage,
+                                pendingSubTab = pendingNilaiSubTab,
+                                pendingAction = pendingNilaiAction,
+                                onNavigationConsumed = {
+                                    pendingNilaiSubTab = null
+                                    pendingNilaiAction = null
+                                }
                             )
 
                             AppTab.LAINNYA -> LainnyaScreen(
@@ -406,12 +417,20 @@ fun SiAdminApp(
             journals = journals,
             students = students,
             assessments = assessments,
-            onNavigate = { target ->
-                currentTab = when (target) {
-                    "perangkat" -> AppTab.PERANGKAT
-                    "jurnal" -> AppTab.JURNAL
-                    "nilai" -> AppTab.NILAI
-                    else -> AppTab.HOME
+            onNavigate = { route ->
+                route.grade?.let { vm.selectGrade(it) }
+                when (route.targetTab) {
+                    "perangkat" -> {
+                        pendingPerangkatAction = route.openAction
+                        currentTab = AppTab.PERANGKAT
+                    }
+                    "jurnal" -> currentTab = AppTab.JURNAL
+                    "nilai" -> {
+                        pendingNilaiSubTab = route.nilaiSubTab
+                        pendingNilaiAction = route.openAction
+                        currentTab = AppTab.NILAI
+                    }
+                    else -> currentTab = AppTab.HOME
                 }
             },
             onDismiss = { showSearchSheet = false }

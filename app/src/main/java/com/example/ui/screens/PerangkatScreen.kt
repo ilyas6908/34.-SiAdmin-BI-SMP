@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Spellcheck
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Visibility
@@ -60,6 +62,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -105,7 +108,9 @@ fun PerangkatScreen(
     onSaveDevice: (TeachingDevice, () -> Unit) -> Unit,
     onDeleteDevice: (String) -> Unit,
     onSeedTemplates: (Int) -> Unit,
-    onNotify: (String) -> Unit
+    onNotify: (String) -> Unit,
+    pendingAction: String? = null,
+    onActionConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -141,6 +146,16 @@ fun PerangkatScreen(
     var showFlashcardSheet by remember { mutableStateOf(false) }
     var showMindMapSheet by remember { mutableStateOf(false) }
     var showQuickQuizSheet by remember { mutableStateOf(false) }
+    var showLanguageRefSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(pendingAction) {
+        when (pendingAction) {
+            "mindmap" -> { showMindMapSheet = true; onActionConsumed() }
+            "langref" -> { showLanguageRefSheet = true; onActionConsumed() }
+            null -> Unit
+            else -> onActionConsumed()
+        }
+    }
 
     val importPdfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -186,6 +201,10 @@ fun PerangkatScreen(
                 .padding(innerPadding)
         ) {
             val isWide = maxWidth >= 760.dp
+
+            BackHandler(enabled = isWide && viewingDevice != null) {
+                viewingDevice = null
+            }
 
             Column(modifier = Modifier.fillMaxSize()) {
                 // Grouped Grade Tabs: Kelas 7 | Kelas 8 | Kelas 9
@@ -272,6 +291,15 @@ fun PerangkatScreen(
                         Icon(Icons.Rounded.Quiz, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Soal AI", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showLanguageRefSheet = true },
+                        modifier = Modifier.testTag("open_lang_ref_button"),
+                        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Spellcheck, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("KBBI/EYD", maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { showAiSheet = true },
@@ -523,6 +551,14 @@ fun PerangkatScreen(
             defaultGrade = selectedGrade,
             profile = profile,
             onDismiss = { showQuickQuizSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showLanguageRefSheet) {
+        LanguageReferenceSheet(
+            defaultGrade = selectedGrade,
+            onDismiss = { showLanguageRefSheet = false },
             onNotify = onNotify
         )
     }
