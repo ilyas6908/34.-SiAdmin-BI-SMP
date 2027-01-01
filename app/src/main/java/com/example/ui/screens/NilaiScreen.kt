@@ -23,6 +23,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
@@ -99,6 +101,8 @@ fun NilaiScreen(
     var editingAssessment by remember { mutableStateOf<AssessmentRecord?>(null) }
     var pendingDeleteStudent by remember { mutableStateOf<StudentRecord?>(null) }
     var pendingDeleteAssessment by remember { mutableStateOf<AssessmentRecord?>(null) }
+    var showEssaySheet by remember { mutableStateOf(false) }
+    var showAnalyticsSheet by remember { mutableStateOf(false) }
 
     val filteredStudents = remember(students, gradeFilter) {
         if (gradeFilter == 0) students else students.filter { it.grade == gradeFilter }
@@ -260,22 +264,39 @@ fun NilaiScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp, vertical = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        OutlinedButton(
+                            onClick = { showEssaySheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_essay_ai_button")
+                        ) {
+                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Esai AI", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showAnalyticsSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_progress_chart_button")
+                        ) {
+                            Icon(Icons.Rounded.BarChart, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Grafik", maxLines = 1)
+                        }
                         OutlinedButton(
                             onClick = {
                                 exportCsvLauncher.launch("rekap-nilai-siadmin-bi-smp.csv")
                             },
                             enabled = filteredAssessments.isNotEmpty(),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("export_csv_button")
+                            modifier = Modifier.testTag("export_csv_button")
                         ) {
                             Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Ekspor CSV")
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("CSV", maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = {
@@ -285,13 +306,11 @@ fun NilaiScreen(
                             },
                             enabled = filteredAssessments.isNotEmpty(),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("print_assessments_button")
+                            modifier = Modifier.testTag("print_assessments_button")
                         ) {
                             Icon(Icons.Rounded.Print, contentDescription = "Cetak nilai", modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Cetak PDF")
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("PDF", maxLines = 1)
                         }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -573,6 +592,24 @@ fun NilaiScreen(
                 pendingDeleteAssessment = null
             },
             onDismiss = { pendingDeleteAssessment = null }
+        )
+    }
+
+    if (showEssaySheet) {
+        EssayGraderSheet(
+            profile = profile,
+            students = filteredStudents.ifEmpty { students },
+            onSaveAssessment = onSaveAssessment,
+            onDismiss = { showEssaySheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showAnalyticsSheet) {
+        ProgressAnalyticsSheet(
+            assessments = filteredAssessments,
+            kktp = 75,
+            onDismiss = { showAnalyticsSheet = false }
         )
     }
 }

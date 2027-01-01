@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MenuBook
@@ -100,6 +101,7 @@ fun PerangkatScreen(
     var viewingDevice by remember { mutableStateOf<TeachingDevice?>(null) }
     var pendingDelete by remember { mutableStateOf<TeachingDevice?>(null) }
     var showAiSheet by remember { mutableStateOf(false) }
+    var showCalendarSheet by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -198,9 +200,18 @@ fun PerangkatScreen(
                         Text("Asisten AI", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
+                        onClick = { showCalendarSheet = true },
+                        modifier = Modifier.testTag("open_calendar_jp_button"),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Rounded.CalendarMonth, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text("JP", maxLines = 1)
+                    }
+                    OutlinedButton(
                         onClick = { onSeedTemplates(selectedGrade) },
                         modifier = Modifier.testTag("load_templates_button"),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                     ) {
                         Text("Templat", maxLines = 1)
                     }
@@ -216,10 +227,10 @@ fun PerangkatScreen(
                         },
                         enabled = gradeDevices.isNotEmpty(),
                         modifier = Modifier.testTag("print_bundle_button"),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                     ) {
-                        Icon(Icons.Rounded.Print, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(Icons.Rounded.Print, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
                         Text("PDF", maxLines = 1)
                     }
                 }
@@ -339,6 +350,14 @@ fun PerangkatScreen(
             profile = profile,
             onSaveToDevices = onSaveDevice,
             onDismiss = { showAiSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showCalendarSheet) {
+        CalendarJpSheet(
+            profile = profile,
+            onDismiss = { showCalendarSheet = false },
             onNotify = onNotify
         )
     }

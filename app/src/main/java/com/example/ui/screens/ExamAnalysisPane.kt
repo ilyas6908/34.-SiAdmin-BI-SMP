@@ -69,6 +69,7 @@ import com.example.core.ExamAnalysisCalculator
 import com.example.core.ExamAnalysisSession
 import com.example.core.ExamAnalysisStore
 import com.example.core.ExamStudentRow
+import com.example.core.QuestionBankStore
 import com.example.core.RemedialPlanEntry
 import com.example.core.defaultAnswerKeys
 import com.example.data.GradeLevels
@@ -111,7 +112,8 @@ fun ExamAnalysisPane(
     var sessionsList by remember(refreshKey, session.id) {
         mutableStateOf(ExamAnalysisStore.loadSessions(context))
     }
-    var subTab by remember { mutableIntStateOf(0) } // 0=Identitas, 1=Analisis PG, 2=Remedial, 3=Pengayaan
+    var subTab by remember { mutableIntStateOf(0) } // 0=Identitas, 1=Analisis PG, 2=Remedial, 3=Pengayaan, 4=Bank Soal
+    var bankRefreshKey by remember { mutableIntStateOf(0) }
     var showAddStudentDialog by remember { mutableStateOf(false) }
     var newStudentName by remember { mutableStateOf("") }
 
@@ -189,7 +191,8 @@ fun ExamAnalysisPane(
                 0 to "1. Identitas",
                 1 to "2. Analisis PG",
                 2 to "3. Remedial (${summary.remedialRows.size})",
-                3 to "4. Pengayaan (${summary.enrichmentRows.size})"
+                3 to "4. Pengayaan (${summary.enrichmentRows.size})",
+                4 to "5. Bank Soal"
             ).forEach { (idx, label) ->
                 FilterChip(
                     selected = subTab == idx,
@@ -260,6 +263,16 @@ fun ExamAnalysisPane(
                 session = session,
                 summary = summary,
                 onUpdate = ::updateSession,
+                onSaveAcceptedToBank = {
+                    val accepted = summary.questionStats.filter { it.recommendation == "Dipakai" }
+                    if (accepted.isEmpty()) {
+                        onNotify("Belum ada soal berlabel 'Dipakai' (Indeks P sedang: 0,31–0,70).")
+                    } else {
+                        val added = QuestionBankStore.importFromAnalysis(context, session, accepted)
+                        bankRefreshKey += 1
+                        onNotify("$added soal berlabel 'Dipakai' disimpan ke 5. Bank Soal.")
+                    }
+                },
                 onRequestAddRow = {
                     newStudentName = ""
                     showAddStudentDialog = true
@@ -282,6 +295,13 @@ fun ExamAnalysisPane(
                     val next = session.enrichmentPlans.toMutableMap().apply { put(rowId, entry) }
                     updateSession(session.copy(enrichmentPlans = next))
                 }
+            )
+
+            4 -> QuestionBankSection(
+                profile = profile,
+                defaultGrade = session.grade,
+                refreshKey = bankRefreshKey,
+                onNotify = onNotify
             )
         }
     }
@@ -597,6 +617,7 @@ private fun AnalysisMatrixSection(
     session: ExamAnalysisSession,
     summary: ComputedExamSummary,
     onUpdate: (ExamAnalysisSession) -> Unit,
+    onSaveAcceptedToBank: () -> Unit,
     onRequestAddRow: () -> Unit
 ) {
     val hScroll = rememberScrollState()
@@ -771,6 +792,10 @@ private fun AnalysisMatrixSection(
                         String.format(Locale.US, "%.2f", stats[q - 1].difficultyIndexP)
                     }
                     StatRowLine("Tingkat Kesukaran", session.questionCount, nameColW, qColW, borderColor) { q -> stats[q - 1].difficultyCategory }
+                    StatRowLine("Daya Pembeda (DP)", session.questionCount, nameColW, qColW, borderColor) { q ->
+                        String.format(Locale.US, "%.2f", stats[q - 1].discriminationIndex)
+                    }
+                    StatRowLine("Mutu DP", session.questionCount, nameColW, qColW, borderColor) { q -> stats[q - 1].discriminationCategory }
                     StatRowLine("Persentase Benar", session.questionCount, nameColW, qColW, borderColor) { q -> "${stats[q - 1].percentCorrect}%" }
                     StatRowLine("Rekomendasi", session.questionCount, nameColW, qColW, borderColor, highlightReco = true) { q ->
                         when (stats[q - 1].difficultyCategory) {
@@ -784,8 +809,60 @@ private fun AnalysisMatrixSection(
             }
         }
         item {
+            OutlinedButton(
+                onClick = onSaveAcceptedToBank,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("analysis_save_bank_button")
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Simpan Soal 'Dipakai' ke 5. Bank Soal")
+            }
+        }
+        if (summary.studentCount > 0) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, borderColor),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            "Sebaran Opsi & Efektivitas Pengecoh (A/B/C/D)",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = primaryColor
+                        )
+                        Text(
+                            "Pengecoh dianggap efektif bila dipilih ≥ 5% siswa.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        summary.questionStats.forEach { qs ->
+                            val distText = KeyChoices.joinToString("   ") { ch ->
+                                val pct = qs.distractorPercents[ch] ?: 0
+                                val tag = if (ch == qs.keyChoice) "*" else ""
+                                "$ch$tag:$pct%"
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("No. ${qs.questionNumber} (Kunci ${qs.keyChoice})", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(distText, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
             Text(
-                text = "Keterangan Indeks P = Benar / Jumlah Siswa:  P > 0,70 Mudah (Rev-M)  •  0,31–0,70 Sedang (Pakai/Dipakai)  •  P ≤ 0,30 Sukar (Rev-S).",
+                text = "Indeks P = Benar/JS (P>0,70 Mudah • 0,31–0,70 Sedang/Pakai • P≤0,30 Sukar). DP = (Atas−Bawah)/n (≥0,70 Sangat Baik • ≥0,40 Baik • ≥0,20 Cukup • <0,20 Jelek).",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp)

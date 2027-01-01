@@ -67,6 +67,18 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "1.4.0",
+            buildNumber = 7,
+            releaseDate = "01 Jan 2027",
+            headline = "Koreksi Esai AI, Grafik Progres & Kehadiran, Kalender JP, Daya Pembeda & Bank Soal",
+            highlights = listOf(
+                "Koreksi Esai & Karya Tulis via Foto (Gemini Vision) di menu Nilai: saran skor rubrik, evaluasi struktur teks, EYD V, dan kohesi paragraf.",
+                "Rekap Kehadiran & Grafik Progres (tombol Grafik di menu Nilai): diagram batang rata-rata nilai per rombel terhadap garis KKTP serta persentase hadir/sakit/izin/alpha.",
+                "Kalender Pendidikan & Hitung Pekan Efektif/JP (tombol JP di menu Perangkat): otomatis hitung pekan efektif & JP tahunan + cetak PDF resmi.",
+                "Daya Pembeda (DP), Efektivitas Pengecoh A/B/C/D, serta tab baru 5. Bank Soal (simpan soal berlabel Dipakai & cetak kisi-kisi PDF)."
+            )
+        ),
+        ReleaseNote(
             versionName = "1.3.0",
             buildNumber = 6,
             releaseDate = "01 Jan 2027",
@@ -144,24 +156,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v1.4",
-            title = "Koreksi Esai & Karya Tulis Siswa via Foto",
-            description = "Foto karangan/teks siswa lalu beri masukan EYD V, kohesi paragraf, dan skor rubrik Bahasa Indonesia secara otomatis."
-        ),
-        RoadmapSuggestion(
             targetVersion = "v1.5",
-            title = "Rekap Kehadiran Bulanan & Grafik Progres",
-            description = "Grafik ketuntasan klasikal per bab/semester dan rekap hadir/sakit/izin/alpha per rombel Kelas 7–9."
+            title = "Pengacakan Paket Soal (A/B) & Lembar Ujian PDF",
+            description = "Ambil soal dari Bank Soal lalu acak urutan nomor/opsi otomatis menjadi Paket A & Paket B lengkap dengan lembar LJK dan kunci."
         ),
         RoadmapSuggestion(
             targetVersion = "v1.6",
-            title = "Kalender Pendidikan & Hitung Pekan Efektif",
-            description = "Atur hari libur untuk menghitung pekan efektif & JP otomatis ke Prota dan Promes."
+            title = "Portofolio & Catatan Sikap Profil Pelajar Pancasila",
+            description = "Catat observasi P5/karakter dan unggah bukti karya terbaik siswa sebagai lampiran laporan supervisi & rapor."
         ),
         RoadmapSuggestion(
             targetVersion = "v1.7",
-            title = "Daya Pembeda (DP), Efektivitas Pengecoh & Bank Soal",
-            description = "Tambahkan analisis Daya Pembeda (kelompok atas vs bawah), sebaran opsi pengecoh A/B/C/D, dan simpan soal kategori Dipakai ke Bank Soal."
+            title = "Paket Supervisi Kepala Sekolah (1 Klik Bundel PDF)",
+            description = "Gabungkan Cover, Profil, Pekan Efektif, Prota/Promes, Jurnal, Rekap Nilai & Analisis Soal dalam satu berkas PDF siap tanda tangan."
+        ),
+        RoadmapSuggestion(
+            targetVersion = "v1.8",
+            title = "Asisten Voice-to-Journal (Dikte Jurnal Mengajar)",
+            description = "Rekam suara singkat usai mengajar untuk mengisi ringkasan materi, catatan siswa, dan refleksi jurnal otomatis."
         )
     )
 }

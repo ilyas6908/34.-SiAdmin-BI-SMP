@@ -16,7 +16,9 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import com.example.core.AppMetadata
+import com.example.core.BankQuestionItem
 import com.example.core.DateTimeUtil
+import com.example.core.SemesterCalendarConfig
 import com.example.data.AssessmentRecord
 import com.example.data.DeviceCategory
 import com.example.data.TeacherProfile
@@ -200,6 +202,76 @@ object PrintDocumentGenerator {
                         ),
                         isHeader = false
                     )
+                }
+            }
+            writer.drawSignatureBlock()
+            writer.finish()
+        }
+    }
+
+    fun printEffectiveWeeks(
+        context: Context,
+        profile: TeacherProfile?,
+        ganjil: SemesterCalendarConfig,
+        genap: SemesterCalendarConfig
+    ) {
+        val jobName = "${AppMetadata.APP_NAME} - Pekan Efektif & JP"
+        val timestamp = DateTimeUtil.nowDownloadTimestamp()
+        launchPrint(context, jobName) { pdf ->
+            val writer = PdfPageWriter(context, pdf, profile, timestamp)
+            writer.drawLetterhead()
+            writer.drawSectionTitle("RINCIAN PEKAN EFEKTIF & ALOKASI JAM PELAJARAN (JP)")
+            val totalWeeksYear = ganjil.effectiveWeeks + genap.effectiveWeeks
+            val totalJpYear = ganjil.effectiveJp + genap.effectiveJp
+            writer.drawKeyValue("Total Setahun", "$totalWeeksYear Pekan Efektif  •  $totalJpYear JP")
+            writer.addSpace(8f)
+
+            listOf(ganjil, genap).forEach { cfg ->
+                writer.ensureSpace(120f)
+                writer.drawSubHeading("Semester ${cfg.semester} — ${cfg.effectiveWeeks} Pekan Efektif (${cfg.effectiveJp} JP)")
+                writer.drawMetaLine("Total Pekan: ${cfg.totalWeeks}  •  Tidak Efektif: ${cfg.nonEffectiveWeeks}  •  JP/Pekan: ${cfg.jpPerWeek}")
+                val cols = floatArrayOf(30f, 367f, 110f)
+                writer.drawTableRow(cols, listOf("No", "Kegiatan / Pekan Tidak Efektif", "Jumlah Pekan"), isHeader = true)
+                cfg.nonEffectiveItems.forEachIndexed { idx, item ->
+                    writer.ensureSpace(22f)
+                    writer.drawTableRow(cols, listOf("${idx + 1}", item.label.take(54), "${item.weeks} pekan"), isHeader = false)
+                }
+                writer.addSpace(10f)
+            }
+            writer.drawSignatureBlock()
+            writer.finish()
+        }
+    }
+
+    fun printQuestionBank(
+        context: Context,
+        profile: TeacherProfile?,
+        items: List<BankQuestionItem>,
+        gradeFilterLabel: String
+    ) {
+        val jobName = "${AppMetadata.APP_NAME} - Bank Soal & Kisi-Kisi"
+        val timestamp = DateTimeUtil.nowDownloadTimestamp()
+        launchPrint(context, jobName) { pdf ->
+            val writer = PdfPageWriter(context, pdf, profile, timestamp)
+            writer.drawLetterhead()
+            writer.drawSectionTitle("BANK SOAL & KISI-KISI BAHASA INDONESIA — $gradeFilterLabel")
+            writer.drawKeyValue("Jumlah Butir", "${items.size} soal tersimpan")
+            writer.addSpace(8f)
+
+            if (items.isEmpty()) {
+                writer.drawWrappedParagraph("Belum ada soal tersimpan di Bank Soal.")
+            } else {
+                items.forEachIndexed { idx, q ->
+                    writer.ensureSpace(64f)
+                    writer.drawSubHeading("${idx + 1}. [Kelas ${q.grade} • ${q.difficultyLabel} • ${q.qualityStatus}] ${q.topic.ifBlank { "Butir Soal" }}")
+                    writer.drawWrappedParagraph(q.questionText)
+                    if (q.options.isNotEmpty()) {
+                        val letters = listOf("A", "B", "C", "D")
+                        val optsLine = q.options.mapIndexed { i, o -> "${letters.getOrElse(i) { "-" }}. $o" }.joinToString("   |   ")
+                        writer.drawMetaLine(optsLine)
+                    }
+                    writer.drawMetaLine("Kunci Jawaban: ${q.answerKey}" + if (q.sourceAssessment.isNotBlank()) "  •  Sumber: ${q.sourceAssessment}" else "")
+                    writer.drawHairline()
                 }
             }
             writer.drawSignatureBlock()

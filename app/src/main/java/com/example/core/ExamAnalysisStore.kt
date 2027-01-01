@@ -70,7 +70,11 @@ data class ComputedQuestionStat(
     val difficultyIndexP: Double,
     val difficultyCategory: String, // Mudah / Sedang / Sukar
     val percentCorrect: Int,
-    val recommendation: String      // Revisi (Mudah) / Dipakai / Revisi (Sukar)
+    val recommendation: String,     // Revisi (Mudah) / Dipakai / Revisi (Sukar)
+    val discriminationIndex: Double = 0.0,
+    val discriminationCategory: String = "-", // Sangat Baik / Baik / Cukup / Jelek
+    val distractorCounts: Map<String, Int> = emptyMap(),
+    val distractorPercents: Map<String, Int> = emptyMap()
 )
 
 data class ComputedRemedialRow(
@@ -151,6 +155,16 @@ object ExamAnalysisCalculator {
         }
 
         val totalStudents = studentResults.size
+        // Upper/lower groups for Daya Pembeda (DP): 27% when >= 10 students, else 50%
+        val sortedByScore = studentResults.sortedByDescending { it.score }
+        val groupSize = when {
+            totalStudents < 2 -> 0
+            totalStudents >= 10 -> (totalStudents * 0.27).roundToInt().coerceAtLeast(1)
+            else -> (totalStudents / 2).coerceAtLeast(1)
+        }
+        val upperGroup = if (groupSize > 0) sortedByScore.take(groupSize) else emptyList()
+        val lowerGroup = if (groupSize > 0) sortedByScore.takeLast(groupSize) else emptyList()
+
         val questionStats = (1..qCount).map { q ->
             val key = session.answerKeys[q]?.uppercase(Locale.ROOT).orEmpty().ifEmpty { "A" }
             val correctCount = if (totalStudents == 0) 0 else studentResults.count { sr ->
@@ -171,6 +185,27 @@ object ExamAnalysisCalculator {
                 else -> "-"
             }
             val percent = if (totalStudents == 0) 0 else (p * 100.0).roundToInt()
+
+            val dp = if (groupSize > 0) {
+                val bUpper = upperGroup.count { it.row.answers[q]?.uppercase(Locale.ROOT) == key }
+                val bLower = lowerGroup.count { it.row.answers[q]?.uppercase(Locale.ROOT) == key }
+                (bUpper - bLower).toDouble() / groupSize.toDouble()
+            } else 0.0
+            val dpCategory = when {
+                groupSize == 0 -> "-"
+                dp >= 0.70 -> "Sangat Baik"
+                dp >= 0.40 -> "Baik"
+                dp >= 0.20 -> "Cukup"
+                else -> "Jelek"
+            }
+
+            val distCounts = ExamChoices.associateWith { ch ->
+                studentResults.count { it.row.answers[q]?.uppercase(Locale.ROOT) == ch }
+            }
+            val distPcts = distCounts.mapValues { (_, cnt) ->
+                if (totalStudents == 0) 0 else ((cnt * 100.0) / totalStudents).roundToInt()
+            }
+
             ComputedQuestionStat(
                 questionNumber = q,
                 keyChoice = key,
@@ -180,7 +215,11 @@ object ExamAnalysisCalculator {
                 difficultyIndexP = p,
                 difficultyCategory = category,
                 percentCorrect = percent,
-                recommendation = recommendation
+                recommendation = recommendation,
+                discriminationIndex = dp,
+                discriminationCategory = dpCategory,
+                distractorCounts = distCounts,
+                distractorPercents = distPcts
             )
         }
 
@@ -256,11 +295,15 @@ object ExamAnalysisCalculator {
             sb.appendLine("${idx + 1},${esc(sr.row.studentName)},$ansLine,${sr.correct},${sr.wrong},${sr.score},${sr.statusKktp},${sr.followUp}")
         }
         sb.appendLine()
-        sb.appendLine("ANALISIS TINGKAT KESUKARAN PER SOAL")
-        sb.appendLine("No Soal,Kunci,Benar,Salah,Indeks P,Kategori,Persen Benar,Rekomendasi")
+        sb.appendLine("ANALISIS TINGKAT KESUKARAN, DAYA PEMBEDA & PENGECOH")
+        sb.appendLine("No Soal,Kunci,Benar,Salah,Indeks P,Kategori,Persen Benar,Daya Pembeda (DP),Mutu DP,A (%),B (%),C (%),D (%),Rekomendasi")
         summary.questionStats.forEach { qs ->
             val pFmt = String.format(Locale.US, "%.2f", qs.difficultyIndexP)
-            sb.appendLine("${qs.questionNumber},${qs.keyChoice},${qs.correctCount},${qs.wrongCount},$pFmt,${qs.difficultyCategory},${qs.percentCorrect}%,${esc(qs.recommendation)}")
+            val dpFmt = String.format(Locale.US, "%.2f", qs.discriminationIndex)
+            sb.appendLine(
+                "${qs.questionNumber},${qs.keyChoice},${qs.correctCount},${qs.wrongCount},$pFmt,${qs.difficultyCategory},${qs.percentCorrect}%,$dpFmt,${qs.discriminationCategory}," +
+                    "${qs.distractorPercents["A"] ?: 0}%,${qs.distractorPercents["B"] ?: 0}%,${qs.distractorPercents["C"] ?: 0}%,${qs.distractorPercents["D"] ?: 0}%,${esc(qs.recommendation)}"
+            )
         }
         sb.appendLine()
         sb.appendLine("PROGRAM REMEDIAL")

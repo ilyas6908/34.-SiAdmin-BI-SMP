@@ -44,11 +44,12 @@ Setiap dokumen yang diekspor, diunduh, atau dicetak (CP/ATP, Prota, Promes, Modu
 
 ## 6. Standar Khusus Domain SiAdmin BI SMP & Deploy Web
 - **Pengelompokan Perangkat Ajar:** Dikelompokkan per jenjang **Kelas 7**, **Kelas 8**, dan **Kelas 9** (Kurikulum Merdeka Fase D — Bahasa Indonesia).
-- **Fitur Lanjutan:** Asisten AI pembuat contoh teks/soal/LKPD, Deskripsi Capaian Rapor otomatis (e-Rapor + haluskan AI), unggah Logo Pemda & Sekolah pada kop surat PDF, Jadwal Mengajar & pengingat isi jurnal, Koreksi LJK otomatis (Gemini Vision OMR), **Analisis Butir Soal PG, Program Remedial (MAX) & Pengayaan** lengkap dengan cetak PDF 4 bagian (Portrait & Landscape), impor/ekspor CSV, serta konfigurasi siap auto-deploy **GitHub Pages** (`.github/workflows/pages.yml`) dan **Vercel** (`vercel.json`).
+- **Fitur Lanjutan:** Asisten AI teks/soal/LKPD, **Koreksi Esai via Foto (AI)**, Deskripsi Capaian Rapor (e-Rapor), Logo Kop PDF, Jadwal Mengajar, **Kalender Pekan Efektif & JP**, **Grafik Progres & Rekap Kehadiran**, Scan LJK AI, **Analisis Butir Soal (Indeks P, Daya Pembeda DP & Pengecoh A/B/C/D), Remedial (MAX), Pengayaan & Bank Soal** + cetak PDF resmi, CSV, serta auto-deploy **GitHub Pages** & **Vercel**.
 
 ## 7. Riwayat Build Standar (SiAdmin BI SMP)
 | Build | Versi | Tanggal | Ringkasan Pembaruan |
 | :---: | :---: | :---: | :--- |
+| Build 7 | v1.4.0 | 2027-01-01 | Koreksi Esai via Foto (EYD V & rubrik AI), Grafik Progres & Rekap Kehadiran, Kalender Pendidikan & Pekan Efektif/JP, Daya Pembeda (DP), Efektivitas Pengecoh A/B/C/D, dan Bank Soal PDF. |
 | Build 6 | v1.3.0 | 2027-01-01 | Modul lengkap Analisis Butir Soal PG (Indeks Kesukaran P & Rekomendasi Butir), Program Remedial (Nilai Akhir MAX), dan Program Pengayaan sesuai format Kurikulum Merdeka — terhubung otomatis dengan LJK AI & cetak PDF 4 bagian (Portrait + Landscape). |
 | Build 5 | v1.2.0 | 2027-01-01 | Asisten AI teks/soal/LKPD, Deskripsi Rapor otomatis (e-Rapor), Logo Pemda & Sekolah di kop surat PDF, Jadwal Mengajar & pengingat jurnal, serta Scan LJK otomatis (AI) & Analisis Butir Soal. |
 | Build 4 | v1.1.1 | 2027-01-01 | Notifikasi pembaruan hilang saat diklik, footer rata tengah dengan tombol pill `Cek Update`, footer dokumen cetak kembali kiri-kanan murni, serta penghapusan tautan share langsung. |

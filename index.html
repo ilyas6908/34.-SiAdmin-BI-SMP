@@ -408,7 +408,7 @@
           <div class="brand-sub">Administrasi Guru Bahasa Indonesia • Kurikulum Merdeka</div>
         </div>
       </div>
-      <div class="pill-version">v1.3.0 (Build 6)</div>
+      <div class="pill-version">v1.4.0 (Build 7)</div>
     </div>
   </header>
 
@@ -494,8 +494,12 @@
           <p>Deteksi jawaban dari foto LJK secara otomatis (Gemini Vision) dan kirim langsung ke tabel analisis.</p>
         </div>
         <div class="feature-tile">
-          <h3>Analisis Soal, Remedial &amp; Pengayaan</h3>
-          <p>Format 4 bagian (Identitas, Analisis PG dengan Indeks Kesukaran P, Remedial MAX, Pengayaan) + cetak PDF Portrait/Landscape.</p>
+          <h3>Analisis Soal, DP, Pengecoh &amp; Bank Soal</h3>
+          <p>Indeks Kesukaran P, Daya Pembeda (DP), sebaran opsi A/B/C/D, Remedial MAX, Pengayaan &amp; Bank Soal PDF.</p>
+        </div>
+        <div class="feature-tile">
+          <h3>Esai AI, Grafik &amp; Pekan Efektif (JP)</h3>
+          <p>Koreksi esai dari foto (EYD V &amp; rubrik), grafik ketuntasan/kehadiran, serta hitung pekan efektif otomatis.</p>
         </div>
         <div class="feature-tile">
           <h3>Deskripsi Rapor (e-Rapor)</h3>
@@ -566,7 +570,7 @@
     </nav>
     <div class="app-build-strip" id="build-strip" role="button" tabindex="0" aria-label="Lihat catatan pembaruan dan tutup notifikasi">
       <div class="app-build-strip-inner">
-        <span>Build #6 • v1.3.0 — Analisis Butir Soal PG, Remedial (MAX), Pengayaan &amp; Cetak PDF 4 Bagian</span>
+        <span>Build #7 • v1.4.0 — Koreksi Esai AI, Grafik Progres, Kalender JP, Daya Pembeda &amp; Bank Soal</span>
         <span>Ketuk untuk tutup</span>
       </div>
     </div>
@@ -574,7 +578,7 @@
       <div class="app-footer-inner">
         <span class="footer-title-line" id="footer-copyright"></span>
         <span class="footer-meta-line">Administrasi Guru Bahasa Indonesia SMP • Kurikulum Merdeka Fase D</span>
-        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v1.3.0 • Build 6 • Cek Update</button>
+        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v1.4.0 • Build 7 • Cek Update</button>
       </div>
     </footer>
   </div>
@@ -582,12 +586,12 @@
   <div class="release-modal-backdrop no-print" id="release-modal" role="dialog" aria-modal="true" aria-labelledby="release-modal-title">
     <div class="release-modal">
       <h3 id="release-modal-title">Riwayat Versi &amp; Build</h3>
-      <p style="font-size:12px; color:var(--text-secondary);">Anda menggunakan versi terbaru <strong>v1.3.0 (Build 6)</strong></p>
+      <p style="font-size:12px; color:var(--text-secondary);">Anda menggunakan versi terbaru <strong>v1.4.0 (Build 7)</strong></p>
       <ul>
-        <li><strong>Analisis Butir Soal (Tab Analisis):</strong> Format 4 bagian lengkap — Identitas, Analisis PG (Indeks Kesukaran P &amp; Rekomendasi Butir), Remedial, dan Pengayaan.</li>
-        <li><strong>Terhubung Otomatis dengan LJK AI:</strong> Setiap hasil koreksi LJK langsung masuk ke tabel analisis, daftar remedial (&lt; KKTP), dan pengayaan (≥ batas).</li>
-        <li><strong>Nilai Akhir Remedial Otomatis:</strong> Menghitung <code>MAX(Nilai Awal, Nilai Remedial)</code> serta status <em>TUNTAS / BELUM TUNTAS</em>.</li>
-        <li><strong>Cetak PDF A4 Lengkap:</strong> Halaman Portrait &amp; Landscape otomatis agar tabel lebar tetap rapi tanpa teks terpotong, lengkap dengan footer standar.</li>
+        <li><strong>Koreksi Esai via Foto (AI):</strong> Evaluasi struktur teks, EYD V, kohesi paragraf &amp; skor rubrik otomatis.</li>
+        <li><strong>Rekap Kehadiran &amp; Grafik Progres:</strong> Grafik batang rata-rata nilai per rombel terhadap KKTP dan persentase hadir/sakit/izin/alpha.</li>
+        <li><strong>Kalender Pendidikan &amp; Pekan Efektif/JP:</strong> Hitung otomatis minggu efektif &amp; JP per semester/tahunan plus cetak PDF.</li>
+        <li><strong>Daya Pembeda (DP), Pengecoh &amp; Bank Soal:</strong> Lengkapi analisis PG dengan DP, sebaran opsi A/B/C/D, dan simpan soal berlabel <em>Dipakai</em> ke Bank Soal.</li>
       </ul>
       <button type="button" class="btn btn-primary" id="btn-close-modal" style="width:100%;">Mengerti</button>
     </div>
@@ -597,7 +601,7 @@
     (function () {
       const APP_NAME = "SiAdmin BI SMP";
       const DEVELOPER = "Ilyas Auliya Alqarany";
-      const BUILD_NUMBER = "6";
+      const BUILD_NUMBER = "7";
       const DISMISS_KEY = "siadmin_dismissed_build";
       const year = new Date().getFullYear();
       const copyrightText = APP_NAME + " by " + DEVELOPER + " @" + year;

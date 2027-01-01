@@ -400,6 +400,7 @@ object ExamAnalysisPdfExporter {
                     "Kategori Kesukaran" to { q: Int ->
                         when (statsByQ[q]?.difficultyCategory) { "Mudah" -> "Mdh"; "Sedang" -> "Sdg"; "Sukar" -> "Skr"; else -> "-" }
                     },
+                    "Daya Pembeda (DP)" to { q: Int -> String.format(Locale.US, "%.2f", statsByQ[q]?.discriminationIndex ?: 0.0) },
                     "Persentase Benar (%)" to { q: Int -> "${statsByQ[q]?.percentCorrect ?: 0}%" },
                     "Rekomendasi Butir" to { q: Int ->
                         when (statsByQ[q]?.difficultyCategory) { "Sedang" -> "Pakai"; "Mudah" -> "Rev-M"; "Sukar" -> "Rev-S"; else -> "-" }
@@ -411,23 +412,24 @@ object ExamAnalysisPdfExporter {
                     "Nilai Terendah" to summary.minScore.toString(),
                     "Siswa Tuntas" to summary.tuntasCount.toString(),
                     "Siswa Remedial" to summary.remedialCount.toString(),
+                    "Siswa Pengayaan" to summary.pengayaanCount.toString(),
                     "Ketuntasan Klasikal" to String.format(Locale("id", "ID"), "%.1f%%", summary.classicalMasteryPercent)
                 )
                 statRows.forEachIndexed { rIdx, (label, fn) ->
                     val sbg = if (rIdx % 2 == 0) SubHeaderBg else Color.WHITE
-                    drawCell(c, p, mx, y, noW + nameW, 15.5f, label, sbg, InkBlueDeep, 6.5f, bold = true, alignLeft = true)
+                    drawCell(c, p, mx, y, noW + nameW, 14.5f, label, sbg, InkBlueDeep, 6.4f, bold = true, alignLeft = true)
                     qRange.forEachIndexed { i, q ->
                         val txt = fn(q)
                         val cfg = when (txt) { "Rev-M", "Rev-S" -> RemedialFg; "Pakai" -> TuntasFg; else -> TextDark }
-                        drawCell(c, p, mx + noW + nameW + i * qColW, y, qColW, 15.5f, txt, sbg, cfg, 5.6f, bold = rIdx == 5, alignLeft = false)
+                        drawCell(c, p, mx + noW + nameW + i * qColW, y, qColW, 14.5f, txt, sbg, cfg, 5.5f, bold = rIdx == 6, alignLeft = false)
                     }
                     val (rk, rv) = rightSummary[rIdx]
-                    drawCell(c, p, mx + noW + nameW + qAreaW, y, 142f, 15.5f, rk, SubHeaderBg, InkBlueDeep, 6.3f, bold = true, alignLeft = true)
-                    drawCell(c, p, mx + noW + nameW + qAreaW + 142f, y, 56f, 15.5f, rv, Color.WHITE, InkBlueDeep, 6.6f, bold = true, alignLeft = false)
-                    y += 15.5f
+                    drawCell(c, p, mx + noW + nameW + qAreaW, y, 142f, 14.5f, rk, SubHeaderBg, InkBlueDeep, 6.2f, bold = true, alignLeft = true)
+                    drawCell(c, p, mx + noW + nameW + qAreaW + 142f, y, 56f, 14.5f, rv, Color.WHITE, InkBlueDeep, 6.5f, bold = true, alignLeft = false)
+                    y += 14.5f
                 }
-                p.color = Muted; p.textSize = 6.2f; p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC)
-                c.drawText("Keterangan singkatan: Mdh = Mudah (>0,70)  •  Sdg = Sedang (0,31–0,70)  •  Skr = Sukar (≤0,30)  •  Pakai = Dipakai  •  Rev-M = Revisi (Mudah)  •  Rev-S = Revisi (Sukar)", mx, y + 11f, p)
+                p.color = Muted; p.textSize = 6.0f; p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC)
+                c.drawText("Keterangan: Mdh = Mudah (>0,70) • Sdg = Sedang (0,31–0,70) • Skr = Sukar (≤0,30) • DP = Daya Pembeda (≥0,40 Baik, ≥0,20 Cukup) • Pakai = Dipakai • Rev-M/Rev-S = Revisi", mx, y + 10f, p)
             }
 
             drawMandatoryFooter(c, p, LANDSCAPE_W, LANDSCAPE_H, mx, timestamp, pageNo)

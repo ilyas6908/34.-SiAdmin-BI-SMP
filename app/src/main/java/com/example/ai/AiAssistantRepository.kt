@@ -50,6 +50,15 @@ data class LjkScanResult(
     val note: String
 )
 
+data class EssayGradeResult(
+    val suggestedScore: Int,
+    val structureFeedback: String,
+    val eydFeedback: String,
+    val cohesionFeedback: String,
+    val strengths: String,
+    val improvementTips: String
+)
+
 /**
  * Repositori Gemini via Firebase AI Logic (tanpa API key).
  * Menggunakan gemini-4-hydrogen (LOW) dengan fallback otomatis ke gemini-3.5-flash-lite (MINIMAL).
@@ -116,6 +125,39 @@ class AiAssistantRepository {
 
     private val fallbackLjkModel by lazy {
         createLjkModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
+    }
+
+    private val essaySchema = Schema.obj(
+        properties = mapOf(
+            "suggestedScore" to Schema.integer(description = "Skor penilaian objektif 0 sampai 100"),
+            "structureFeedback" to Schema.string(description = "Evaluasi kelengkapan struktur teks sesuai jenis teks Bahasa Indonesia"),
+            "eydFeedback" to Schema.string(description = "Temuan kesalahan ejaan/tanda baca berdasarkan EYD V"),
+            "cohesionFeedback" to Schema.string(description = "Kualitas kohesi, koherensi paragraf, dan diksi"),
+            "strengths" to Schema.string(description = "Kelebihan utama tulisan siswa"),
+            "improvementTips" to Schema.string(description = "Saran perbaikan konkret untuk siswa")
+        )
+    )
+
+    private fun createEssayModel(modelName: String, level: ThinkingLevel): GenerativeModel =
+        Firebase.ai.generativeModel(
+            modelName = modelName,
+            systemInstruction = systemPrompt,
+            generationConfig = generationConfig {
+                responseMimeType = "application/json"
+                responseSchema = essaySchema
+                maxOutputTokens = 2048
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = level
+                }
+            }
+        )
+
+    private val primaryEssayModel by lazy {
+        createEssayModel("gemini-4-hydrogen", ThinkingLevel.LOW)
+    }
+
+    private val fallbackEssayModel by lazy {
+        createEssayModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
@@ -246,5 +288,42 @@ class AiAssistantRepository {
         }
         val note = json.optString("note", "Pemindaian selesai.")
         return LjkScanResult(detectedAnswers = map, note = note)
+    }
+
+    suspend fun gradeEssayPhoto(
+        bitmap: Bitmap,
+        grade: Int,
+        textType: String,
+        kktp: Int
+    ): EssayGradeResult {
+        val promptContent = content {
+            image(bitmap)
+            text(
+                "Periksa foto karya tulis/esai Bahasa Indonesia siswa SMP Kelas $grade untuk jenis teks \"$textType\" (KKTP $kktp). " +
+                    "Berikan skor objektif 0-100 serta ulasan singkat dan konstruktif dalam bahasa Indonesia mengenai struktur teks, ejaan EYD V, kohesi paragraf, kelebihan, dan saran perbaikan."
+            )
+        }
+
+        val jsonText = runWithFallback(primaryEssayModel, fallbackEssayModel) { model ->
+            val buffer = StringBuilder()
+            model.generateContentStream(promptContent).collect { chunk ->
+                buffer.append(chunk.text.orEmpty())
+            }
+            buffer.toString()
+        }
+
+        if (jsonText.isBlank()) {
+            throw IllegalStateException("Respons koreksi esai kosong dari model AI.")
+        }
+
+        val json = JSONObject(jsonText)
+        return EssayGradeResult(
+            suggestedScore = json.optInt("suggestedScore", kktp).coerceIn(0, 100),
+            structureFeedback = json.optString("structureFeedback", "-"),
+            eydFeedback = json.optString("eydFeedback", "-"),
+            cohesionFeedback = json.optString("cohesionFeedback", "-"),
+            strengths = json.optString("strengths", "-"),
+            improvementTips = json.optString("improvementTips", "-")
+        )
     }
 }
