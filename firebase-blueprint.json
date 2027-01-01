@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "description": "Identitas guru Bahasa Indonesia, kepala sekolah, dan profil sekolah untuk kop surat serta tanda tangan dokumen siap cetak.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID pemilik profil" },
+        "teacherName": { "type": "string", "description": "Nama lengkap guru beserta gelar" },
+        "teacherNip": { "type": "string", "description": "NIP atau NUPTK guru" },
+        "schoolName": { "type": "string", "description": "Nama sekolah SMP/MTs" },
+        "schoolNpsn": { "type": "string", "description": "Nomor Pokok Sekolah Nasional" },
+        "schoolAddress": { "type": "string", "description": "Alamat sekolah untuk kop surat" },
+        "cityName": { "type": "string", "description": "Kota/Kabupaten untuk tempat tanda tangan" },
+        "principalName": { "type": "string", "description": "Nama lengkap kepala sekolah" },
+        "principalNip": { "type": "string", "description": "NIP kepala sekolah" },
+        "academicYear": { "type": "string", "description": "Tahun pelajaran aktif, mis. 2026/2027" },
+        "semester": { "type": "string", "enum": ["Ganjil", "Genap"], "description": "Semester aktif" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp saat dibuat" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp saat diperbarui" }
+      },
+      "required": ["userId", "teacherName", "schoolName", "academicYear", "semester", "createdAt", "updatedAt"]
+    },
+    "TeachingDevice": {
+      "title": "TeachingDevice",
+      "description": "Perangkat ajar Kurikulum Merdeka Fase D Bahasa Indonesia yang dikelompokkan per Kelas 7, 8, dan 9.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID pemilik dokumen" },
+        "grade": { "type": "integer", "enum": [7, 8, 9], "description": "Jenjang kelas SMP" },
+        "category": { "type": "string", "enum": ["CP_ATP", "PROTA", "PROMES", "MODUL_AJAR", "ASESMEN"], "description": "Jenis perangkat ajar" },
+        "semester": { "type": "string", "enum": ["Ganjil", "Genap", "Tahunan"], "description": "Semester dokumen" },
+        "code": { "type": "string", "description": "Kode unit/bab/ATP" },
+        "title": { "type": "string", "description": "Judul perangkat ajar" },
+        "element": { "type": "string", "description": "Elemen Bahasa Indonesia Fase D" },
+        "durationJp": { "type": "integer", "description": "Alokasi waktu jam pelajaran" },
+        "objectives": { "type": "string", "description": "Tujuan pembelajaran / capaian" },
+        "content": { "type": "string", "description": "Uraian kegiatan, materi, atau rubrik siap cetak" },
+        "status": { "type": "string", "enum": ["Draf", "Siap"], "description": "Status kesiapan dokumen" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp saat dibuat" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp saat diperbarui" }
+      },
+      "required": ["userId", "grade", "category", "semester", "title", "status", "createdAt", "updatedAt"]
+    },
+    "TeachingJournal": {
+      "title": "TeachingJournal",
+      "description": "Jurnal mengajar harian guru Bahasa Indonesia per pertemuan dan kelas.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID pemilik jurnal" },
+        "dateIso": { "type": "string", "description": "Tanggal pertemuan (yyyy-MM-dd)" },
+        "grade": { "type": "integer", "enum": [7, 8, 9], "description": "Jenjang kelas SMP" },
+        "classGroup": { "type": "string", "description": "Nama rombel, mis. VII-A" },
+        "lessonPeriod": { "type": "string", "description": "Jam pelajaran, mis. 1-2" },
+        "topic": { "type": "string", "description": "Materi pokok / TP" },
+        "activitySummary": { "type": "string", "description": "Ringkasan pelaksanaan kegiatan belajar" },
+        "attendanceNotes": { "type": "string", "description": "Catatan ketidakhadiran siswa" },
+        "reflection": { "type": "string", "description": "Refleksi dan tindak lanjut" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp saat dibuat" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp saat diperbarui" }
+      },
+      "required": ["userId", "dateIso", "grade", "classGroup", "topic", "createdAt", "updatedAt"]
+    },
+    "StudentRecord": {
+      "title": "StudentRecord",
+      "description": "Data siswa per rombel Kelas 7, 8, dan 9.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID guru pemilik" },
+        "fullName": { "type": "string", "description": "Nama lengkap siswa" },
+        "nisn": { "type": "string", "description": "NIS atau NISN siswa" },
+        "gender": { "type": "string", "enum": ["L", "P"], "description": "Jenis kelamin siswa" },
+        "grade": { "type": "integer", "enum": [7, 8, 9], "description": "Jenjang kelas SMP" },
+        "classGroup": { "type": "string", "description": "Nama rombel, mis. VII-A" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp saat dibuat" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp saat diperbarui" }
+      },
+      "required": ["userId", "fullName", "gender", "grade", "classGroup", "createdAt", "updatedAt"]
+    },
+    "AssessmentRecord": {
+      "title": "AssessmentRecord",
+      "description": "Rekap nilai formatif, sumatif, STS, SAS dan status kehadiran siswa.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID guru pemilik" },
+        "studentId": { "type": "string", "description": "ID dokumen siswa" },
+        "studentName": { "type": "string", "description": "Nama siswa terdenormalisasi untuk tampilan & cetak cepat" },
+        "grade": { "type": "integer", "enum": [7, 8, 9], "description": "Jenjang kelas SMP" },
+        "classGroup": { "type": "string", "description": "Nama rombel" },
+        "semester": { "type": "string", "enum": ["Ganjil", "Genap"], "description": "Semester penilaian" },
+        "assessmentType": { "type": "string", "enum": ["Formatif", "Sumatif", "STS", "SAS"], "description": "Jenis asesmen" },
+        "title": { "type": "string", "description": "Judul penilaian atau lingkup materi" },
+        "score": { "type": "integer", "description": "Nilai angka 0-100" },
+        "attendanceStatus": { "type": "string", "enum": ["Hadir", "Sakit", "Izin", "Alpha"], "description": "Status kehadiran" },
+        "notes": { "type": "string", "description": "Catatan umpan balik guru" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp saat dibuat" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp saat diperbarui" }
+      },
+      "required": ["userId", "studentId", "studentName", "grade", "classGroup", "semester", "assessmentType", "title", "score", "attendanceStatus", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/TeacherProfile" },
+      "description": "Identitas guru dan sekolah privat per akun Google."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/TeachingDevice" },
+      "description": "Perangkat ajar Kurikulum Merdeka Kelas 7, 8, dan 9 milik guru."
+    },
+    "/users/{userId}/journals/{journalId}": {
+      "schema": { "$ref": "#/entities/TeachingJournal" },
+      "description": "Jurnal mengajar harian guru Bahasa Indonesia."
+    },
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentRecord" },
+      "description": "Daftar siswa per rombel milik guru."
+    },
+    "/users/{userId}/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/AssessmentRecord" },
+      "description": "Rekap nilai asesmen dan kehadiran siswa milik guru."
+    }
+  }
+}

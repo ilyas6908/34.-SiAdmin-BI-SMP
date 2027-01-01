@@ -1,0 +1,6 @@
+{
+  "name": "SiAdmin BI SMP",
+  "description": "Program Administrasi Guru Bahasa Indonesia SMP (Kurikulum Merdeka Fase D) untuk Kelas 7, 8, dan 9 dengan sinkronisasi cloud Google dan dokumen siap cetak.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

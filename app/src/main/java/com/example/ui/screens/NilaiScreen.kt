@@ -1,0 +1,674 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Grading
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.example.data.ActiveSemesterOptions
+import com.example.data.AssessmentRecord
+import com.example.data.AssessmentType
+import com.example.data.AttendanceStatus
+import com.example.data.GradeLevels
+import com.example.data.StudentRecord
+import com.example.data.TeacherProfile
+import com.example.data.defaultClassGroupForGrade
+import com.example.data.scorePredicate
+import com.example.print.PrintDocumentGenerator
+import com.example.ui.components.ConfirmDeleteDialog
+import com.example.ui.components.EmptyStateView
+import com.example.ui.components.GradeBadge
+import java.util.Locale
+
+@Composable
+fun NilaiScreen(
+    profile: TeacherProfile?,
+    students: List<StudentRecord>,
+    assessments: List<AssessmentRecord>,
+    onSaveStudent: (StudentRecord, () -> Unit) -> Unit,
+    onDeleteStudent: (String) -> Unit,
+    onSaveAssessment: (AssessmentRecord, () -> Unit) -> Unit,
+    onDeleteAssessment: (String) -> Unit,
+    onNotify: (String) -> Unit
+) {
+    val context = LocalContext.current
+    var activeTab by remember { mutableIntStateOf(0) } // 0 = Rekap Nilai, 1 = Daftar Siswa
+    var gradeFilter by remember { mutableIntStateOf(0) }
+
+    var editingStudent by remember { mutableStateOf<StudentRecord?>(null) }
+    var editingAssessment by remember { mutableStateOf<AssessmentRecord?>(null) }
+    var pendingDeleteStudent by remember { mutableStateOf<StudentRecord?>(null) }
+    var pendingDeleteAssessment by remember { mutableStateOf<AssessmentRecord?>(null) }
+
+    val filteredStudents = remember(students, gradeFilter) {
+        if (gradeFilter == 0) students else students.filter { it.grade == gradeFilter }
+    }
+    val filteredAssessments = remember(assessments, gradeFilter) {
+        if (gradeFilter == 0) assessments else assessments.filter { it.grade == gradeFilter }
+    }
+
+    Scaffold(
+        containerColor = Color.Transparent,
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    val g = if (gradeFilter in GradeLevels) gradeFilter else 7
+                    if (activeTab == 0) {
+                        if (students.isEmpty()) {
+                            onNotify("Tambahkan daftar siswa terlebih dahulu di tab Siswa.")
+                            activeTab = 1
+                            editingStudent = StudentRecord(grade = g, classGroup = defaultClassGroupForGrade(g))
+                        } else {
+                            val first = filteredStudents.firstOrNull() ?: students.first()
+                            editingAssessment = AssessmentRecord(
+                                studentId = first.id,
+                                studentName = first.fullName,
+                                grade = first.grade,
+                                classGroup = first.classGroup,
+                                semester = profile?.semester ?: "Genap",
+                                score = 80
+                            )
+                        }
+                    } else {
+                        editingStudent = StudentRecord(grade = g, classGroup = defaultClassGroupForGrade(g))
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.testTag("nilai_fab")
+            ) {
+                Icon(
+                    imageVector = if (activeTab == 0) Icons.Rounded.Add else Icons.Rounded.PersonAdd,
+                    contentDescription = if (activeTab == 0) "Input nilai siswa" else "Tambah siswa"
+                )
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            PrimaryTabRow(
+                selectedTabIndex = activeTab,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary
+            ) {
+                Tab(
+                    selected = activeTab == 0,
+                    onClick = { activeTab = 0 },
+                    text = { Text("Rekap Nilai (${assessments.size})", fontWeight = if (activeTab == 0) FontWeight.Bold else FontWeight.Medium) },
+                    modifier = Modifier.testTag("nilai_tab_rekap")
+                )
+                Tab(
+                    selected = activeTab == 1,
+                    onClick = { activeTab = 1 },
+                    text = { Text("Siswa (${students.size})", fontWeight = if (activeTab == 1) FontWeight.Bold else FontWeight.Medium) },
+                    modifier = Modifier.testTag("nilai_tab_siswa")
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = gradeFilter == 0,
+                        onClick = { gradeFilter = 0 },
+                        label = { Text("Semua") }
+                    )
+                    GradeLevels.forEach { g ->
+                        FilterChip(
+                            selected = gradeFilter == g,
+                            onClick = { gradeFilter = g },
+                            label = { Text("Kls $g") }
+                        )
+                    }
+                }
+                if (activeTab == 0) {
+                    OutlinedButton(
+                        onClick = {
+                            val label = if (gradeFilter == 0) "SEMUA KELAS (VII–IX)" else "KELAS $gradeFilter"
+                            PrintDocumentGenerator.printAssessments(context, profile, filteredAssessments, label)
+                            onNotify("Menyiapkan cetak rekap nilai PDF...")
+                        },
+                        enabled = filteredAssessments.isNotEmpty(),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.testTag("print_assessments_button")
+                    ) {
+                        Icon(Icons.Rounded.Print, contentDescription = "Cetak nilai", modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Cetak")
+                    }
+                }
+            }
+
+            if (activeTab == 0) {
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 88.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (filteredAssessments.isEmpty()) {
+                        item {
+                            EmptyStateView(
+                                icon = Icons.Rounded.Grading,
+                                title = "Belum Ada Catatan Nilai",
+                                description = "Tambahkan daftar siswa terlebih dahulu, lalu input nilai Formatif, Sumatif, STS, atau SAS beserta kehadiran.",
+                                primaryActionLabel = if (students.isEmpty()) "Tambah Siswa" else "Input Nilai Pertama",
+                                onPrimaryAction = {
+                                    val g = if (gradeFilter in GradeLevels) gradeFilter else 7
+                                    if (students.isEmpty()) {
+                                        activeTab = 1
+                                        editingStudent = StudentRecord(grade = g, classGroup = defaultClassGroupForGrade(g))
+                                    } else {
+                                        val first = filteredStudents.firstOrNull() ?: students.first()
+                                        editingAssessment = AssessmentRecord(
+                                            studentId = first.id,
+                                            studentName = first.fullName,
+                                            grade = first.grade,
+                                            classGroup = first.classGroup,
+                                            semester = profile?.semester ?: "Genap",
+                                            score = 80
+                                        )
+                                    }
+                                }
+                            )
+                        }
+                    } else {
+                        item {
+                            val avg = filteredAssessments.map { it.score }.average()
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column {
+                                        Text("Rata-rata Nilai", style = MaterialTheme.typography.labelMedium)
+                                        Text(scorePredicate(avg), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                    Text(
+                                        text = String.format(Locale("id", "ID"), "%.1f", avg),
+                                        style = MaterialTheme.typography.headlineLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                        items(filteredAssessments, key = { it.id }) { rec ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Column(
+                                            verticalArrangement = Arrangement.Center,
+                                            horizontalAlignment = Alignment.CenterHorizontally
+                                        ) {
+                                            Text(
+                                                text = rec.score.toString(),
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                            )
+                                            Text(
+                                                text = AttendanceStatus.fromRaw(rec.attendanceStatus).shortCode,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                                            )
+                                        }
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(rec.studentName, style = MaterialTheme.typography.titleSmall)
+                                        Text(
+                                            text = "${rec.assessmentType}: ${rec.title}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = "${rec.classGroup} • ${rec.semester} • ${rec.attendanceStatus}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    IconButton(onClick = { editingAssessment = rec }) {
+                                        Icon(Icons.Rounded.Edit, contentDescription = "Edit nilai", modifier = Modifier.size(18.dp))
+                                    }
+                                    IconButton(onClick = { pendingDeleteAssessment = rec }) {
+                                        Icon(
+                                            Icons.Rounded.DeleteOutline,
+                                            contentDescription = "Hapus nilai",
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 88.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (filteredStudents.isEmpty()) {
+                        item {
+                            EmptyStateView(
+                                icon = Icons.Rounded.Groups,
+                                title = "Daftar Siswa Kosong",
+                                description = "Tambahkan nama siswa per rombel (VII-A, VIII-A, IX-A, dst.) agar mudah dicatat nilainya.",
+                                primaryActionLabel = "Tambah Siswa Pertama",
+                                onPrimaryAction = {
+                                    val g = if (gradeFilter in GradeLevels) gradeFilter else 7
+                                    editingStudent = StudentRecord(grade = g, classGroup = defaultClassGroupForGrade(g))
+                                }
+                            )
+                        }
+                    } else {
+                        items(filteredStudents, key = { it.id }) { st ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    GradeBadge(grade = st.grade)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(st.fullName, style = MaterialTheme.typography.titleSmall)
+                                        Text(
+                                            text = "${st.classGroup} • ${if (st.gender == "P") "Perempuan" else "Laki-laki"}" +
+                                                if (st.nisn.isNotBlank()) " • NISN: ${st.nisn}" else "",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    IconButton(onClick = { editingStudent = st }) {
+                                        Icon(Icons.Rounded.Edit, contentDescription = "Edit siswa", modifier = Modifier.size(18.dp))
+                                    }
+                                    IconButton(onClick = { pendingDeleteStudent = st }) {
+                                        Icon(
+                                            Icons.Rounded.DeleteOutline,
+                                            contentDescription = "Hapus siswa",
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (editingStudent != null) {
+        StudentEditorSheet(
+            initial = editingStudent!!,
+            onDismiss = { editingStudent = null },
+            onSave = { updated -> onSaveStudent(updated) { editingStudent = null } }
+        )
+    }
+
+    if (editingAssessment != null) {
+        AssessmentEditorSheet(
+            initial = editingAssessment!!,
+            students = students,
+            onDismiss = { editingAssessment = null },
+            onSave = { updated -> onSaveAssessment(updated) { editingAssessment = null } }
+        )
+    }
+
+    if (pendingDeleteStudent != null) {
+        ConfirmDeleteDialog(
+            title = "Hapus Data Siswa?",
+            message = "Siswa \"${pendingDeleteStudent!!.fullName}\" akan dihapus dari daftar rombel.",
+            onConfirm = {
+                onDeleteStudent(pendingDeleteStudent!!.id)
+                pendingDeleteStudent = null
+            },
+            onDismiss = { pendingDeleteStudent = null }
+        )
+    }
+
+    if (pendingDeleteAssessment != null) {
+        ConfirmDeleteDialog(
+            title = "Hapus Catatan Nilai?",
+            message = "Nilai \"${pendingDeleteAssessment!!.title}\" milik ${pendingDeleteAssessment!!.studentName} akan dihapus.",
+            onConfirm = {
+                onDeleteAssessment(pendingDeleteAssessment!!.id)
+                pendingDeleteAssessment = null
+            },
+            onDismiss = { pendingDeleteAssessment = null }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StudentEditorSheet(
+    initial: StudentRecord,
+    onDismiss: () -> Unit,
+    onSave: (StudentRecord) -> Unit
+) {
+    var fullName by remember { mutableStateOf(initial.fullName) }
+    var nisn by remember { mutableStateOf(initial.nisn) }
+    var gender by remember { mutableStateOf(initial.gender) }
+    var grade by remember { mutableIntStateOf(initial.grade) }
+    var classGroup by remember { mutableStateOf(initial.classGroup) }
+    var nameError by remember { mutableStateOf(false) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = if (initial.id.isBlank()) "Tambah Siswa" else "Edit Data Siswa",
+                style = MaterialTheme.typography.headlineSmall
+            )
+            OutlinedTextField(
+                value = fullName,
+                onValueChange = {
+                    fullName = it
+                    if (nameError && it.isNotBlank()) nameError = false
+                },
+                label = { Text("Nama Lengkap Siswa *") },
+                isError = nameError,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("student_name_input")
+            )
+            OutlinedTextField(
+                value = nisn,
+                onValueChange = { nisn = it },
+                label = { Text("NIS / NISN") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = gender == "L", onClick = { gender = "L" }, label = { Text("Laki-laki") })
+                FilterChip(selected = gender == "P", onClick = { gender = "P" }, label = { Text("Perempuan") })
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GradeLevels.forEach { g ->
+                    FilterChip(
+                        selected = grade == g,
+                        onClick = {
+                            grade = g
+                            if (initial.id.isBlank()) classGroup = defaultClassGroupForGrade(g)
+                        },
+                        label = { Text("Kelas $g") }
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = classGroup,
+                onValueChange = { classGroup = it },
+                label = { Text("Rombel (mis. VII-A)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Batal") }
+                Button(
+                    onClick = {
+                        if (fullName.isBlank()) {
+                            nameError = true
+                            return@Button
+                        }
+                        onSave(
+                            initial.copy(
+                                fullName = fullName,
+                                nisn = nisn,
+                                gender = gender,
+                                grade = grade,
+                                classGroup = classGroup.ifBlank { defaultClassGroupForGrade(grade) }
+                            )
+                        )
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("save_student_button")
+                ) {
+                    Text("Simpan Siswa")
+                }
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AssessmentEditorSheet(
+    initial: AssessmentRecord,
+    students: List<StudentRecord>,
+    onDismiss: () -> Unit,
+    onSave: (AssessmentRecord) -> Unit
+) {
+    var selectedStudentId by remember { mutableStateOf(initial.studentId) }
+    var studentName by remember { mutableStateOf(initial.studentName) }
+    var grade by remember { mutableIntStateOf(initial.grade) }
+    var classGroup by remember { mutableStateOf(initial.classGroup) }
+    var semester by remember { mutableStateOf(initial.semester) }
+    var type by remember { mutableStateOf(initial.assessmentType) }
+    var title by remember { mutableStateOf(initial.title) }
+    var scoreText by remember { mutableStateOf(initial.score.toString()) }
+    var attendance by remember { mutableStateOf(initial.attendanceStatus) }
+    var notes by remember { mutableStateOf(initial.notes) }
+    var titleError by remember { mutableStateOf(false) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = if (initial.id.isBlank()) "Input Nilai & Kehadiran" else "Edit Nilai & Kehadiran",
+                style = MaterialTheme.typography.headlineSmall
+            )
+
+            Text("Pilih Siswa", style = MaterialTheme.typography.labelLarge)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                students.forEach { st ->
+                    FilterChip(
+                        selected = selectedStudentId == st.id,
+                        onClick = {
+                            selectedStudentId = st.id
+                            studentName = st.fullName
+                            grade = st.grade
+                            classGroup = st.classGroup
+                        },
+                        label = { Text("${st.fullName} (${st.classGroup})") }
+                    )
+                }
+            }
+
+            HorizontalDivider()
+
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AssessmentType.entries.forEach { t ->
+                    FilterChip(selected = type == t.name, onClick = { type = t.name }, label = { Text(t.label) })
+                }
+                ActiveSemesterOptions.forEach { s ->
+                    FilterChip(selected = semester == s, onClick = { semester = s }, label = { Text(s) })
+                }
+            }
+
+            OutlinedTextField(
+                value = title,
+                onValueChange = {
+                    title = it
+                    if (titleError && it.isNotBlank()) titleError = false
+                },
+                label = { Text("Judul Tugas / Lingkup Materi *") },
+                isError = titleError,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("assessment_title_input")
+            )
+
+            OutlinedTextField(
+                value = scoreText,
+                onValueChange = { scoreText = it.filter(Char::isDigit).take(3) },
+                label = { Text("Nilai (0–100)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Text("Status Kehadiran", style = MaterialTheme.typography.labelLarge)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AttendanceStatus.entries.forEach { st ->
+                    FilterChip(
+                        selected = attendance == st.name,
+                        onClick = { attendance = st.name },
+                        label = { Text(st.label) }
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { notes = it },
+                label = { Text("Catatan Guru") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Batal") }
+                Button(
+                    onClick = {
+                        if (title.isBlank()) {
+                            titleError = true
+                            return@Button
+                        }
+                        onSave(
+                            initial.copy(
+                                studentId = selectedStudentId,
+                                studentName = studentName,
+                                grade = grade,
+                                classGroup = classGroup,
+                                semester = semester,
+                                assessmentType = type,
+                                title = title,
+                                score = (scoreText.toIntOrNull() ?: 0).coerceIn(0, 100),
+                                attendanceStatus = attendance,
+                                notes = notes
+                            )
+                        )
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("save_assessment_button")
+                ) {
+                    Text("Simpan Nilai")
+                }
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}

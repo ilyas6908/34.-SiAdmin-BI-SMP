@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">SiAdmin BI SMP</string>
+    <string name="app_subtitle">Administrasi Guru Bahasa Indonesia</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_perangkat">Perangkat</string>
+    <string name="nav_jurnal">Jurnal</string>
+    <string name="nav_nilai">Nilai</string>
+    <string name="nav_lainnya">Lainnya</string>
+    <string name="sign_in_google">Masuk dengan Google</string>
+    <string name="sign_out">Keluar Akun</string>
+    <string name="cd_app_logo">Logo SiAdmin BI SMP</string>
+    <string name="cd_hero_banner">Ilustrasi meja guru Bahasa Indonesia</string>
+    <string name="cd_print_document">Cetak dokumen siap cetak</string>
+    <string name="cd_add_item">Tambah data baru</string>
+    <string name="cd_edit_item">Ubah data</string>
+    <string name="cd_delete_item">Hapus data</string>
+</resources>

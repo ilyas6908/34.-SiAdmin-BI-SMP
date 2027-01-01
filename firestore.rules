@@ -1,0 +1,202 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidGrade(grade) {
+      return grade is int && grade in [7, 8, 9];
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.teacherName is string && data.teacherName.size() <= 120 &&
+        data.schoolName is string && data.schoolName.size() <= 160 &&
+        data.academicYear is string && data.academicYear.size() <= 30 &&
+        data.semester is string && data.semester in ['Ganjil', 'Genap'] &&
+        isOptString(data, 'teacherNip', 40) &&
+        isOptString(data, 'schoolNpsn', 20) &&
+        isOptString(data, 'schoolAddress', 250) &&
+        isOptString(data, 'cityName', 80) &&
+        isOptString(data, 'principalName', 120) &&
+        isOptString(data, 'principalNip', 40) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDevice(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidGrade(data.grade) &&
+        data.category is string && data.category in ['CP_ATP', 'PROTA', 'PROMES', 'MODUL_AJAR', 'ASESMEN'] &&
+        data.semester is string && data.semester in ['Ganjil', 'Genap', 'Tahunan'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+        data.status is string && data.status in ['Draf', 'Siap'] &&
+        isOptString(data, 'code', 40) &&
+        isOptString(data, 'element', 80) &&
+        (!('durationJp' in data) || (data.durationJp is int && data.durationJp >= 0 && data.durationJp <= 200)) &&
+        isOptString(data, 'objectives', 2000) &&
+        isOptString(data, 'content', 8000) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidJournal(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.dateIso is string && data.dateIso.size() >= 8 && data.dateIso.size() <= 20 &&
+        isValidGrade(data.grade) &&
+        data.classGroup is string && data.classGroup.size() >= 1 && data.classGroup.size() <= 30 &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 200 &&
+        isOptString(data, 'lessonPeriod', 30) &&
+        isOptString(data, 'activitySummary', 2500) &&
+        isOptString(data, 'attendanceNotes', 500) &&
+        isOptString(data, 'reflection', 1000) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.gender is string && data.gender in ['L', 'P'] &&
+        isValidGrade(data.grade) &&
+        data.classGroup is string && data.classGroup.size() >= 1 && data.classGroup.size() <= 30 &&
+        isOptString(data, 'nisn', 30) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAssessment(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidId(data.studentId) &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+        isValidGrade(data.grade) &&
+        data.classGroup is string && data.classGroup.size() >= 1 && data.classGroup.size() <= 30 &&
+        data.semester is string && data.semester in ['Ganjil', 'Genap'] &&
+        data.assessmentType is string && data.assessmentType in ['Formatif', 'Sumatif', 'STS', 'SAS'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.score is int && data.score >= 0 && data.score <= 100 &&
+        data.attendanceStatus is string && data.attendanceStatus in ['Hadir', 'Sakit', 'Izin', 'Alpha'] &&
+        isOptString(data, 'notes', 400) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      match /profile/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          docId == 'main' &&
+          incoming().keys().hasAll(['userId', 'teacherName', 'schoolName', 'academicYear', 'semester', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'teacherName', 'teacherNip', 'schoolName', 'schoolNpsn', 'schoolAddress', 'cityName', 'principalName', 'principalNip', 'academicYear', 'semester', 'createdAt', 'updatedAt']) &&
+          isValidProfile(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          docId == 'main' &&
+          isValidProfile(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['teacherName', 'teacherNip', 'schoolName', 'schoolNpsn', 'schoolAddress', 'cityName', 'principalName', 'principalNip', 'academicYear', 'semester', 'updatedAt']);
+        allow delete: if isOwner(userId) && docId == 'main';
+      }
+
+      match /devices/{deviceId} {
+        allow get: if isOwner(userId) && isValidId(deviceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(deviceId) &&
+          incoming().keys().hasAll(['userId', 'grade', 'category', 'semester', 'title', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'grade', 'category', 'semester', 'code', 'title', 'element', 'durationJp', 'objectives', 'content', 'status', 'createdAt', 'updatedAt']) &&
+          isValidDevice(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          isValidId(deviceId) &&
+          isValidDevice(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['grade', 'category', 'semester', 'code', 'title', 'element', 'durationJp', 'objectives', 'content', 'status', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(deviceId);
+      }
+
+      match /journals/{journalId} {
+        allow get: if isOwner(userId) && isValidId(journalId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(journalId) &&
+          incoming().keys().hasAll(['userId', 'dateIso', 'grade', 'classGroup', 'topic', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dateIso', 'grade', 'classGroup', 'lessonPeriod', 'topic', 'activitySummary', 'attendanceNotes', 'reflection', 'createdAt', 'updatedAt']) &&
+          isValidJournal(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          isValidId(journalId) &&
+          isValidJournal(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['dateIso', 'grade', 'classGroup', 'lessonPeriod', 'topic', 'activitySummary', 'attendanceNotes', 'reflection', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(journalId);
+      }
+
+      match /students/{studentId} {
+        allow get: if isOwner(userId) && isValidId(studentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(studentId) &&
+          incoming().keys().hasAll(['userId', 'fullName', 'gender', 'grade', 'classGroup', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'fullName', 'nisn', 'gender', 'grade', 'classGroup', 'createdAt', 'updatedAt']) &&
+          isValidStudent(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          isValidId(studentId) &&
+          isValidStudent(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'nisn', 'gender', 'grade', 'classGroup', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(studentId);
+      }
+
+      match /assessments/{assessmentId} {
+        allow get: if isOwner(userId) && isValidId(assessmentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidId(assessmentId) &&
+          incoming().keys().hasAll(['userId', 'studentId', 'studentName', 'grade', 'classGroup', 'semester', 'assessmentType', 'title', 'score', 'attendanceStatus', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'studentId', 'studentName', 'grade', 'classGroup', 'semester', 'assessmentType', 'title', 'score', 'attendanceStatus', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidAssessment(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          isValidId(assessmentId) &&
+          isValidAssessment(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['studentId', 'studentName', 'grade', 'classGroup', 'semester', 'assessmentType', 'title', 'score', 'attendanceStatus', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(assessmentId);
+      }
+    }
+  }
+}

@@ -1,0 +1,465 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Grading
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.example.R
+import com.example.core.AppMetadata
+import com.example.core.DateTimeUtil
+import com.example.data.AssessmentRecord
+import com.example.data.GradeLevels
+import com.example.data.StudentRecord
+import com.example.data.TeacherProfile
+import com.example.data.TeachingDevice
+import com.example.data.TeachingJournal
+import com.example.data.gradeRoman
+import com.example.print.PrintDocumentGenerator
+import com.example.ui.components.GradeBadge
+import com.example.ui.components.StatMetricCard
+
+@Composable
+fun HomeScreen(
+    teacherEmail: String?,
+    profile: TeacherProfile?,
+    devices: List<TeachingDevice>,
+    journals: List<TeachingJournal>,
+    students: List<StudentRecord>,
+    assessments: List<AssessmentRecord>,
+    onOpenGradePerangkat: (Int) -> Unit,
+    onOpenJurnal: () -> Unit,
+    onOpenNilai: () -> Unit,
+    onOpenProfileSettings: () -> Unit,
+    onSeedAllPrompt: (Int) -> Unit,
+    onNotify: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val bannerPreview = if (LocalInspectionMode.current) painterResource(R.drawable.img_hero_academic) else null
+    val teacherDisplay = profile?.teacherName?.takeIf { it.isNotBlank() }
+        ?: teacherEmail?.substringBefore("@")?.replaceFirstChar { it.uppercase() }
+        ?: "Bapak/Ibu Guru"
+    val schoolDisplay = profile?.schoolName?.takeIf { it.isNotBlank() }
+        ?: "Lengkapi identitas sekolah di menu Lainnya"
+    val semesterDisplay = "Semester ${profile?.semester ?: "Genap"} • TA ${profile?.academicYear ?: "2026/2027"}"
+
+    val readyCount = devices.count { it.status == "Siap" }
+    val avgScore = if (assessments.isNotEmpty()) assessments.map { it.score }.average() else 0.0
+
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.primary,
+                shadowElevation = 3.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box {
+                    AsyncImage(
+                        model = R.drawable.img_hero_academic,
+                        contentDescription = stringResource(R.string.cd_hero_banner),
+                        placeholder = bannerPreview,
+                        error = bannerPreview,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 8.2f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.96f),
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.78f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .fillMaxWidth(0.72f)
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CloudDone,
+                                contentDescription = "Tersinkronisasi ke cloud",
+                                tint = Color(0xFFE6C875),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "Sinkron Multi-Perangkat Aktif",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color(0xFFF6EBD0)
+                            )
+                        }
+                        Text(
+                            text = "${DateTimeUtil.greetingForHour()},\n$teacherDisplay",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = Color(0xFFFAF6EE),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "$schoolDisplay\n$semesterDisplay",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFFFAF6EE).copy(alpha = 0.85f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+
+        if (profile == null || profile.schoolName.isBlank()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Lengkapi Kop Surat & Identitas Guru",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = "Dipakai otomatis pada header dan tanda tangan semua dokumen cetak PDF.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                            )
+                        }
+                        Button(
+                            onClick = onOpenProfileSettings,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary
+                            ),
+                            modifier = Modifier.testTag("home_setup_profile_button")
+                        ) {
+                            Text("Atur")
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                StatMetricCard(
+                    title = "Perangkat Ajar",
+                    value = devices.size.toString(),
+                    subtitle = "$readyCount dokumen siap",
+                    icon = Icons.Rounded.MenuBook,
+                    accentColor = MaterialTheme.colorScheme.primary,
+                    onClick = { onOpenGradePerangkat(7) },
+                    modifier = Modifier.weight(1f)
+                )
+                StatMetricCard(
+                    title = "Jurnal Mengajar",
+                    value = journals.size.toString(),
+                    subtitle = "Pertemuan tercatat",
+                    icon = Icons.Rounded.EditNote,
+                    accentColor = MaterialTheme.colorScheme.secondary,
+                    onClick = onOpenJurnal,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                StatMetricCard(
+                    title = "Siswa Terdaftar",
+                    value = students.size.toString(),
+                    subtitle = "Lintas Kelas 7–9",
+                    icon = Icons.Rounded.Groups,
+                    accentColor = MaterialTheme.colorScheme.tertiary,
+                    onClick = onOpenNilai,
+                    modifier = Modifier.weight(1f)
+                )
+                StatMetricCard(
+                    title = "Rata-rata Nilai",
+                    value = if (assessments.isEmpty()) "-" else String.format(java.util.Locale("id", "ID"), "%.1f", avgScore),
+                    subtitle = "${assessments.size} catatan nilai",
+                    icon = Icons.Rounded.Grading,
+                    accentColor = MaterialTheme.colorScheme.primary,
+                    onClick = onOpenNilai,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        item {
+            Text(
+                text = "Perangkat Ajar per Jenjang Kelas",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                GradeLevels.forEach { grade ->
+                    val gradeDocs = devices.filter { it.grade == grade }
+                    val gradeReady = gradeDocs.count { it.status == "Siap" }
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenGradePerangkat(grade) }
+                            .testTag("home_grade_${grade}_card"),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .background(
+                                        MaterialTheme.colorScheme.primaryContainer,
+                                        RoundedCornerShape(12.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = gradeRoman(grade),
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Kelas $grade Bahasa Indonesia",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (gradeDocs.isEmpty()) "Belum ada perangkat • Ketuk untuk isi"
+                                    else "${gradeDocs.size} perangkat • $gradeReady siap cetak",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (gradeDocs.isEmpty()) {
+                                OutlinedButton(
+                                    onClick = { onSeedAllPrompt(grade) },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier.testTag("seed_grade_${grade}_button")
+                                ) {
+                                    Text("Templat", style = MaterialTheme.typography.labelLarge)
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = {
+                                        PrintDocumentGenerator.printGradeBundle(context, profile, grade, gradeDocs)
+                                        onNotify("Menyiapkan bundel cetak Kelas $grade...")
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.testTag("print_grade_${grade}_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Print,
+                                        contentDescription = "Cetak bundel Kelas $grade",
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Cetak", style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Jurnal Mengajar Terbaru",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = "Lihat semua",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clickable(onClick = onOpenJurnal)
+                        .padding(horizontal = 6.dp, vertical = 8.dp)
+                )
+            }
+            if (journals.isEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoStories,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary
+                        )
+                        Text(
+                            text = "Belum ada jurnal mengajar. Catat pertemuan hari ini dari menu Jurnal.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    journals.take(3).forEach { j ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(onClick = onOpenJurnal)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                GradeBadge(grade = j.grade)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = j.topic,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${DateTimeUtil.formatIsoToDisplay(j.dateIso)} • ${j.classGroup} • Jam ke-${j.lessonPeriod}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lightbulb,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Saran Pengembangan Berikutnya",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    AppMetadata.developmentSuggestions.take(2).forEach { tip ->
+                        Text(
+                            text = "• ${tip.targetVersion} — ${tip.title}: ${tip.description}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
