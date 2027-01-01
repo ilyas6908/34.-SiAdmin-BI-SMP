@@ -60,7 +60,24 @@ object LocalBackupManager {
         PrefSpec(TaskChecklistStore.PREFS_NAME, listOf(TaskChecklistStore.KEY_TASKS)),
         PrefSpec(MindMapStore.PREFS_NAME, listOf(MindMapStore.KEY_DOCS)),
         PrefSpec(QuizScoreboardStore.PREFS_NAME, listOf(QuizScoreboardStore.KEY_SESSIONS)),
-        PrefSpec(ParentMeetingStore.PREFS_NAME, listOf(ParentMeetingStore.KEY_RECORDS))
+        PrefSpec(ParentMeetingStore.PREFS_NAME, listOf(ParentMeetingStore.KEY_RECORDS)),
+        PrefSpec(
+            SchoolIdentity.PREFS_NAME,
+            listOf(
+                SchoolIdentity.KEY_GOV_NAME,
+                SchoolIdentity.KEY_DEPT_NAME,
+                SchoolIdentity.KEY_SCHOOL_NAME,
+                SchoolIdentity.KEY_SCHOOL_NPSN,
+                SchoolIdentity.KEY_SCHOOL_ADDRESS,
+                SchoolIdentity.KEY_CITY_NAME,
+                SchoolIdentity.KEY_ACADEMIC_YEAR,
+                SchoolIdentity.KEY_SEMESTER,
+                SchoolIdentity.KEY_PRINCIPAL_NAME,
+                SchoolIdentity.KEY_PRINCIPAL_NIP,
+                SchoolIdentity.KEY_TEACHER_NAME,
+                SchoolIdentity.KEY_TEACHER_NIP
+            )
+        )
     )
 
     fun exportBackupJson(context: Context): String {

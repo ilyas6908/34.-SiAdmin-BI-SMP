@@ -67,6 +67,19 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "2.3.0",
+            buildNumber = 16,
+            releaseDate = "01 Jan 2027",
+            headline = "Identitas Resmi SMPN 1 Gondang, Kop Surat Terpusat, Drop-down Semester & Logo Kabupaten/Sekolah",
+            highlights = listOf(
+                "Identitas sekolah resmi default (tetap bisa diubah) untuk SMPN 1 Gondang, Pemerintah Kabupaten Mojokerto, Dinas Pendidikan, alamat Karangkuten Gondang Mojokerto 61372, NPSN 20502646, TP 2026/2027, Kepala Sekolah SUBAI, S.Pd. (NIP 196812071997031003), dan Guru ILYAS, S.Pd. (NIP 196908052007011026).",
+                "Drop-down Semester (Ganjil / Genap) di formulir Identitas Sekolah, tombol cepat Default, serta pratinjau langsung Kop Surat Resmi di menu Lainnya.",
+                "Logo Kabupaten (kiri) dan Logo Sekolah (kanan) mudah dipasang, diganti, atau dihapus via galeri (Photo Picker) dan otomatis tampil pada seluruh dokumen PDF.",
+                "Mesin Kop Surat terpusat (KopSuratHelper) diterapkan pada seluruh 10 eksportir PDF termasuk Bundel Supervisi, Analisis Soal, Piagam Apresiasi & Laporan Bulanan Kepsek.",
+                "Aturan Firestore & cadangan lokal JSON diperbarui agar Pemerintah Daerah & Dinas Pendidikan ikut tersinkronisasi, dan seluruh standar identitas resmi dicatat di PAKETAPLIKASI.MD."
+            )
+        ),
+        ReleaseNote(
             versionName = "2.2.0",
             buildNumber = 15,
             releaseDate = "01 Jan 2027",
@@ -256,24 +269,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v2.6",
+            targetVersion = "v2.4",
             title = "Bank Soal HOTS & Paket Tryout ANBK/Literasi Kelas 9",
-            description = "Kumpulan stimulus teks panjang dan paket latihan literasi membaca model AKM/ANBK lengkap dengan timer ujian, analisis skor, dan cetak paket PDF."
+            description = "Kumpulan stimulus teks panjang dan paket latihan literasi membaca model AKM/ANBK dengan timer ujian, analisis skor, dan cetak paket PDF berkop resmi."
+        ),
+        RoadmapSuggestion(
+            targetVersion = "v2.5",
+            title = "Portofolio Mading & Ekstrakurikuler Literasi Sekolah",
+            description = "Katalog karya puisi, cerpen, opini, dan resensi siswa lengkap foto karya, kurasi bulanan, dan sertifikat penulis terbaik berlogo SMPN 1 Gondang."
+        ),
+        RoadmapSuggestion(
+            targetVersion = "v2.6",
+            title = "Kartu QR Presensi & Validasi Cepat Ujian",
+            description = "Cetak kode QR unik pada kartu peserta ujian/siswa dan pindai cepat kamera untuk presensi pertemuan maupun validasi ruang ujian."
         ),
         RoadmapSuggestion(
             targetVersion = "v2.7",
-            title = "Portofolio Mading & Ekstrakurikuler Literasi Sekolah",
-            description = "Katalog karya puisi, cerpen, opini, dan resensi siswa lengkap dengan foto karya, kurasi terbitan bulanan, dan sertifikat penulis terbaik."
-        ),
-        RoadmapSuggestion(
-            targetVersion = "v2.8",
-            title = "Kartu QR Presensi & Validasi Cepat Ujian",
-            description = "Cetak kode QR unik pada kartu peserta ujian/siswa dan pindai cepat memakai kamera untuk pencatatan kehadiran pertemuan maupun ruang ujian."
-        ),
-        RoadmapSuggestion(
-            targetVersion = "v2.9",
-            title = "Dashboard Beban Mengajar & Progres Target Semester Guru",
-            description = "Visualisasi persentase ketercapaian Prota/Promes terhadap realisasi JP di jurnal harian agar ketertinggalan materi per rombel terdeteksi lebih awal."
+            title = "Dashboard Progres Target Prota/Promes vs Realisasi JP",
+            description = "Visualisasi persentase ketercapaian Prota/Promes terhadap jurnal mengajar harian agar ketertinggalan materi tiap rombel terdeteksi lebih awal."
         )
     )
 }

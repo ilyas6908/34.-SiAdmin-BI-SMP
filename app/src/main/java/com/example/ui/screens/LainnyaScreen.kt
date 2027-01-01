@@ -43,11 +43,15 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -67,10 +71,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.core.AppMetadata
 import com.example.core.BackupSummary
 import com.example.core.LocalBackupManager
+import com.example.core.SchoolIdentity
 import com.example.print.SchoolLogoStore
 import com.example.data.ActiveSemesterOptions
 import com.example.data.AssessmentRecord
@@ -82,11 +90,13 @@ import com.example.data.TeachingJournal
 import com.example.print.PrintDocumentGenerator
 import com.example.print.SupervisionAndExamPdfExporter
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LainnyaScreen(
     userEmail: String?,
     userDisplayName: String?,
     profile: TeacherProfile?,
+    profileExistsAlready: Boolean = profile != null,
     devices: List<TeachingDevice>,
     journals: List<TeachingJournal>,
     students: List<StudentRecord>,
@@ -106,13 +116,13 @@ fun LainnyaScreen(
     val leftLogoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null && SchoolLogoStore.saveLogoFromUri(context, uri, isLeft = true)) {
             logoRevision += 1
-            onNotify("Logo kiri (Pemda/Dinas) berhasil disimpan untuk kop PDF.")
+            onNotify("Logo Kabupaten (kiri) berhasil disimpan untuk kop PDF.")
         }
     }
     val rightLogoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null && SchoolLogoStore.saveLogoFromUri(context, uri, isLeft = false)) {
             logoRevision += 1
-            onNotify("Logo kanan (Sekolah) berhasil disimpan untuk kop PDF.")
+            onNotify("Logo Sekolah (kanan) berhasil disimpan untuk kop PDF.")
         }
     }
 
@@ -157,32 +167,35 @@ fun LainnyaScreen(
         }
     }
 
-    var teacherName by remember { mutableStateOf(profile?.teacherName.orEmpty()) }
-    var teacherNip by remember { mutableStateOf(profile?.teacherNip.orEmpty()) }
-    var schoolName by remember { mutableStateOf(profile?.schoolName.orEmpty()) }
-    var schoolNpsn by remember { mutableStateOf(profile?.schoolNpsn.orEmpty()) }
-    var schoolAddress by remember { mutableStateOf(profile?.schoolAddress.orEmpty()) }
-    var cityName by remember { mutableStateOf(profile?.cityName.orEmpty()) }
-    var principalName by remember { mutableStateOf(profile?.principalName.orEmpty()) }
-    var principalNip by remember { mutableStateOf(profile?.principalNip.orEmpty()) }
-    var academicYear by remember { mutableStateOf(profile?.academicYear?.ifBlank { "2026/2027" } ?: "2026/2027") }
-    var semester by remember { mutableStateOf(profile?.semester?.ifBlank { "Genap" } ?: "Genap") }
+    val initialEff = remember(profile, context) { SchoolIdentity.effective(profile, context) }
+    var governmentName by remember { mutableStateOf(initialEff.governmentName) }
+    var departmentName by remember { mutableStateOf(initialEff.departmentName) }
+    var teacherName by remember { mutableStateOf(initialEff.teacherName) }
+    var teacherNip by remember { mutableStateOf(initialEff.teacherNip) }
+    var schoolName by remember { mutableStateOf(initialEff.schoolName) }
+    var schoolNpsn by remember { mutableStateOf(initialEff.schoolNpsn) }
+    var schoolAddress by remember { mutableStateOf(initialEff.schoolAddress) }
+    var cityName by remember { mutableStateOf(initialEff.cityName) }
+    var principalName by remember { mutableStateOf(initialEff.principalName) }
+    var principalNip by remember { mutableStateOf(initialEff.principalNip) }
+    var academicYear by remember { mutableStateOf(initialEff.academicYear) }
+    var semester by remember { mutableStateOf(initialEff.semester) }
+    var semesterExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(profile) {
-        if (profile != null) {
-            teacherName = profile.teacherName
-            teacherNip = profile.teacherNip
-            schoolName = profile.schoolName
-            schoolNpsn = profile.schoolNpsn
-            schoolAddress = profile.schoolAddress
-            cityName = profile.cityName
-            principalName = profile.principalName
-            principalNip = profile.principalNip
-            academicYear = profile.academicYear.ifBlank { "2026/2027" }
-            semester = profile.semester.ifBlank { "Genap" }
-        } else if (teacherName.isBlank() && !userDisplayName.isNullOrBlank()) {
-            teacherName = userDisplayName
-        }
+        val eff = SchoolIdentity.effective(profile, context)
+        governmentName = eff.governmentName
+        departmentName = eff.departmentName
+        teacherName = eff.teacherName
+        teacherNip = eff.teacherNip
+        schoolName = eff.schoolName
+        schoolNpsn = eff.schoolNpsn
+        schoolAddress = eff.schoolAddress
+        cityName = eff.cityName
+        principalName = eff.principalName
+        principalNip = eff.principalNip
+        academicYear = eff.academicYear
+        semester = eff.semester
     }
 
     LazyColumn(
@@ -252,6 +265,7 @@ fun LainnyaScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -260,73 +274,246 @@ fun LainnyaScreen(
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
-                        Column {
-                            Text("Identitas Guru & Kop Sekolah", style = MaterialTheme.typography.titleMedium)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Identitas Sekolah & Kop Surat", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Dipakai otomatis pada semua dokumen siap cetak PDF.",
+                                "Dipakai otomatis pada footer & seluruh dokumen PDF.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        TextButton(
+                            onClick = {
+                                val def = SchoolIdentity.defaultProfile()
+                                governmentName = def.governmentName
+                                departmentName = def.departmentName
+                                schoolName = def.schoolName
+                                schoolNpsn = def.schoolNpsn
+                                schoolAddress = def.schoolAddress
+                                cityName = def.cityName
+                                academicYear = def.academicYear
+                                semester = def.semester
+                                principalName = def.principalName
+                                principalNip = def.principalNip
+                                teacherName = def.teacherName
+                                teacherNip = def.teacherNip
+                                onNotify("Identitas dikembalikan ke default SMPN 1 Gondang.")
+                            },
+                            modifier = Modifier.testTag("reset_default_school_identity_button")
+                        ) {
+                            Text("Default")
+                        }
                     }
+
+                    // Live Official Letterhead Preview
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (leftLogoBmp != null) {
+                                Image(
+                                    bitmap = leftLogoBmp.asImageBitmap(),
+                                    contentDescription = "Pratinjau Logo Kabupaten",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(34.dp)
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Rounded.Image,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = governmentName.ifBlank { SchoolIdentity.DEFAULT_GOVERNMENT_NAME }.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = departmentName.ifBlank { SchoolIdentity.DEFAULT_DEPARTMENT_NAME }.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = schoolName.ifBlank { SchoolIdentity.DEFAULT_SCHOOL_NAME }.uppercase(),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${schoolAddress.ifBlank { SchoolIdentity.DEFAULT_SCHOOL_ADDRESS }} • NPSN: ${schoolNpsn.ifBlank { SchoolIdentity.DEFAULT_SCHOOL_NPSN }}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.8.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "Semester $semester • TP ${academicYear.ifBlank { SchoolIdentity.DEFAULT_ACADEMIC_YEAR }}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, fontWeight = FontWeight.Medium),
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                            if (rightLogoBmp != null) {
+                                Image(
+                                    bitmap = rightLogoBmp.asImageBitmap(),
+                                    contentDescription = "Pratinjau Logo Sekolah",
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(34.dp)
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Rounded.Image,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = governmentName,
+                        onValueChange = { governmentName = it },
+                        label = { Text("1. Pemerintah Daerah / Instansi") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("profile_government_input")
+                    )
+                    OutlinedTextField(
+                        value = departmentName,
+                        onValueChange = { departmentName = it },
+                        label = { Text("2. Dinas / Naungan") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("profile_department_input")
+                    )
                     OutlinedTextField(
                         value = schoolName,
                         onValueChange = { schoolName = it },
-                        label = { Text("Nama Sekolah (SMP/MTs)") },
+                        label = { Text("3. Nama Sekolah") },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("profile_school_input")
                     )
+                    OutlinedTextField(
+                        value = schoolAddress,
+                        onValueChange = { schoolAddress = it },
+                        label = { Text("4. Alamat Lengkap Sekolah") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("profile_address_input")
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = schoolNpsn,
                             onValueChange = { schoolNpsn = it },
-                            label = { Text("NPSN") },
+                            label = { Text("5. NPSN") },
                             singleLine = true,
-                            modifier = Modifier.weight(0.45f)
+                            modifier = Modifier
+                                .weight(0.45f)
+                                .testTag("profile_npsn_input")
                         )
                         OutlinedTextField(
                             value = cityName,
                             onValueChange = { cityName = it },
-                            label = { Text("Kota/Kabupaten") },
+                            label = { Text("Kota/Kabupaten TTD") },
                             singleLine = true,
                             modifier = Modifier.weight(0.55f)
                         )
                     }
-                    OutlinedTextField(
-                        value = schoolAddress,
-                        onValueChange = { schoolAddress = it },
-                        label = { Text("Alamat Sekolah") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = academicYear,
                             onValueChange = { academicYear = it },
-                            label = { Text("Tahun Pelajaran") },
+                            label = { Text("6. Tahun Pelajaran") },
+                            placeholder = { Text("2026/2027") },
                             singleLine = true,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("profile_academic_year_input")
                         )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.padding(top = 8.dp)
+                        ExposedDropdownMenuBox(
+                            expanded = semesterExpanded,
+                            onExpandedChange = { semesterExpanded = !semesterExpanded },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("profile_semester_dropdown")
                         ) {
-                            ActiveSemesterOptions.forEach { s ->
-                                FilterChip(
-                                    selected = semester == s,
-                                    onClick = { semester = s },
-                                    label = { Text(s) }
-                                )
+                            OutlinedTextField(
+                                value = semester,
+                                onValueChange = {},
+                                readOnly = true,
+                                singleLine = true,
+                                label = { Text("7. Semester") },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = semesterExpanded)
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                            )
+                            ExposedDropdownMenu(
+                                expanded = semesterExpanded,
+                                onDismissRequest = { semesterExpanded = false }
+                            ) {
+                                ActiveSemesterOptions.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option) },
+                                        onClick = {
+                                            semester = option
+                                            semesterExpanded = false
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
                     HorizontalDivider()
                     OutlinedTextField(
+                        value = principalName,
+                        onValueChange = { principalName = it },
+                        label = { Text("8. Nama Kepala Sekolah") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("profile_principal_input")
+                    )
+                    OutlinedTextField(
+                        value = principalNip,
+                        onValueChange = { principalNip = it },
+                        label = { Text("NIP Kepala Sekolah") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
                         value = teacherName,
                         onValueChange = { teacherName = it },
-                        label = { Text("Nama Lengkap Guru") },
+                        label = { Text("9. Nama Guru") },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -339,36 +526,24 @@ fun LainnyaScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
-                        value = principalName,
-                        onValueChange = { principalName = it },
-                        label = { Text("Nama Kepala Sekolah") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = principalNip,
-                        onValueChange = { principalNip = it },
-                        label = { Text("NIP Kepala Sekolah") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                     Button(
                         onClick = {
                             onSaveProfile(
                                 TeacherProfile(
-                                    teacherName = teacherName,
-                                    teacherNip = teacherNip,
-                                    schoolName = schoolName,
-                                    schoolNpsn = schoolNpsn,
-                                    schoolAddress = schoolAddress,
-                                    cityName = cityName,
-                                    principalName = principalName,
-                                    principalNip = principalNip,
-                                    academicYear = academicYear,
-                                    semester = semester
+                                    governmentName = governmentName.trim().ifBlank { SchoolIdentity.DEFAULT_GOVERNMENT_NAME },
+                                    departmentName = departmentName.trim().ifBlank { SchoolIdentity.DEFAULT_DEPARTMENT_NAME },
+                                    teacherName = teacherName.trim().ifBlank { SchoolIdentity.DEFAULT_TEACHER_NAME },
+                                    teacherNip = teacherNip.trim().ifBlank { SchoolIdentity.DEFAULT_TEACHER_NIP },
+                                    schoolName = schoolName.trim().ifBlank { SchoolIdentity.DEFAULT_SCHOOL_NAME },
+                                    schoolNpsn = schoolNpsn.trim().ifBlank { SchoolIdentity.DEFAULT_SCHOOL_NPSN },
+                                    schoolAddress = schoolAddress.trim().ifBlank { SchoolIdentity.DEFAULT_SCHOOL_ADDRESS },
+                                    cityName = cityName.trim().ifBlank { SchoolIdentity.DEFAULT_CITY_NAME },
+                                    principalName = principalName.trim().ifBlank { SchoolIdentity.DEFAULT_PRINCIPAL_NAME },
+                                    principalNip = principalNip.trim().ifBlank { SchoolIdentity.DEFAULT_PRINCIPAL_NIP },
+                                    academicYear = academicYear.trim().ifBlank { SchoolIdentity.DEFAULT_ACADEMIC_YEAR },
+                                    semester = if (semester in ActiveSemesterOptions) semester else SchoolIdentity.DEFAULT_SEMESTER
                                 ),
-                                profile != null
+                                profileExistsAlready
                             )
                         },
                         modifier = Modifier
@@ -399,9 +574,9 @@ fun LainnyaScreen(
                     ) {
                         Icon(Icons.Rounded.Image, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Column {
-                            Text("Logo Kop Surat PDF", style = MaterialTheme.typography.titleMedium)
+                            Text("10. Logo Kop Surat PDF (Bisa Diubah)", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Pilih logo dari galeri (tanpa izin penyimpanan luas) untuk tampil di kop semua dokumen cetak.",
+                                "Masukkan atau ubah Logo Kabupaten (kiri) dan Logo Sekolah (kanan) via galeri tanpa izin penyimpanan luas.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -412,7 +587,7 @@ fun LainnyaScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         LogoSlotCard(
-                            label = "Logo Kiri (Pemda)",
+                            label = "Logo Kabupaten (Kiri)",
                             bitmap = leftLogoBmp,
                             onPick = {
                                 leftLogoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -420,12 +595,14 @@ fun LainnyaScreen(
                             onClear = {
                                 SchoolLogoStore.clearLogo(context, isLeft = true)
                                 logoRevision += 1
-                                onNotify("Logo kiri dihapus.")
+                                onNotify("Logo Kabupaten (kiri) dihapus.")
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("pick_left_logo_card")
                         )
                         LogoSlotCard(
-                            label = "Logo Kanan (Sekolah)",
+                            label = "Logo Sekolah (Kanan)",
                             bitmap = rightLogoBmp,
                             onPick = {
                                 rightLogoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -433,9 +610,11 @@ fun LainnyaScreen(
                             onClear = {
                                 SchoolLogoStore.clearLogo(context, isLeft = false)
                                 logoRevision += 1
-                                onNotify("Logo kanan dihapus.")
+                                onNotify("Logo Sekolah (kanan) dihapus.")
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("pick_right_logo_card")
                         )
                     }
                 }

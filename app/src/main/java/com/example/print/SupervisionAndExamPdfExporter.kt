@@ -467,27 +467,17 @@ object SupervisionAndExamPdfExporter {
         }
 
         fun drawLetterhead() {
-            val school = profile?.schoolName?.takeIf { it.isNotBlank() } ?: "SMP Negeri / Swasta"
-            val npsn = profile?.schoolNpsn?.takeIf { it.isNotBlank() }?.let { " • NPSN: $it" }.orEmpty()
-            val addr = profile?.schoolAddress?.takeIf { it.isNotBlank() } ?: "Alamat Sekolah"
-            SchoolLogoStore.loadLogoBitmap(context, isLeft = true)?.let { bmp ->
-                canvas.drawBitmap(bmp, null, RectF(MX, currentY, MX + 38f, currentY + 38f), paint)
-                bmp.recycle()
-            }
-            SchoolLogoStore.loadLogoBitmap(context, isLeft = false)?.let { bmp ->
-                canvas.drawBitmap(bmp, null, RectF(PAGE_W - MX - 38f, currentY, PAGE_W - MX, currentY + 38f), paint)
-                bmp.recycle()
-            }
-            paint.color = InkBlue; paint.textAlign = Paint.Align.CENTER
-            paint.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD); paint.textSize = 13.5f
-            canvas.drawText(school.uppercase(Locale("id", "ID")), PAGE_W / 2f, currentY + 13f, paint)
-            paint.color = Muted; paint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL); paint.textSize = 8.4f
-            canvas.drawText("$addr$npsn", PAGE_W / 2f, currentY + 26f, paint)
-            currentY += 42f
-            paint.color = InkBlue; paint.strokeWidth = 1.6f; canvas.drawLine(MX, currentY, PAGE_W - MX, currentY, paint)
-            paint.color = Gold; paint.strokeWidth = 0.8f; canvas.drawLine(MX, currentY + 2.5f, PAGE_W - MX, currentY + 2.5f, paint)
+            currentY = KopSuratHelper.drawOfficialKop(
+                context = context,
+                canvas = canvas,
+                paint = paint,
+                pageW = PAGE_W,
+                marginX = MX,
+                startY = currentY - 6f,
+                profile = profile,
+                logoSize = 46f
+            ) + 2f
             paint.textAlign = Paint.Align.LEFT
-            currentY += 12f
         }
 
         fun drawBanner(text: String) {

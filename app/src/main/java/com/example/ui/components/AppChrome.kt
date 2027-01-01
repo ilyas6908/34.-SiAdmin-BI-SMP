@@ -120,20 +120,21 @@ fun AppFooterBar(
     onCheckUpdate: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val eff = com.example.core.SchoolIdentity.effective(profile)
     val schoolLine = listOfNotNull(
-        profile?.schoolName?.takeIf { it.isNotBlank() },
-        profile?.schoolNpsn?.takeIf { it.isNotBlank() }?.let { "NPSN: $it" },
-        profile?.cityName?.takeIf { it.isNotBlank() }
-            ?: profile?.schoolAddress?.takeIf { it.isNotBlank() }
+        eff.schoolName.takeIf { it.isNotBlank() },
+        eff.schoolNpsn.takeIf { it.isNotBlank() }?.let { "NPSN: $it" },
+        eff.cityName.takeIf { it.isNotBlank() }
+            ?: eff.schoolAddress.takeIf { it.isNotBlank() }
     ).joinToString(" • ")
 
     val peopleParts = mutableListOf<String>()
-    profile?.teacherName?.takeIf { it.isNotBlank() }?.let { name ->
-        val nip = profile.teacherNip.takeIf { it.isNotBlank() }?.let { " (NIP. $it)" }.orEmpty()
+    eff.teacherName.takeIf { it.isNotBlank() }?.let { name ->
+        val nip = eff.teacherNip.takeIf { it.isNotBlank() }?.let { " (NIP. $it)" }.orEmpty()
         peopleParts.add("Guru: $name$nip")
     }
-    profile?.principalName?.takeIf { it.isNotBlank() }?.let { name ->
-        val nip = profile.principalNip.takeIf { it.isNotBlank() }?.let { " (NIP. $it)" }.orEmpty()
+    eff.principalName.takeIf { it.isNotBlank() }?.let { name ->
+        val nip = eff.principalNip.takeIf { it.isNotBlank() }?.let { " (NIP. $it)" }.orEmpty()
         peopleParts.add("Kepsek: $name$nip")
     }
     val peopleLine = peopleParts.joinToString(" • ")

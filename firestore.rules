@@ -45,6 +45,8 @@ service cloud.firestore {
         data.schoolName is string && data.schoolName.size() <= 160 &&
         data.academicYear is string && data.academicYear.size() <= 30 &&
         data.semester is string && data.semester in ['Ganjil', 'Genap'] &&
+        isOptString(data, 'governmentName', 120) &&
+        isOptString(data, 'departmentName', 120) &&
         isOptString(data, 'teacherNip', 40) &&
         isOptString(data, 'schoolNpsn', 20) &&
         isOptString(data, 'schoolAddress', 250) &&
@@ -119,14 +121,14 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
           docId == 'main' &&
           incoming().keys().hasAll(['userId', 'teacherName', 'schoolName', 'academicYear', 'semester', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['userId', 'teacherName', 'teacherNip', 'schoolName', 'schoolNpsn', 'schoolAddress', 'cityName', 'principalName', 'principalNip', 'academicYear', 'semester', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'governmentName', 'departmentName', 'teacherName', 'teacherNip', 'schoolName', 'schoolNpsn', 'schoolAddress', 'cityName', 'principalName', 'principalNip', 'academicYear', 'semester', 'createdAt', 'updatedAt']) &&
           isValidProfile(incoming(), userId);
         allow update: if isOwner(userId) &&
           docId == 'main' &&
           isValidProfile(incoming(), userId) &&
           incoming().userId == existing().userId &&
           incoming().createdAt == existing().createdAt &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['teacherName', 'teacherNip', 'schoolName', 'schoolNpsn', 'schoolAddress', 'cityName', 'principalName', 'principalNip', 'academicYear', 'semester', 'updatedAt']);
+          incoming().diff(existing()).affectedKeys().hasOnly(['governmentName', 'departmentName', 'teacherName', 'teacherNip', 'schoolName', 'schoolNpsn', 'schoolAddress', 'cityName', 'principalName', 'principalNip', 'academicYear', 'semester', 'updatedAt']);
         allow delete: if isOwner(userId) && docId == 'main';
       }
 

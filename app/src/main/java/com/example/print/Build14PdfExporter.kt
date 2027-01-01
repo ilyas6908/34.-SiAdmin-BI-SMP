@@ -405,27 +405,16 @@ object Build14PdfExporter {
     }
 
     private fun drawKop(context: Context, c: Canvas, p: Paint, pageW: Int, profile: TeacherProfile?): Float {
-        val leftLogo = SchoolLogoStore.loadLogoBitmap(context, isLeft = true)
-        val rightLogo = SchoolLogoStore.loadLogoBitmap(context, isLeft = false)
-        leftLogo?.let { c.drawBitmap(it, null, RectF(MX, 20f, MX + 40f, 60f), p) }
-        rightLogo?.let { c.drawBitmap(it, null, RectF(pageW - MX - 40f, 20f, pageW - MX, 60f), p) }
-
-        p.textAlign = Paint.Align.CENTER
-        p.color = InkDeep; p.textSize = 11.2f; p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        c.drawText(profile?.schoolName?.ifBlank { "SMP NEGERI" }?.uppercase() ?: "SMP NEGERI", pageW / 2f, 34f, p)
-        p.color = Muted; p.textSize = 7.8f; p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-        c.drawText(
-            "Bahasa Indonesia • Kurikulum Merdeka Fase D • TP ${profile?.academicYear?.ifBlank { "2026/2027" } ?: "2026/2027"}",
-            pageW / 2f,
-            49f,
-            p
+        return KopSuratHelper.drawOfficialKop(
+            context = context,
+            canvas = c,
+            paint = p,
+            pageW = pageW,
+            marginX = MX,
+            startY = 18f,
+            profile = profile,
+            logoSize = 46f
         )
-        p.textAlign = Paint.Align.LEFT
-        p.color = InkBlue; p.strokeWidth = 1.5f
-        c.drawLine(MX, 66f, pageW - MX, 66f, p)
-        p.color = Gold; p.strokeWidth = 0.7f
-        c.drawLine(MX, 69f, pageW - MX, 69f, p)
-        return 78f
     }
 
     private fun drawSignature(c: Canvas, p: Paint, profile: TeacherProfile?, pageW: Int, y: Float, city: String) {

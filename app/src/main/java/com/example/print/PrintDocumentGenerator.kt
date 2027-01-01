@@ -419,50 +419,17 @@ object PrintDocumentGenerator {
         }
 
         fun drawLetterhead() {
-            val school = profile?.schoolName?.takeIf { it.isNotBlank() } ?: "SMP Negeri / Swasta (Atur di Menu Lainnya)"
-            val npsn = profile?.schoolNpsn?.takeIf { it.isNotBlank() }?.let { "NPSN: $it" } ?: ""
-            val address = profile?.schoolAddress?.takeIf { it.isNotBlank() } ?: "Alamat Sekolah"
-            val year = profile?.academicYear?.takeIf { it.isNotBlank() } ?: "2026/2027"
-            val semester = profile?.semester?.takeIf { it.isNotBlank() } ?: "Genap"
-
-            val logoLeft = SchoolLogoStore.loadLogoBitmap(context, isLeft = true)
-            val logoRight = SchoolLogoStore.loadLogoBitmap(context, isLeft = false)
-            val logoSize = 42f
-            logoLeft?.let { bmp ->
-                canvas.drawBitmap(bmp, null, RectF(MARGIN_X, y - 2f, MARGIN_X + logoSize, y - 2f + logoSize), paint)
-                bmp.recycle()
-            }
-            logoRight?.let { bmp ->
-                val rightX = PAGE_WIDTH - MARGIN_X - logoSize
-                canvas.drawBitmap(bmp, null, RectF(rightX, y - 2f, rightX + logoSize, y - 2f + logoSize), paint)
-                bmp.recycle()
-            }
-
-            paint.color = inkColor
-            paint.textAlign = Paint.Align.CENTER
-            paint.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-            paint.textSize = 15f
-            canvas.drawText(school.uppercase(Locale("id", "ID")), PAGE_WIDTH / 2f, y + 12f, paint)
-            y += 20f
-
-            paint.color = mutedColor
-            paint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-            paint.textSize = 9f
-            val subLine = if (npsn.isNotEmpty()) "$address  •  $npsn" else address
-            canvas.drawText(subLine, PAGE_WIDTH / 2f, y + 8f, paint)
-            y += 14f
-            canvas.drawText("Mata Pelajaran: Bahasa Indonesia (Kurikulum Merdeka)  •  Semester $semester TA $year", PAGE_WIDTH / 2f, y + 8f, paint)
-            y += 16f
-
-            // Double academic rule
-            paint.color = inkColor
-            paint.strokeWidth = 2f
-            canvas.drawLine(MARGIN_X, y, PAGE_WIDTH - MARGIN_X, y, paint)
-            paint.color = goldColor
-            paint.strokeWidth = 0.8f
-            canvas.drawLine(MARGIN_X, y + 3f, PAGE_WIDTH - MARGIN_X, y + 3f, paint)
+            y = KopSuratHelper.drawOfficialKop(
+                context = context,
+                canvas = canvas,
+                paint = paint,
+                pageW = PAGE_WIDTH,
+                marginX = MARGIN_X,
+                startY = y - 8f,
+                profile = profile,
+                logoSize = 48f
+            ) + 4f
             paint.textAlign = Paint.Align.LEFT
-            y += 20f
         }
 
         fun drawSectionTitle(title: String) {

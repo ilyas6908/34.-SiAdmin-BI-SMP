@@ -146,7 +146,10 @@ fun SiAdminApp(
         currentTab = AppTab.HOME
     }
 
-    val profile = (profileState as? UiState.Success)?.data
+    val rawProfile = (profileState as? UiState.Success)?.data
+    val profile = remember(rawProfile, context) {
+        com.example.core.SchoolIdentity.effective(rawProfile, context)
+    }
     val devices = (devicesState as? UiState.Success)?.data.orEmpty()
     val journals = (journalsState as? UiState.Success)?.data.orEmpty()
     val students = (studentsState as? UiState.Success)?.data.orEmpty()
@@ -383,13 +386,17 @@ fun SiAdminApp(
                                 userEmail = currentUser.email,
                                 userDisplayName = currentUser.displayName,
                                 profile = profile,
+                                profileExistsAlready = rawProfile != null,
                                 devices = devices,
                                 journals = journals,
                                 students = students,
                                 assessments = assessments,
                                 onSaveStudent = vm::saveStudent,
                                 onDeleteStudent = vm::deleteStudent,
-                                onSaveProfile = { p, exists -> vm.saveProfile(p, exists) },
+                                onSaveProfile = { p, exists ->
+                                    com.example.core.SchoolIdentity.saveLocalCache(context, p)
+                                    vm.saveProfile(p, exists)
+                                },
                                 onShowReleaseHistory = { showReleaseDialog = true },
                                 onSignOut = {
                                     signOutGoogle(

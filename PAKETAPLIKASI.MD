@@ -47,9 +47,23 @@ Setiap dokumen yang diekspor, diunduh, atau dicetak (CP/ATP, Prota, Promes, Modu
 - **Fitur Lanjutan:** Asisten AI teks/soal/LKPD, Koreksi Esai via Foto (AI), Deskripsi Rapor (e-Rapor), Logo Kop PDF, Jadwal Mengajar & Notifikasi Jam Mengajar, Dikte Suara Jurnal, Kalender Pekan Efektif & JP, Grafik Progres & Kehadiran, Scan LJK AI, Analisis Butir Soal (Indeks P, Daya Pembeda DP & Pengecoh), Remedial (MAX), Pengayaan, Bank Soal + Acak Paket A/B & LJK PDF, 8 Dimensi Profil Lulusan (Kemendikdasmen), Bundel Supervisi Kepsek (1 Klik PDF), Bobot Nilai Akhir Rapor, Piagam Apresiasi PDF, Cadangan & Pulihkan JSON (ringkasan lengkap), Rubrik Unjuk Kerja (Pidato/Diskusi/Drama), Pengingat Ujian & Rapor, Kartu Belajar (Flashcard) AI, Tren Lintas Semester, Arsip Tahun Pelajaran & Kenaikan Kelas Otomatis, Surat & Laporan Orang Tua (PDF), Generator Kisi-Kisi & Kartu Soal AI, Jurnal Literasi Sekolah (GLS), Pencarian Cepat Lintas Modul (rute kelas/sub-tab/alat), Spinner Roda Pengacak Nama & Pembagi Kelompok (PDF), Pengacak Tempat Duduk & Denah Kelas (Landscape A4), Presensi Harian & Rekap Bulanan (Landscape A4), Berita Acara & Surat Tugas Ujian (2 Hal. PDF), Catatan Konseling & Apresiasi Kedisiplinan Siswa, Impor PDF Asli Kelas 7/8/9 Tanpa Kompresi + Penampil PDF Internal, Timer Diskusi/Kuis/Ujian Interaktif, Daftar Cek Kelengkapan Tugas (PDF), Kartu Peserta Ujian STS/SAS/SAT (PDF), Peta Pikiran (Mind Map) & Kerangka Teks AI (Landscape A4), Ekspor Template e-Rapor (CSV/Excel & PDF), Generator Soal Cepat dari Materi PDF/Teks (AI), Papan Skor Kelompok & Kalkulator Kuis Cepat (PDF), Catatan Pertemuan Wali Murid & Tanda Tangan Digital Dialog Anti-Geser (PDF), **Bank Teks Bacaan & Kamus KBBI/EYD V + Cek Kalimat AI**, **Dashboard Heatmap Progres Ketuntasan Per Rombel & TP (Landscape A4)**, **Menu Ringkas Semua Alat Nilai**, serta **Laporan Bulanan Kepala Sekolah (1-Klik PDF)**.
 - **Aturan Wajib Saran Pengembangan Berkelanjutan:** Setiap selesai eksekusi pembaruan / build, **WAJIB** selalu menyajikan **saran pengembangan baru** yang relevan untuk iterasi berikutnya (dan memperbarui daftar `developmentSuggestions` di `AppMetadata.kt`).
 
-## 7. Riwayat Build Standar (SiAdmin BI SMP)
+## 7. Standar Identitas Sekolah & Kop Surat Resmi (Editable)
+Setiap aplikasi dalam paket wajib menyediakan **10 komponen identitas sekolah resmi** yang dapat diubah langsung melalui menu **Lainnya** (tersinkron ke Cloud Firestore & cadangan JSON lokal) dan ditampilkan otomatis di footer aplikasi, blok tanda tangan, serta kop surat seluruh dokumen PDF:
+1. **Pemerintah Daerah / Instansi Induk:** `PEMERINTAH KABUPATEN MOJOKERTO`
+2. **Dinas / Naungan:** `DINAS PENDIDIKAN`
+3. **Nama Sekolah:** `SMPN 1 GONDANG`
+4. **Alamat Lengkap:** `Jalan Raya Karangkuten, Kecamatan Gondang, Kabupaten Mojokerto 61372`
+5. **NPSN:** `20502646`
+6. **Tahun Pelajaran:** `2026/2027` *(editabel)*
+7. **Semester:** Drop-down pilihan `Ganjil` / `Genap`
+8. **Kepala Sekolah:** `SUBAI, S.Pd.` — **NIP:** `196812071997031003`
+9. **Nama Guru:** `ILYAS, S.Pd.` — **NIP:** `196908052007011026`
+10. **Logo Kop Surat (Bisa Diubah):** **Logo Kabupaten (Kiri)** & **Logo Sekolah (Kanan)** diunggah/diganti lewat galeri (`Photo Picker`, tanpa izin penyimpanan luas).
+
+## 8. Riwayat Build Standar (SiAdmin BI SMP)
 | Build | Versi | Tanggal | Ringkasan Pembaruan |
 | :---: | :---: | :---: | :--- |
+| Build 16 | v2.3.0 | 2027-01-01 | **Standar Identitas Resmi SMPN 1 Gondang (10 poin)**, **Kop Surat terpusat (`KopSuratHelper`)** di seluruh 10 eksportir PDF, **Drop-down Semester (`Ganjil`/`Genap`)**, pratinjau langsung Kop Surat & tombol `Default`, slot **Logo Kabupaten (kiri) & Logo Sekolah (kanan)** yang dapat diubah, pembaruan aturan Firestore + cadangan JSON lokal, serta pencatatan standar resmi ke `PAKETAPLIKASI.MD`. |
 | Build 15 | v2.2.0 | 2027-01-01 | **Audit & perbaikan jalur menu menyeluruh** (dialog TTD anti-geser, rute Pencarian Global langsung ke kelas/sub-tab/alat, menu ringkas Semua Alat, BackHandler tablet, ringkasan JSON lengkap, Papan Skor), **Notifikasi Jadwal Mengajar**, **Bank Teks & Kamus KBBI/EYD V (+ Cek AI)**, **Heatmap Ketuntasan TP/Rombel (Landscape A4)**, serta **Laporan Bulanan Kepala Sekolah (1-Klik PDF)**. |
 | Build 14 | v2.1.0 | 2027-01-01 | **Ekspor Template Rekap Nilai e-Rapor** (CSV/Excel UTF-8 BOM + PDF Landscape), **Generator Soal Cepat dari Materi PDF/Teks (AI)** (+ Bank Soal & PDF Kunci), **Papan Skor Kelompok & Kalkulator Kuis Cepat** (sinkron Spinner + PDF), serta **Catatan Pertemuan Wali Murid & Tanda Tangan Digital** (Ortu & Guru + Berita Acara PDF). |
 | Build 13 | v2.0.0 | 2027-01-01 | **Impor File PDF Asli Kelas 7, 8 & 9 Tanpa Kompresi + Penampil PDF Internal** (zoom cubit, navigasi halaman, salinan asli & cetak langsung), perbaikan bug Denah/Presensi/Jurnal/Rapor, **Timer Interaktif**, **Cek Kelengkapan Tugas (PDF)**, **Kartu Peserta Ujian (8/hal. A4)**, serta **Peta Pikiran (Mind Map) AI (Landscape A4)**. |

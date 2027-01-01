@@ -72,9 +72,11 @@ class SiAdminRepository(private val db: FirebaseFirestore) {
             val uid = requireUserId()
             val docRef = userDoc(uid).collection("profile").document("main")
             docPath = docRef.path
-            val cleanSemester = if (profile.semester in ActiveSemesterOptions) profile.semester else "Genap"
+            val cleanSemester = if (profile.semester in ActiveSemesterOptions) profile.semester else "Ganjil"
             if (existsAlready) {
                 val updates = mapOf(
+                    "governmentName" to profile.governmentName.trim().take(120),
+                    "departmentName" to profile.departmentName.trim().take(120),
                     "teacherName" to profile.teacherName.trim().take(120),
                     "teacherNip" to profile.teacherNip.trim().take(40),
                     "schoolName" to profile.schoolName.trim().take(160),
@@ -91,6 +93,8 @@ class SiAdminRepository(private val db: FirebaseFirestore) {
             } else {
                 val payload = mapOf(
                     "userId" to uid,
+                    "governmentName" to profile.governmentName.trim().take(120),
+                    "departmentName" to profile.departmentName.trim().take(120),
                     "teacherName" to profile.teacherName.trim().take(120),
                     "teacherNip" to profile.teacherNip.trim().take(40),
                     "schoolName" to profile.schoolName.trim().take(160),

@@ -173,19 +173,20 @@ object ExamAnalysisPdfExporter {
         val contentW = PORTRAIT_W - mx * 2
 
         drawSheetTag(c, p, "1_IDENTITAS", PORTRAIT_W - mx, 24f)
+        val eff = com.example.core.SchoolIdentity.effective(profile, context)
         var y = 32f
         y = drawLogosAndBanner(
             context, c, p, mx, y, contentW,
             "ANALISIS BUTIR SOAL, REMEDIAL & PENGAYAAN",
-            "KURIKULUM MERDEKA — PENDEKATAN PEMBELAJARAN MENDALAM (${session.academicYear})"
+            "${eff.governmentName.uppercase()} • ${eff.departmentName.uppercase()} • ${eff.schoolName.uppercase()} (${session.academicYear})"
         )
         y += 14f
 
-        val school = profile?.schoolName?.takeIf { it.isNotBlank() } ?: "SMP Negeri / Swasta"
-        val teacher = profile?.teacherName?.takeIf { it.isNotBlank() } ?: "-"
-        val teacherNip = profile?.teacherNip?.takeIf { it.isNotBlank() } ?: "-"
-        val principal = profile?.principalName?.takeIf { it.isNotBlank() } ?: "-"
-        val principalNip = profile?.principalNip?.takeIf { it.isNotBlank() } ?: "-"
+        val school = "${eff.schoolName} (NPSN: ${eff.schoolNpsn})"
+        val teacher = eff.teacherName
+        val teacherNip = eff.teacherNip
+        val principal = eff.principalName
+        val principalNip = eff.principalNip
 
         val gap = 14f
         val leftW = contentW * 0.59f

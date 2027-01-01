@@ -239,15 +239,20 @@ object NextGenPdfExporter {
                 leftLogo?.let { c.drawBitmap(it, null, RectF(66f, 54f, 122f, 110f), p) }
                 rightLogo?.let { c.drawBitmap(it, null, RectF(LAND_W - 122f, 54f, LAND_W - 66f, 110f), p) }
 
-                // Header school & title
+                // Header government, department, school & title
+                val eff = com.example.core.SchoolIdentity.effective(profile, context)
                 p.textAlign = Paint.Align.CENTER
-                p.color = InkDeep; p.textSize = 13f; p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                c.drawText(schoolName.uppercase(), LAND_W / 2f, 76f, p)
-                p.color = Muted; p.textSize = 9.5f; p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+                p.color = InkDeep; p.textSize = 9.2f; p.typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+                c.drawText(eff.governmentName.uppercase(), LAND_W / 2f, 60f, p)
+                p.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD); p.textSize = 9.8f
+                c.drawText(eff.departmentName.uppercase(), LAND_W / 2f, 72f, p)
+                p.color = InkBlue; p.textSize = 14f; p.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                c.drawText(eff.schoolName.uppercase(), LAND_W / 2f, 88f, p)
+                p.color = Muted; p.textSize = 8.4f; p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
                 c.drawText(
-                    "Mata Pelajaran Bahasa Indonesia  •  Kurikulum Merdeka Fase D  •  TP ${profile?.academicYear?.ifBlank { "2026/2027" } ?: "2026/2027"}",
+                    "${eff.schoolAddress}  •  NPSN: ${eff.schoolNpsn}  •  TP ${eff.academicYear}",
                     LAND_W / 2f,
-                    94f,
+                    102f,
                     p
                 )
 
@@ -319,32 +324,16 @@ object NextGenPdfExporter {
     }
 
     private fun drawPortraitKop(context: Context, c: Canvas, p: Paint, profile: TeacherProfile?): Float {
-        val leftLogo = SchoolLogoStore.loadLogoBitmap(context, isLeft = true)
-        val rightLogo = SchoolLogoStore.loadLogoBitmap(context, isLeft = false)
-        leftLogo?.let { c.drawBitmap(it, null, RectF(MX, 24f, MX + 42f, 66f), p) }
-        rightLogo?.let { c.drawBitmap(it, null, RectF(PORT_W - MX - 42f, 24f, PORT_W - MX, 66f), p) }
-
-        p.textAlign = Paint.Align.CENTER
-        p.color = InkDeep; p.textSize = 11.5f; p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        c.drawText(profile?.schoolName?.ifBlank { "SMP NEGERI" }?.uppercase() ?: "SMP NEGERI", PORT_W / 2f, 38f, p)
-        p.color = Muted; p.textSize = 8f; p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-        val addr = listOfNotNull(
-            profile?.schoolAddress?.takeIf { it.isNotBlank() },
-            profile?.schoolNpsn?.takeIf { it.isNotBlank() }?.let { "NPSN: $it" }
-        ).joinToString(" • ").ifBlank { "Kurikulum Merdeka Fase D • Bahasa Indonesia" }
-        c.drawText(addr, PORT_W / 2f, 51f, p)
-        c.drawText(
-            "Semester ${profile?.semester?.ifBlank { "Ganjil" } ?: "Ganjil"} • TP ${profile?.academicYear?.ifBlank { "2026/2027" } ?: "2026/2027"}",
-            PORT_W / 2f,
-            62f,
-            p
+        return KopSuratHelper.drawOfficialKop(
+            context = context,
+            canvas = c,
+            paint = p,
+            pageW = PORT_W,
+            marginX = MX,
+            startY = 20f,
+            profile = profile,
+            logoSize = 46f
         )
-        p.textAlign = Paint.Align.LEFT
-        p.color = InkBlue; p.strokeWidth = 1.6f
-        c.drawLine(MX, 72f, PORT_W - MX, 72f, p)
-        p.color = Gold; p.strokeWidth = 0.7f
-        c.drawLine(MX, 75f, PORT_W - MX, 75f, p)
-        return 84f
     }
 
     private fun drawTableRow(
