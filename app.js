@@ -7,8 +7,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "2.6.0";
-  const BUILD_NUMBER = "19";
+  const VERSION = "2.7.0";
+  const BUILD_NUMBER = "20";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
 
@@ -209,10 +209,10 @@
       <h3>Riwayat Versi &amp; Build</h3>
       <p style="font-size:0.8rem;color:var(--text-muted);">Anda menggunakan versi terbaru <strong>v${VERSION} (Build ${BUILD_NUMBER})</strong></p>
       <ul class="modal-list">
-        <li><strong>Koreksi LJK Presisi (by Ilyas) Tertanam Penuh:</strong> Mesin optik LJK ditanam langsung di Android &amp; Web GitHub Pages lengkap pindai foto/kamera, kunci PG/Kompleks/B-S/Isian, sinkron identitas SMPN 1 Gondang &amp; ekspor PDF/Word/Excel/CSV/JSON.</li>
-        <li><strong>Tampilan Seragam Semua Device:</strong> Mode Gelap (Biru Tinta Akademik) baku selaras foto aplikasi dengan kontras tinggi.</li>
-        <li><strong>Web GitHub Interaktif Penuh:</strong> Seluruh 5 menu pill-style (Beranda, Perangkat, Jurnal, Nilai, Lainnya) aktif penuh dengan <code>localStorage</code>, CSV, JSON &amp; PDF.</li>
-        <li><strong>Bank Majas, Ekstrakurikuler &amp; Surat Resmi PDF:</strong> Lengkap kuis kilat, peer assessment &amp; surat Keterangan Aktif/Lomba/Dispensasi.</li>
+        <li><strong>Impor Hasil Koreksi LJK Presisi → Rekap Nilai:</strong> 1 klik menarik skor dari mesin LJK tertanam (<code>ljk1</code>) langsung masuk ke Rekap Nilai tanpa duplikat.</li>
+        <li><strong>Template Lembar LJK BI (20/30/40 PG + Esai):</strong> Siap cetak A4/F4 lengkap 4 penanda sudut optik &amp; kop resmi SMPN 1 Gondang.</li>
+        <li><strong>Kalender Agenda Proyek &amp; Bundel Portofolio Siswa (1-Klik PDF):</strong> Kelola tenggat proyek rombel dan cetak portofolio semester lengkap per siswa.</li>
+        <li><strong>Paritas Penuh Web GitHub Pages:</strong> Pencarian Global, Semua Alat, Denah Duduk, Skor Kuis, Cek Tugas, GLS, Mading, 8 Dimensi, Wali Murid, Kartu Ujian, ANBK, Heatmap &amp; Laporan Bulanan Kepsek.</li>
       </ul>
       <button type="button" class="btn btn-primary" id="modal-close-ok">Mengerti</button>
     `, (box) => box.querySelector("#modal-close-ok").addEventListener("click", closeModal));
@@ -320,12 +320,20 @@
 
         <div class="h-scroll">
           <button type="button" class="chip active" data-tool="ljk">LJK Presisi</button>
+          <button type="button" class="chip" data-tool="ljk_tpl">Template LJK</button>
+          <button type="button" class="chip" data-tool="agenda">Agenda Proyek</button>
+          <button type="button" class="chip" data-tool="portfolio">Portofolio PDF</button>
           <button type="button" class="chip" data-tool="spinner">Spinner Kelompok</button>
+          <button type="button" class="chip" data-tool="seating">Denah Duduk</button>
+          <button type="button" class="chip" data-tool="scoreboard">Skor Kuis</button>
           <button type="button" class="chip" data-tool="timer">Timer Kelas</button>
+          <button type="button" class="chip" data-tool="gls">GLS Literasi</button>
+          <button type="button" class="chip" data-tool="mading">Mading</button>
           <button type="button" class="chip" data-tool="kbbi">KBBI / EYD V</button>
           <button type="button" class="chip" data-tool="majas">Majas &amp; Kuis</button>
           <button type="button" class="chip" data-tool="jp">Progres JP (${totalJp} JP)</button>
           <button type="button" class="chip" data-tool="surat">Surat Resmi PDF</button>
+          <button type="button" class="chip" data-tool="all_tools">Semua Alat</button>
         </div>
 
         <div class="kpi-grid">
@@ -382,6 +390,7 @@
     }));
     el.querySelectorAll("[data-tool]").forEach((btn) => btn.addEventListener("click", () => {
       const t = btn.dataset.tool;
+      const F = window.SiAdminFeatures;
       if (t === "ljk") openLjkOverlay();
       else if (t === "spinner") openSpinnerModal();
       else if (t === "timer") openTimerModal();
@@ -389,6 +398,8 @@
       else if (t === "majas") { state.activeTab = "nilai"; state.nilaiSubTab = "majas"; saveState(); setActiveView(); }
       else if (t === "jp") openJpProgressModal();
       else if (t === "surat") openLetterModal();
+      else if (t === "all_tools" && F) F.openAllToolsModal();
+      else if (F) F.runTool(t);
     }));
   }
 
@@ -595,14 +606,20 @@
           <div class="card-row">
             <div>
               <strong style="color:#FAF6EE;">Koreksi LJK Presisi (by Ilyas)</strong>
-              <p style="font-size:0.76rem;color:#F6EBD0;">Pindai optik kamera/foto, kunci PG/Kompleks/B-S/Isian, analisis butir &amp; ekspor PDF/Word/Excel.</p>
+              <p style="font-size:0.76rem;color:#F6EBD0;">Pindai optik kamera/foto, impor skor langsung ke Rekap Nilai &amp; cetak Template LJK BI.</p>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" id="btn-nilai-open-ljk">Buka LJK</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-nilai-open-ljk">Buka LJK</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-import-ljk" style="color:#7FD1AE;border-color:#7FD1AE;">Impor→Nilai</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-all-tools" style="color:#E0C06E;border-color:#8C7743;">Semua Alat</button>
+            </div>
           </div>
         </div>
         <div id="nilai-sub-body"></div>
       </div>`;
     el.querySelector("#btn-nilai-open-ljk").addEventListener("click", openLjkOverlay);
+    el.querySelector("#btn-nilai-import-ljk").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.importLjkResultsToWeb());
+    el.querySelector("#btn-nilai-all-tools").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openAllToolsModal());
     el.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => {
       state.nilaiSubTab = b.dataset.sub; saveState(); renderNilai(el);
     }));
@@ -977,6 +994,11 @@
         <div class="card">
           <h3>Administrasi &amp; Cadangan Data</h3>
           <button type="button" class="btn btn-primary" id="btn-lainnya-open-ljk">Mesin Koreksi LJK Presisi (by Ilyas)</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-ljk-tpl">Template LJK BI 20/30/40 PG + Esai (A4/F4)</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-agenda">Kalender Agenda Proyek &amp; Tenggat Tugas (PDF)</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-portfolio">Bundel Portofolio Digital Siswa (1-Klik PDF)</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-monthly">Laporan Bulanan Kepala Sekolah (1-Klik PDF)</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-all-tools">Semua Alat SiAdmin BI SMP (16 Modul)</button>
           <button type="button" class="btn btn-outline" id="btn-open-letter">Generator Surat Aktif, Lomba &amp; Dispensasi (PDF)</button>
           <div class="form-grid cols-2">
             <button type="button" class="btn btn-outline" id="btn-export-json">Ekspor Cadangan JSON</button>
@@ -1014,6 +1036,11 @@
       saveState(); showToast("Identitas sekolah tersimpan."); renderLainnya(el);
     });
     el.querySelector("#btn-lainnya-open-ljk").addEventListener("click", openLjkOverlay);
+    el.querySelector("#btn-lainnya-ljk-tpl").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openLjkTemplateModal());
+    el.querySelector("#btn-lainnya-agenda").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openProjectAgendaModal());
+    el.querySelector("#btn-lainnya-portfolio").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openPortfolioModal());
+    el.querySelector("#btn-lainnya-monthly").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.runTool("monthly"));
+    el.querySelector("#btn-lainnya-all-tools").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openAllToolsModal());
     el.querySelector("#btn-open-letter").addEventListener("click", openLetterModal);
     el.querySelector("#btn-export-json").addEventListener("click", () => {
       downloadText(`Cadangan_SiAdmin_BI_SMP_${todayIso()}.json`, JSON.stringify(state, null, 2), "application/json");
@@ -1241,6 +1268,23 @@
 
   document.getElementById("btn-close-ljk").addEventListener("click", closeLjkOverlay);
   document.getElementById("btn-sync-ljk-id").addEventListener("click", syncLjkIdentity);
+
+  window.SiAdminBridge = {
+    getState: () => state,
+    saveAndRefresh: () => { saveState(); renderActiveTab(); },
+    esc,
+    toast: showToast,
+    openModal,
+    closeModal,
+    print: triggerOfficialPrint,
+    openLjk: openLjkOverlay,
+    gotoTab: (tab, grade, sub) => {
+      state.activeTab = tab;
+      if (grade) state.selectedGrade = grade;
+      if (sub) state.nilaiSubTab = sub;
+      saveState(); setActiveView();
+    }
+  };
 
   try {
     if (localStorage.getItem(DISMISS_KEY) === BUILD_NUMBER) {

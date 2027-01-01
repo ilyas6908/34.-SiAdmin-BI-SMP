@@ -31,6 +31,7 @@ data class BackupSummary(
     val literaryQuizCount: Int,
     val extraPeerCount: Int,
     val officialLetterCount: Int,
+    val projectAgendaCount: Int,
     val hasCalendar: Boolean,
     val hasLeftLogo: Boolean,
     val hasRightLogo: Boolean
@@ -74,6 +75,7 @@ object LocalBackupManager {
         PrefSpec(LiteraryFigureStore.PREFS_NAME, listOf(LiteraryFigureStore.KEY_ATTEMPTS)),
         PrefSpec(ExtraPeerAssessmentStore.PREFS_NAME, listOf(ExtraPeerAssessmentStore.KEY_EXTRAS, ExtraPeerAssessmentStore.KEY_PEERS)),
         PrefSpec(OfficialLetterStore.PREFS_NAME, listOf(OfficialLetterStore.KEY_LETTERS)),
+        PrefSpec(ProjectAgendaStore.PREFS_NAME, listOf(ProjectAgendaStore.KEY_ITEMS)),
         PrefSpec(
             SchoolIdentity.PREFS_NAME,
             listOf(
@@ -174,6 +176,7 @@ object LocalBackupManager {
                 extraPeerCount = arrayCount(ExtraPeerAssessmentStore.PREFS_NAME, ExtraPeerAssessmentStore.KEY_EXTRAS) +
                     arrayCount(ExtraPeerAssessmentStore.PREFS_NAME, ExtraPeerAssessmentStore.KEY_PEERS),
                 officialLetterCount = arrayCount(OfficialLetterStore.PREFS_NAME, OfficialLetterStore.KEY_LETTERS),
+                projectAgendaCount = arrayCount(ProjectAgendaStore.PREFS_NAME, ProjectAgendaStore.KEY_ITEMS),
                 hasCalendar = hasCal,
                 hasLeftLogo = !logosObj.optString("leftPngBase64").isNullOrBlank(),
                 hasRightLogo = !logosObj.optString("rightPngBase64").isNullOrBlank()

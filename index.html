@@ -701,6 +701,12 @@
           <span id="topbar-subtitle">Bahasa Indonesia • Kurikulum Merdeka</span>
         </div>
         <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="btn-topbar-search" title="Pencarian Cepat Lintas Modul" aria-label="Pencarian Cepat">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-topbar-tools" title="Semua Alat SiAdmin" aria-label="Semua Alat">
+            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>
+          </button>
           <button type="button" class="icon-btn" id="btn-topbar-theme" title="Ganti Mode Gelap / Terang" aria-label="Ganti Mode Tema">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
           </button>
@@ -741,7 +747,7 @@
     </nav>
     <div class="app-build-strip" id="build-strip" role="button" tabindex="0">
       <div class="app-build-strip-inner">
-        <span class="strip-text">Build #19 • v2.6.0 — Koreksi LJK Presisi (by Ilyas) Tertanam Penuh di Android &amp; Web</span>
+        <span class="strip-text">Build #20 • v2.7.0 — Impor LJK→Nilai, Template LJK BI, Agenda Proyek, Portofolio PDF &amp; Paritas Web GitHub</span>
         <span>&rsaquo;</span>
       </div>
     </div>
@@ -750,7 +756,7 @@
         <span class="footer-title-line" id="footer-copyright"></span>
         <span class="footer-meta-line" id="footer-school-line"></span>
         <span class="footer-meta-line" id="footer-teacher-line"></span>
-        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v2.6.0 • Build 19 • Cek Update</button>
+        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v2.7.0 • Build 20 • Cek Update</button>
       </div>
     </footer>
   </div>
@@ -763,6 +769,7 @@
         <span>by Ilyas • Lokal, Kamera &amp; Ekspor PDF/Word/Excel</span>
       </div>
       <div class="ljk-overlay-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-import-ljk-web" style="color:#7FD1AE;border-color:#7FD1AE;">Impor→Nilai</button>
         <button type="button" class="btn btn-outline btn-sm" id="btn-sync-ljk-id" style="color:#E0C06E;border-color:#8C7743;">Sinkron ID</button>
         <a href="koreksi-ljk.html" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="color:#FAF6EE;border-color:#2D4F7C;text-decoration:none;">Tab Baru</a>
         <button type="button" class="btn btn-primary btn-sm" id="btn-close-ljk">Tutup</button>
@@ -781,5 +788,6 @@
   <div id="print-area"></div>
 
   <script src="app.js" defer></script>
+  <script src="web-features.js" defer></script>
 </body>
 </html>

@@ -153,6 +153,9 @@ fun NilaiScreen(
     var showExtraPeerSheet by remember { mutableStateOf(false) }
     var showLetterSheet by remember { mutableStateOf(false) }
     var showKoreksiLjkEmbedded by remember { mutableStateOf(false) }
+    var showLjkTemplateSheet by remember { mutableStateOf(false) }
+    var showProjectAgendaSheet by remember { mutableStateOf(false) }
+    var showPortfolioSheet by remember { mutableStateOf(false) }
     var showAllToolsSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(pendingSubTab, pendingAction) {
@@ -1093,6 +1096,35 @@ fun NilaiScreen(
         KoreksiLjkEmbeddedSheet(
             profile = profile,
             onDismiss = { showKoreksiLjkEmbedded = false },
+            onNotify = onNotify,
+            existingAssessments = assessments,
+            students = students,
+            onSaveAssessment = onSaveAssessment
+        )
+    }
+
+    if (showLjkTemplateSheet) {
+        LjkTemplateSheet(
+            profile = profile,
+            onDismiss = { showLjkTemplateSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showProjectAgendaSheet) {
+        ProjectAgendaSheet(
+            profile = profile,
+            onDismiss = { showProjectAgendaSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showPortfolioSheet) {
+        StudentPortfolioSheet(
+            profile = profile,
+            students = students,
+            assessments = assessments,
+            onDismiss = { showPortfolioSheet = false },
             onNotify = onNotify
         )
     }
@@ -1104,6 +1136,9 @@ fun NilaiScreen(
                 showAllToolsSheet = false
                 when (key) {
                     "ljk_presisi" -> showKoreksiLjkEmbedded = true
+                    "ljk_template" -> showLjkTemplateSheet = true
+                    "agenda_proyek" -> showProjectAgendaSheet = true
+                    "portofolio_siswa" -> showPortfolioSheet = true
                     "heatmap" -> showHeatmapSheet = true
                     "jp_progress" -> showJpProgressSheet = true
                     "anbk" -> showAnbkSheet = true
@@ -1145,7 +1180,10 @@ private fun NilaiAllToolsSheet(
     val sections = remember {
         listOf(
             "Penilaian & Rapor" to listOf(
-                Triple("ljk_presisi", "Koreksi LJK Presisi", "Mesin LJK by Ilyas (PDF/Word/Excel)"),
+                Triple("ljk_presisi", "Koreksi LJK Presisi", "Mesin LJK by Ilyas + impor ke cloud"),
+                Triple("ljk_template", "Template LJK BI", "PG 20/30/40 + Uraian (A4/F4 PDF)"),
+                Triple("portofolio_siswa", "Portofolio Semester", "1-klik bundel PDF per siswa"),
+                Triple("agenda_proyek", "Agenda Proyek BI", "Tenggat tugas rombel + papan PDF"),
                 Triple("heatmap", "Heatmap TP / Rombel", "Peta panas ketuntasan per materi"),
                 Triple("jp_progress", "Progres Prota/Promes", "Realisasi JP jurnal vs target"),
                 Triple("anbk", "Tryout ANBK HOTS", "Stimulus panjang, timer & PDF"),

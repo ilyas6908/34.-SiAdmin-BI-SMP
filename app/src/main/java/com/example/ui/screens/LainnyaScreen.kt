@@ -37,6 +37,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.FolderShared
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Insights
@@ -46,6 +47,7 @@ import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -119,7 +121,8 @@ fun LainnyaScreen(
     onShowReleaseHistory: () -> Unit,
     onSignOut: () -> Unit,
     onNotify: (String) -> Unit,
-    onOpenJurnal: () -> Unit = {}
+    onOpenJurnal: () -> Unit = {},
+    onSaveAssessment: (AssessmentRecord, () -> Unit) -> Unit = { _, done -> done() }
 ) {
     val context = LocalContext.current
     var logoRevision by remember { mutableIntStateOf(0) }
@@ -149,6 +152,9 @@ fun LainnyaScreen(
     var showJpProgressSheet by remember { mutableStateOf(false) }
     var showLetterSheet by remember { mutableStateOf(false) }
     var showKoreksiLjkEmbedded by remember { mutableStateOf(false) }
+    var showLjkTemplateSheet by remember { mutableStateOf(false) }
+    var showProjectAgendaSheet by remember { mutableStateOf(false) }
+    var showPortfolioSheet by remember { mutableStateOf(false) }
     val displaySettings by DisplayPreferencesStore.state.collectAsState()
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
@@ -822,6 +828,36 @@ fun LainnyaScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Mesin Koreksi LJK Presisi (by Ilyas)")
                     }
+                    OutlinedButton(
+                        onClick = { showLjkTemplateSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("lainnya_open_ljk_tpl_button")
+                    ) {
+                        Icon(Icons.Rounded.Print, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Template LJK BI 20/30/40 PG + Esai (A4/F4)")
+                    }
+                    OutlinedButton(
+                        onClick = { showProjectAgendaSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("lainnya_open_agenda_button")
+                    ) {
+                        Icon(Icons.Rounded.TaskAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Kalender Agenda Proyek & Tenggat Tugas (PDF)")
+                    }
+                    OutlinedButton(
+                        onClick = { showPortfolioSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("lainnya_open_portfolio_button")
+                    ) {
+                        Icon(Icons.Rounded.FolderShared, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Bundel Portofolio Digital Siswa (1-Klik PDF)")
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1263,6 +1299,35 @@ fun LainnyaScreen(
         KoreksiLjkEmbeddedSheet(
             profile = profile,
             onDismiss = { showKoreksiLjkEmbedded = false },
+            onNotify = onNotify,
+            existingAssessments = assessments,
+            students = students,
+            onSaveAssessment = onSaveAssessment
+        )
+    }
+
+    if (showLjkTemplateSheet) {
+        LjkTemplateSheet(
+            profile = profile,
+            onDismiss = { showLjkTemplateSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showProjectAgendaSheet) {
+        ProjectAgendaSheet(
+            profile = profile,
+            onDismiss = { showProjectAgendaSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showPortfolioSheet) {
+        StudentPortfolioSheet(
+            profile = profile,
+            students = students,
+            assessments = assessments,
+            onDismiss = { showPortfolioSheet = false },
             onNotify = onNotify
         )
     }

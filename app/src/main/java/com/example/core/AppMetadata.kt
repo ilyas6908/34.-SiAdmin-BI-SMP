@@ -67,6 +67,19 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "2.7.0",
+            buildNumber = 20,
+            releaseDate = "01 Jan 2027",
+            headline = "Impor LJK Presisi ke Cloud, Template LJK BI, Agenda Proyek, Portofolio Siswa PDF & Paritas Penuh Web GitHub",
+            highlights = listOf(
+                "Impor Hasil Koreksi LJK Presisi ke Rekap Nilai Cloud: tombol satu klik (ikon unggah cloud di header Koreksi LJK Presisi) membaca hasil ljk1, melewati duplikat otomatis, dan langsung menyimpan nilai ke Firebase Firestore.",
+                "Template Lembar LJK Khusus Bahasa Indonesia (PG 20/30/40 + Uraian): cetak A4/F4 lengkap kop resmi SMPN 1 Gondang, 4 penanda sudut optik hitam untuk pemindaian kamera, bulatan A–D, dan kotak skor uraian.",
+                "Kalender Agenda Proyek & Tenggat Tugas Siswa per Rombel: kelola tenggat proyek Puisi, Cerpen, Debat, Observasi, Drama, dan Resensi lengkap hitung mundur H-N, status selesai, serta cetak papan pengumuman PDF.",
+                "Bundel Portofolio Digital Siswa Per Semester (1-Klik PDF): menggabungkan nilai akademik, presensi H/S/I/A, GLS, karya mading, ekskul & peer assessment, 8 Dimensi Lulusan, dan catatan wali murid menjadi 1 berkas PDF.",
+                "Paritas Penuh GitHub Pages (web-features.js): Pencarian Global, Semua Alat (16 modul), Impor LJK→Nilai, Template LJK BI, Agenda Proyek, Portofolio PDF, Denah Duduk, Papan Skor Kuis, Cek Tugas, GLS, Mading, 8 Dimensi, Wali Murid, Kartu Ujian, ANBK, Heatmap TP & Laporan Bulanan Kepsek."
+            )
+        ),
+        ReleaseNote(
             versionName = "2.6.0",
             buildNumber = 19,
             releaseDate = "01 Jan 2027",
@@ -308,24 +321,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v2.16",
-            title = "Impor Hasil Koreksi LJK Presisi Langsung ke Rekap Nilai Cloud",
-            description = "Satu tombol menarik hasil koreksi dari mesin LJK tertanam (localStorage) masuk otomatis ke Rekap Nilai & Analisis Butir Firebase Firestore."
+            targetVersion = "v2.20",
+            title = "Sinkronisasi Dua Arah Firebase Cloud dari Web GitHub Pages",
+            description = "Masuk dengan akun Google langsung di halaman GitHub Pages agar perangkat, jurnal, siswa & nilai benar-benar live-sync dengan ponsel."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.17",
-            title = "Template Kartu & Lembar LJK Khusus Bahasa Indonesia (PG + Esai)",
-            description = "Preset cepat LJK 20/30/40 soal Fase D lengkap identitas rombel VII–IX dan kolom skor uraian siap cetak A4/F4."
+            targetVersion = "v2.21",
+            title = "Cetak Label Nama Meja, Nomor Bangku & Denah Ruang Ujian",
+            description = "Otomatis menghasilkan label meja siap gunting (12/halaman A4) dan denah pengawas ruang ujian dari daftar siswa."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.18",
-            title = "Kalender Agenda Proyek & Tenggat Tugas Siswa per Rombel (PDF)",
-            description = "Jadwal tenggat proyek puisi, cerpen, debat, dan laporan observasi lengkap papan pengumuman kelas siap cetak."
+            targetVersion = "v2.22",
+            title = "Rekap Prestasi & Sertifikat Kejuaraan Bahasa Indonesia (PDF)",
+            description = "Catat juara FLS2N, lomba puisi, cerpen, debat & pidato lengkap arsip foto piagam serta rekap tahunan untuk Kepala Sekolah."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.19",
-            title = "Rekap Portofolio Digital Siswa Per Semester (1-Klik PDF Bundel)",
-            description = "Menggabungkan nilai rapor, GLS, karya mading, ekskul, 8 Dimensi Lulusan & catatan wali murid per siswa menjadi satu berkas PDF."
+            targetVersion = "v2.23",
+            title = "Bank Soal Teks Multigenre & Tryout AKM Khusus Kelas 7 & 8",
+            description = "Perluasan paket literasi membaca model ANBK khusus Kelas VII dan VIII lengkap stimulus bacaan, timer & cetak kunci PDF."
         )
     )
 }

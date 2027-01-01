@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Refresh
@@ -66,8 +67,13 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import com.example.core.SchoolIdentity
+import com.example.data.AssessmentRecord
+import com.example.data.AssessmentType
+import com.example.data.AttendanceStatus
+import com.example.data.StudentRecord
 import com.example.data.TeacherProfile
 import com.example.ui.theme.InkBlueDeep
+import org.json.JSONArray
 import org.json.JSONObject
 
 private const val LJK_ASSET_URL = "file:///android_asset/koreksi-ljk.html"
@@ -226,7 +232,10 @@ private class LjkDownloadBridge(
 fun KoreksiLjkEmbeddedSheet(
     profile: TeacherProfile?,
     onDismiss: () -> Unit,
-    onNotify: (String) -> Unit
+    onNotify: (String) -> Unit,
+    existingAssessments: List<AssessmentRecord> = emptyList(),
+    students: List<StudentRecord> = emptyList(),
+    onSaveAssessment: ((AssessmentRecord, () -> Unit) -> Unit)? = null
 ) {
     val context = LocalContext.current
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
@@ -364,6 +373,27 @@ fun KoreksiLjkEmbeddedSheet(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                        }
+                        if (onSaveAssessment != null) {
+                            IconButton(
+                                onClick = {
+                                    importLjkResultsToCloud(
+                                        webView = webViewRef,
+                                        profile = profile,
+                                        students = students,
+                                        existingAssessments = existingAssessments,
+                                        onSaveAssessment = onSaveAssessment,
+                                        onNotify = onNotify
+                                    )
+                                },
+                                modifier = Modifier.testTag("ljk_embedded_import_cloud_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CloudUpload,
+                                    contentDescription = "Impor hasil LJK ke Rekap Nilai Cloud",
+                                    tint = Color(0xFF7FD1AE)
+                                )
+                            }
                         }
                         IconButton(
                             onClick = {
@@ -583,4 +613,104 @@ private fun syncIdentityToLjkWebView(
             onNotify("Gagal menyinkronkan identitas.")
         }
     }
+}
+
+private fun importLjkResultsToCloud(
+    webView: WebView?,
+    profile: TeacherProfile?,
+    students: List<StudentRecord>,
+    existingAssessments: List<AssessmentRecord>,
+    onSaveAssessment: (AssessmentRecord, () -> Unit) -> Unit,
+    onNotify: (String) -> Unit
+) {
+    if (webView == null) {
+        onNotify("Halaman Koreksi LJK belum siap.")
+        return
+    }
+    val js = """
+        (function() {
+          try {
+            var raw = localStorage.getItem('ljk1');
+            if (!raw) return '[]';
+            var s = JSON.parse(raw);
+            return JSON.stringify(Array.isArray(s.hasil) ? s.hasil : []);
+          } catch (e) {
+            return 'ERR';
+          }
+        })();
+    """.trimIndent()
+    webView.evaluateJavascript(js) { rawResult ->
+        val decoded = decodeEvaluateJsString(rawResult)
+        if (decoded == null || decoded == "ERR") {
+            onNotify("Gagal membaca hasil Koreksi LJK.")
+            return@evaluateJavascript
+        }
+        val arr = runCatching { JSONArray(decoded) }.getOrNull()
+        if (arr == null || arr.length() == 0) {
+            onNotify("Belum ada hasil koreksi di Koreksi LJK Presisi.")
+            return@evaluateJavascript
+        }
+        var imported = 0
+        var skipped = 0
+        val existingMarkers = existingAssessments.mapNotNull { rec ->
+            Regex("\\[LJK:([^\\]]+)\\]").find(rec.notes)?.groupValues?.getOrNull(1)
+        }.toSet()
+
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val ljkId = o.optString("id").ifBlank { "${o.optString("nama")}_${o.optString("mapel")}_${o.optString("tgl")}" }
+            if (existingMarkers.contains(ljkId)) {
+                skipped += 1
+                continue
+            }
+            val studentName = o.optString("nama").trim().ifBlank { "Siswa ${i + 1}" }
+            val classGroup = o.optString("kelas").trim().ifBlank { "VII-A" }
+            val gradeNum = when {
+                classGroup.startsWith("IX", true) || classGroup.startsWith("9") -> 9
+                classGroup.startsWith("VIII", true) || classGroup.startsWith("8") -> 8
+                else -> 7
+            }
+            val matchedStudent = students.firstOrNull {
+                it.fullName.trim().equals(studentName, ignoreCase = true)
+            }
+            val mapel = o.optString("mapel").ifBlank { "Bahasa Indonesia" }
+            val asesmen = o.optString("as").ifBlank { "ASAS" }
+            val scoreVal = when {
+                o.has("fin") -> o.optDouble("fin", 0.0)
+                o.optJSONObject("n") != null -> o.optJSONObject("n")!!.optDouble("tot", 0.0)
+                else -> 0.0
+            }.toInt().coerceIn(0, 100)
+            val record = AssessmentRecord(
+                studentId = matchedStudent?.id.orEmpty(),
+                studentName = matchedStudent?.fullName ?: studentName,
+                grade = matchedStudent?.grade ?: gradeNum,
+                classGroup = matchedStudent?.classGroup ?: classGroup,
+                semester = profile?.semester ?: "Ganjil",
+                assessmentType = AssessmentType.Sumatif.name,
+                title = "$asesmen $mapel (LJK Presisi)",
+                score = scoreVal,
+                attendanceStatus = AttendanceStatus.Hadir.name,
+                notes = "Diimpor otomatis dari Koreksi LJK Presisi [LJK:$ljkId]"
+            )
+            onSaveAssessment(record) {}
+            imported += 1
+        }
+        val msg = when {
+            imported > 0 && skipped > 0 -> "Berhasil mengimpor $imported hasil LJK ke Cloud ($skipped duplikat dilewati)."
+            imported > 0 -> "Berhasil mengimpor $imported hasil LJK ke Rekap Nilai Cloud!"
+            else -> "Semua ($skipped) hasil LJK sudah ada di Rekap Nilai Cloud."
+        }
+        onNotify(msg)
+    }
+}
+
+private fun decodeEvaluateJsString(raw: String?): String? {
+    if (raw == null || raw == "null") return null
+    return runCatching {
+        if (raw.startsWith("\"") && raw.endsWith("\"")) {
+            JSONObject("{\"v\":$raw}").getString("v")
+        } else {
+            raw
+        }
+    }.getOrNull()
 }

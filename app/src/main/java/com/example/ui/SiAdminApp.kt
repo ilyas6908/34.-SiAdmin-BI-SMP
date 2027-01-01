@@ -338,7 +338,8 @@ fun SiAdminApp(
                                 onOpenNilai = { currentTab = AppTab.NILAI },
                                 onOpenProfileSettings = { currentTab = AppTab.LAINNYA },
                                 onSeedAllPrompt = { grade -> vm.seedTemplatesForGrade(grade) },
-                                onNotify = { vm.emitMessage(it) }
+                                onNotify = { vm.emitMessage(it) },
+                                onSaveAssessment = vm::saveAssessment
                             )
 
                             AppTab.PERANGKAT -> PerangkatScreen(
@@ -398,6 +399,7 @@ fun SiAdminApp(
                                 assessments = assessments,
                                 onSaveStudent = vm::saveStudent,
                                 onDeleteStudent = vm::deleteStudent,
+                                onSaveAssessment = vm::saveAssessment,
                                 onSaveProfile = { p, exists ->
                                     com.example.core.SchoolIdentity.saveLocalCache(context, p)
                                     vm.saveProfile(p, exists)

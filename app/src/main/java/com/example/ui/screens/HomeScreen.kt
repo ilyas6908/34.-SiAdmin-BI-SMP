@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.EventSeat
 import androidx.compose.material.icons.rounded.FactCheck
+import androidx.compose.material.icons.rounded.FolderShared
 import androidx.compose.material.icons.rounded.Grading
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.GroupWork
@@ -46,6 +47,7 @@ import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Spellcheck
+import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -105,7 +107,8 @@ fun HomeScreen(
     onOpenNilai: () -> Unit,
     onOpenProfileSettings: () -> Unit,
     onSeedAllPrompt: (Int) -> Unit,
-    onNotify: (String) -> Unit
+    onNotify: (String) -> Unit,
+    onSaveAssessment: (AssessmentRecord, () -> Unit) -> Unit = { _, done -> done() }
 ) {
     val context = LocalContext.current
     val bannerPreview = if (LocalInspectionMode.current) painterResource(R.drawable.img_hero_academic) else null
@@ -138,6 +141,9 @@ fun HomeScreen(
     var showExtraPeerSheet by remember { mutableStateOf(false) }
     var showLetterSheet by remember { mutableStateOf(false) }
     var showKoreksiLjkEmbedded by remember { mutableStateOf(false) }
+    var showLjkTemplateSheet by remember { mutableStateOf(false) }
+    var showProjectAgendaSheet by remember { mutableStateOf(false) }
+    var showPortfolioSheet by remember { mutableStateOf(false) }
     val allImportedPdfs = remember(devices.size) { ImportedPdfStore.loadAll(context) }
     var countdownRev by remember { mutableIntStateOf(0) }
     val upcomingMilestone = remember(countdownRev) {
@@ -334,6 +340,33 @@ fun HomeScreen(
                         Icon(Icons.Rounded.DocumentScanner, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("LJK Presisi", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showLjkTemplateSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_ljk_tpl_button")
+                    ) {
+                        Icon(Icons.Rounded.Print, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Template LJK", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showProjectAgendaSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_agenda_button")
+                    ) {
+                        Icon(Icons.Rounded.TaskAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Agenda Proyek", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showPortfolioSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_portfolio_button")
+                    ) {
+                        Icon(Icons.Rounded.FolderShared, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Portofolio", maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { showSpinnerSheet = true },
@@ -935,6 +968,35 @@ fun HomeScreen(
         KoreksiLjkEmbeddedSheet(
             profile = profile,
             onDismiss = { showKoreksiLjkEmbedded = false },
+            onNotify = onNotify,
+            existingAssessments = assessments,
+            students = students,
+            onSaveAssessment = onSaveAssessment
+        )
+    }
+
+    if (showLjkTemplateSheet) {
+        LjkTemplateSheet(
+            profile = profile,
+            onDismiss = { showLjkTemplateSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showProjectAgendaSheet) {
+        ProjectAgendaSheet(
+            profile = profile,
+            onDismiss = { showProjectAgendaSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showPortfolioSheet) {
+        StudentPortfolioSheet(
+            profile = profile,
+            students = students,
+            assessments = assessments,
+            onDismiss = { showPortfolioSheet = false },
             onNotify = onNotify
         )
     }
