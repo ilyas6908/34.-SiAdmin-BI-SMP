@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
@@ -153,6 +154,7 @@ fun PerangkatScreen(
     var showLanguageRefSheet by remember { mutableStateOf(false) }
     var showAnbkSheet by remember { mutableStateOf(false) }
     var showJpProgressSheet by remember { mutableStateOf(false) }
+    var showLiterarySheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(pendingAction) {
         when (pendingAction) {
@@ -342,6 +344,15 @@ fun PerangkatScreen(
                         Icon(Icons.Rounded.Quiz, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(3.dp))
                         Text("ANBK", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showLiterarySheet = true },
+                        modifier = Modifier.testTag("open_literary_figure_button"),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Rounded.AutoStories, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text("Majas", maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { showFlashcardSheet = true },
@@ -605,6 +616,14 @@ fun PerangkatScreen(
                 onOpenJurnal()
             },
             onDismiss = { showJpProgressSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showLiterarySheet) {
+        LiteraryFigureSheet(
+            profile = profile,
+            onDismiss = { showLiterarySheet = false },
             onNotify = onNotify
         )
     }

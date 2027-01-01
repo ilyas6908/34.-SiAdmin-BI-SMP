@@ -11,6 +11,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.collectAsState
+import com.example.core.AppThemeMode
+import com.example.core.DisplayPreferencesStore
 import com.example.core.configureAppCheck
 import com.example.ui.SiAdminApp
 import com.example.ui.screens.AuthScreen
@@ -23,9 +27,19 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         configureAppCheck(this, intent)
+        DisplayPreferencesStore.init(this)
         enableEdgeToEdge()
         setContent {
-            SiAdminTheme {
+            val displaySettings by DisplayPreferencesStore.state.collectAsState()
+            val darkTheme = when (displaySettings.themeMode) {
+                AppThemeMode.DARK -> true
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }
+            SiAdminTheme(
+                darkTheme = darkTheme,
+                fontScaleMultiplier = displaySettings.fontScale.multiplier
+            ) {
                 AppContent()
             }
         }

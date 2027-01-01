@@ -67,6 +67,19 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "2.5.0",
+            buildNumber = 18,
+            releaseDate = "01 Jan 2027",
+            headline = "Tampilan Seragam Semua Device, Web GitHub Interaktif, Mode Gelap/Font, Bank Majas, Ekskul/Peer & Surat Resmi",
+            highlights = listOf(
+                "Tampilan Seragam & Perbaikan Kontras di Semua Device: Mode Gelap (Biru Tinta Akademik) dijadikan standar baku di Android dan GitHub Pages, overlay kartu hero selalu kontras tinggi (tidak pudar di mode gelap), serta jarak tombol Masuk dengan Google aman dari footer.",
+                "Aplikasi Web GitHub Pages Interaktif Penuh: tampilan awal persis seperti foto aplikasi dengan seluruh 5 menu bawah pill-style (Beranda, Perangkat, Jurnal, Nilai, Lainnya) aktif sepenuhnya memakai penyimpanan lokal browser (localStorage), impor/ekspor CSV & JSON, serta cetak PDF berkop SMPN 1 Gondang.",
+                "Mode Gelap/Terang/Ikut Sistem & Ukuran Font Bacaan Nyaman (menu Lainnya): pilih skala Normal, Besar, atau Ekstra Besar tersimpan otomatis.",
+                "Bank Idiom, Peribahasa & Majas SMP + Kuis Kilat (Beranda, Perangkat & Semua Alat Nilai): 32 entri tematik Fase D, kuis interaktif, riwayat skor, dan cetak lembar kerja PDF.",
+                "Rekap Nilai Ekstrakurikuler & Penilaian Antar-Teman (Beranda & Semua Alat Nilai) serta Generator Surat Resmi Siswa PDF (Keterangan Aktif, Tugas Lomba & Dispensasi berkop resmi SMPN 1 Gondang)."
+            )
+        ),
+        ReleaseNote(
             versionName = "2.4.0",
             buildNumber = 17,
             releaseDate = "01 Jan 2027",
@@ -282,24 +295,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v2.8",
-            title = "Mode Gelap/Terang & Ukuran Font Bacaan Nyaman",
-            description = "Pengaturan tema otomatis/terang/gelap dan skala ukuran teks bacaan (Normal/Besar/Ekstra Besar) tersimpan lokal agar membaca perangkat & koreksi nilai tetap nyaman di kelas."
+            targetVersion = "v2.12",
+            title = "Sinkronisasi Cloud Langsung dari Web GitHub (Opsional)",
+            description = "Panduan tautan ekspor/impor 1 file JSON antara Android & Web GitHub Pages agar data guru tetap menyatu lintas laptop dan ponsel tanpa ribet."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.9",
-            title = "Bank Idiom, Peribahasa & Majas SMP + Kuis Interaktif",
-            description = "Koleksi tematik majas, idiom, dan peribahasa Bahasa Indonesia lengkap arti, contoh kalimat, mode kuis kilat kelas, dan lembar kerja PDF siap cetak."
+            targetVersion = "v2.13",
+            title = "Kalender Agenda Kelas & Pengingat Tugas Siswa (PDF)",
+            description = "Jadwal tenggat proyek Bahasa Indonesia per rombel (puisi, cerpen, debat, observasi) lengkap papan pengumuman kelas siap cetak."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.10",
-            title = "Rekap Nilai Ekstrakurikuler & Penilaian Antar-Teman",
-            description = "Modul penilaian sejawat (peer assessment) untuk presentasi/diskusi kelompok dan nilai ekstrakurikuler literasi/teater lengkap rekap deskripsi rapor & PDF."
+            targetVersion = "v2.14",
+            title = "Bank Soal Teks Multigenre Kelas 7 & 8 (Format AKM)",
+            description = "Perluasan paket tryout literasi membaca model ANBK khusus Kelas 7 dan Kelas 8 melengkapi paket Kelas 9."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.11",
-            title = "Generator Surat Keterangan Aktif, Lomba & Dispensasi PDF",
-            description = "Pembuatan surat keterangan siswa aktif, izin dispensasi lomba FLS2N/OSN/literasi, dan surat pengantar berkop resmi SMPN 1 Gondang siap tanda tangan."
+            targetVersion = "v2.15",
+            title = "Rekap Portofolio Digital Siswa Per Semester (PDF Bundel)",
+            description = "Satu tombol menggabungkan nilai rapor, GLS, karya mading, ekstrakurikuler, 8 Dimensi Lulusan & catatan wali murid per siswa menjadi satu berkas PDF."
         )
     )
 }

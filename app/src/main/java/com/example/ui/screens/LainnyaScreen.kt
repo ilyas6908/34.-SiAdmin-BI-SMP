@@ -32,11 +32,15 @@ import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Restore
@@ -49,6 +53,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,9 +81,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.unit.sp
+import com.example.core.AppFontScale
 import com.example.core.AppMetadata
+import com.example.core.AppThemeMode
 import com.example.core.BackupSummary
+import com.example.core.DisplayPreferencesStore
 import com.example.core.LocalBackupManager
 import com.example.core.SchoolIdentity
 import com.example.print.SchoolLogoStore
@@ -137,6 +146,8 @@ fun LainnyaScreen(
     var showMonthlyReportSheet by remember { mutableStateOf(false) }
     var showQrSheet by remember { mutableStateOf(false) }
     var showJpProgressSheet by remember { mutableStateOf(false) }
+    var showLetterSheet by remember { mutableStateOf(false) }
+    val displaySettings by DisplayPreferencesStore.state.collectAsState()
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -250,6 +261,70 @@ fun LainnyaScreen(
                                 text = "Sinkronisasi Cloud Aktif Multi-Perangkat",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.secondaryContainer
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Display Preferences (Mode Gelap/Terang/Sistem & Ukuran Font Bacaan)
+        item {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column {
+                            Text("Tampilan & Ukuran Teks", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Default Gelap (Baku) agar seragam di semua ponsel, tablet & web GitHub.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Text("Mode Tema", style = MaterialTheme.typography.labelLarge)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AppThemeMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = displaySettings.themeMode == mode,
+                                onClick = {
+                                    DisplayPreferencesStore.setThemeMode(context, mode)
+                                    onNotify("Mode tema diubah ke ${mode.label}.")
+                                },
+                                label = { Text(mode.label) },
+                                modifier = Modifier.testTag("theme_mode_${mode.id.lowercase()}")
+                            )
+                        }
+                    }
+                    Text("Ukuran Font Bacaan", style = MaterialTheme.typography.labelLarge)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AppFontScale.entries.forEach { sc ->
+                            FilterChip(
+                                selected = displaySettings.fontScale == sc,
+                                onClick = {
+                                    DisplayPreferencesStore.setFontScale(context, sc)
+                                    onNotify("Ukuran teks diubah ke ${sc.label}.")
+                                },
+                                label = { Text(sc.label) },
+                                modifier = Modifier.testTag("font_scale_${sc.id.lowercase()}")
                             )
                         }
                     }
@@ -725,6 +800,16 @@ fun LainnyaScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Dashboard Progres Prota/Promes vs JP")
                     }
+                    OutlinedButton(
+                        onClick = { showLetterSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_official_letter_button")
+                    ) {
+                        Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Surat Keterangan Aktif, Lomba & Dispensasi (PDF)")
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1051,6 +1136,9 @@ fun LainnyaScreen(
                         "• Riwayat Tryout ANBK: ${sum.anbkAttemptCount}\n" +
                         "• Karya Mading Literasi: ${sum.madingWorkCount}\n" +
                         "• Log Pindai QR: ${sum.qrLogCount}\n" +
+                        "• Riwayat Kuis Majas: ${sum.literaryQuizCount}\n" +
+                        "• Nilai Ekskul & Antar-Teman: ${sum.extraPeerCount}\n" +
+                        "• Arsip Surat Resmi: ${sum.officialLetterCount}\n" +
                         "• Kalender JP: ${if (sum.hasCalendar) "Ada" else "Kosong"}\n" +
                         "• Logo Kop PDF: ${(if (sum.hasLeftLogo) 1 else 0) + (if (sum.hasRightLogo) 1 else 0)} file"
                 )
@@ -1146,6 +1234,15 @@ fun LainnyaScreen(
                 onOpenJurnal()
             },
             onDismiss = { showJpProgressSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showLetterSheet) {
+        OfficialLetterSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showLetterSheet = false },
             onNotify = onNotify
         )
     }

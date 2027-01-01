@@ -67,6 +67,8 @@ import com.example.data.onGoogleSignInClicked
 import com.example.ui.components.AppFooterBar
 import com.example.ui.components.BuildNotificationStrip
 import com.example.ui.components.ReleaseHistoryDialog
+import com.example.ui.theme.InkBlue
+import com.example.ui.theme.InkBlueDeep
 
 @Composable
 fun AuthScreen(
@@ -120,7 +122,7 @@ fun AuthScreen(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.primary,
+                        color = InkBlueDeep,
                         shadowElevation = 4.dp
                     ) {
                         Box {
@@ -132,7 +134,7 @@ fun AuthScreen(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .aspectRatio(16f / 9f)
+                                    .aspectRatio(16f / 8.8f)
                             )
                             Box(
                                 modifier = Modifier
@@ -140,8 +142,8 @@ fun AuthScreen(
                                     .background(
                                         Brush.horizontalGradient(
                                             colors = listOf(
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.94f),
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
+                                                InkBlueDeep.copy(alpha = 0.96f),
+                                                InkBlue.copy(alpha = 0.84f),
                                                 Color.Transparent
                                             )
                                         )
@@ -193,6 +195,7 @@ fun AuthScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "Ruang Kerja Administrasi Guru Bahasa Indonesia",
                         style = MaterialTheme.typography.headlineMedium,
@@ -297,7 +300,7 @@ fun AuthScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(28.dp))
                 }
             }
 

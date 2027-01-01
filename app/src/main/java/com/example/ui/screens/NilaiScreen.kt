@@ -149,6 +149,9 @@ fun NilaiScreen(
     var showMadingSheet by remember { mutableStateOf(false) }
     var showQrSheet by remember { mutableStateOf(false) }
     var showJpProgressSheet by remember { mutableStateOf(false) }
+    var showLiterarySheet by remember { mutableStateOf(false) }
+    var showExtraPeerSheet by remember { mutableStateOf(false) }
+    var showLetterSheet by remember { mutableStateOf(false) }
     var showAllToolsSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(pendingSubTab, pendingAction) {
@@ -1058,6 +1061,32 @@ fun NilaiScreen(
         )
     }
 
+    if (showLiterarySheet) {
+        LiteraryFigureSheet(
+            profile = profile,
+            onDismiss = { showLiterarySheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showExtraPeerSheet) {
+        ExtraPeerAssessmentSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showExtraPeerSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showLetterSheet) {
+        OfficialLetterSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showLetterSheet = false },
+            onNotify = onNotify
+        )
+    }
+
     if (showAllToolsSheet) {
         NilaiAllToolsSheet(
             onDismiss = { showAllToolsSheet = false },
@@ -1067,6 +1096,9 @@ fun NilaiScreen(
                     "heatmap" -> showHeatmapSheet = true
                     "jp_progress" -> showJpProgressSheet = true
                     "anbk" -> showAnbkSheet = true
+                    "majas" -> showLiterarySheet = true
+                    "ekskul_peer" -> showExtraPeerSheet = true
+                    "surat_resmi" -> showLetterSheet = true
                     "mading" -> showMadingSheet = true
                     "qr" -> showQrSheet = true
                     "essay" -> showEssaySheet = true
@@ -1122,6 +1154,9 @@ private fun NilaiAllToolsSheet(
                 Triple("timer", "Timer Kelas", "Hitung mundur kuis/ujian")
             ),
             "Karakter, Literasi & Wali Murid" to listOf(
+                Triple("majas", "Majas, Idiom & Peribahasa", "Koleksi tematik + kuis kilat"),
+                Triple("ekskul_peer", "Ekskul & Peer Assessment", "Nilai ekskul & antar-teman"),
+                Triple("surat_resmi", "Surat Resmi Siswa PDF", "Aktif, lomba & dispensasi"),
                 Triple("mading", "Portofolio Mading", "Karya siswa & piagam penulis"),
                 Triple("dimensi", "8 Dimensi Lulusan", "Observasi Kemendikdasmen"),
                 Triple("piagam", "Piagam Apresiasi", "Sertifikat emas Landscape A4"),

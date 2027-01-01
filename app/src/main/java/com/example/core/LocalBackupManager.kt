@@ -28,6 +28,9 @@ data class BackupSummary(
     val anbkAttemptCount: Int,
     val madingWorkCount: Int,
     val qrLogCount: Int,
+    val literaryQuizCount: Int,
+    val extraPeerCount: Int,
+    val officialLetterCount: Int,
     val hasCalendar: Boolean,
     val hasLeftLogo: Boolean,
     val hasRightLogo: Boolean
@@ -67,6 +70,10 @@ object LocalBackupManager {
         PrefSpec(AnbkLiteracyStore.PREFS_NAME, listOf(AnbkLiteracyStore.KEY_ATTEMPTS)),
         PrefSpec(MadingPortfolioStore.PREFS_NAME, listOf(MadingPortfolioStore.KEY_WORKS)),
         PrefSpec(QrCodeHelper.PREFS_NAME, listOf(QrCodeHelper.KEY_LOGS)),
+        PrefSpec(DisplayPreferencesStore.PREFS_NAME, listOf(DisplayPreferencesStore.KEY_THEME_MODE, DisplayPreferencesStore.KEY_FONT_SCALE)),
+        PrefSpec(LiteraryFigureStore.PREFS_NAME, listOf(LiteraryFigureStore.KEY_ATTEMPTS)),
+        PrefSpec(ExtraPeerAssessmentStore.PREFS_NAME, listOf(ExtraPeerAssessmentStore.KEY_EXTRAS, ExtraPeerAssessmentStore.KEY_PEERS)),
+        PrefSpec(OfficialLetterStore.PREFS_NAME, listOf(OfficialLetterStore.KEY_LETTERS)),
         PrefSpec(
             SchoolIdentity.PREFS_NAME,
             listOf(
@@ -163,6 +170,10 @@ object LocalBackupManager {
                 anbkAttemptCount = arrayCount(AnbkLiteracyStore.PREFS_NAME, AnbkLiteracyStore.KEY_ATTEMPTS),
                 madingWorkCount = arrayCount(MadingPortfolioStore.PREFS_NAME, MadingPortfolioStore.KEY_WORKS),
                 qrLogCount = arrayCount(QrCodeHelper.PREFS_NAME, QrCodeHelper.KEY_LOGS),
+                literaryQuizCount = arrayCount(LiteraryFigureStore.PREFS_NAME, LiteraryFigureStore.KEY_ATTEMPTS),
+                extraPeerCount = arrayCount(ExtraPeerAssessmentStore.PREFS_NAME, ExtraPeerAssessmentStore.KEY_EXTRAS) +
+                    arrayCount(ExtraPeerAssessmentStore.PREFS_NAME, ExtraPeerAssessmentStore.KEY_PEERS),
+                officialLetterCount = arrayCount(OfficialLetterStore.PREFS_NAME, OfficialLetterStore.KEY_LETTERS),
                 hasCalendar = hasCal,
                 hasLeftLogo = !logosObj.optString("leftPngBase64").isNullOrBlank(),
                 hasRightLogo = !logosObj.optString("rightPngBase64").isNullOrBlank()

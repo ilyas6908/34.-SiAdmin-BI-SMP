@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.EventAvailable
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.EventSeat
 import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.Grading
 import androidx.compose.material.icons.rounded.GridOn
+import androidx.compose.material.icons.rounded.GroupWork
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material.icons.rounded.Insights
@@ -86,6 +88,8 @@ import com.example.data.gradeRoman
 import com.example.print.PrintDocumentGenerator
 import com.example.ui.components.GradeBadge
 import com.example.ui.components.StatMetricCard
+import com.example.ui.theme.InkBlue
+import com.example.ui.theme.InkBlueDeep
 
 @Composable
 fun HomeScreen(
@@ -129,6 +133,9 @@ fun HomeScreen(
     var showMadingSheet by remember { mutableStateOf(false) }
     var showQrSheet by remember { mutableStateOf(false) }
     var showJpProgressSheet by remember { mutableStateOf(false) }
+    var showLiterarySheet by remember { mutableStateOf(false) }
+    var showExtraPeerSheet by remember { mutableStateOf(false) }
+    var showLetterSheet by remember { mutableStateOf(false) }
     val allImportedPdfs = remember(devices.size) { ImportedPdfStore.loadAll(context) }
     var countdownRev by remember { mutableIntStateOf(0) }
     val upcomingMilestone = remember(countdownRev) {
@@ -145,7 +152,7 @@ fun HomeScreen(
         item {
             Surface(
                 shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.primary,
+                color = InkBlueDeep,
                 shadowElevation = 3.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -166,8 +173,8 @@ fun HomeScreen(
                             .background(
                                 Brush.horizontalGradient(
                                     colors = listOf(
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.96f),
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.78f),
+                                        InkBlueDeep.copy(alpha = 0.96f),
+                                        InkBlue.copy(alpha = 0.84f),
                                         Color.Transparent
                                     )
                                 )
@@ -451,6 +458,33 @@ fun HomeScreen(
                         Icon(Icons.Rounded.Insights, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Progres JP", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showLiterarySheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_literary_button")
+                    ) {
+                        Icon(Icons.Rounded.AutoStories, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Majas", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showExtraPeerSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_extra_peer_button")
+                    ) {
+                        Icon(Icons.Rounded.GroupWork, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Ekskul", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showLetterSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_official_letter_button")
+                    ) {
+                        Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Surat Resmi", maxLines = 1)
                     }
                 }
             }
@@ -856,6 +890,32 @@ fun HomeScreen(
                 onOpenJurnal()
             },
             onDismiss = { showJpProgressSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showLiterarySheet) {
+        LiteraryFigureSheet(
+            profile = profile,
+            onDismiss = { showLiterarySheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showExtraPeerSheet) {
+        ExtraPeerAssessmentSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showExtraPeerSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showLetterSheet) {
+        OfficialLetterSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showLetterSheet = false },
             onNotify = onNotify
         )
     }
