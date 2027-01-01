@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -112,6 +113,9 @@ fun SiAdminApp(
 
     var currentTab by remember { mutableStateOf(AppTab.HOME) }
     var showReleaseDialog by remember { mutableStateOf(false) }
+    var isNotificationDismissed by remember(context) {
+        mutableStateOf(AppMetadata.isBuildNotificationDismissed(context))
+    }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val navItems = remember {
@@ -220,9 +224,25 @@ fun SiAdminApp(
                             }
                         )
                     }
-                    // Standar PAKETAPLIKASI.MD: Notifikasi Build (di atas footer) + Footer Aplikasi
-                    BuildNotificationStrip(onClick = { showReleaseDialog = true })
-                    AppFooterBar()
+                    // Standar PAKETAPLIKASI.MD: Notifikasi Build (hilang setelah diklik) + Footer Rata Tengah + Cek Update
+                    AnimatedVisibility(visible = !isNotificationDismissed) {
+                        BuildNotificationStrip(
+                            onClick = {
+                                AppMetadata.dismissBuildNotification(context)
+                                isNotificationDismissed = true
+                                showReleaseDialog = true
+                            }
+                        )
+                    }
+                    AppFooterBar(
+                        profile = profile,
+                        onCheckUpdate = {
+                            AppMetadata.dismissBuildNotification(context)
+                            isNotificationDismissed = true
+                            showReleaseDialog = true
+                            vm.emitMessage("Anda menggunakan versi terbaru ${AppMetadata.versionBadgeText()}.")
+                        }
+                    )
                 }
             }
         ) { innerPadding ->

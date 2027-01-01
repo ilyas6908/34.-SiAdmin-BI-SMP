@@ -309,13 +309,6 @@ object PrintDocumentGenerator {
             y = MARGIN_TOP
         }
 
-        private val verificationCode: String = run {
-            val base = "${AppMetadata.APP_NAME}|${profile?.schoolName.orEmpty()}|${downloadTimestamp}"
-            val hash = base.hashCode().let { if (it == Int.MIN_VALUE) 0 else kotlin.math.abs(it) }
-                .toString(36).uppercase(Locale.US).padStart(6, '0').take(6)
-            "VER-${AppMetadata.buildNumber}-$hash"
-        }
-
         private fun drawMandatoryFooter() {
             // Line above footer
             paint.color = borderColor
@@ -326,21 +319,14 @@ object PrintDocumentGenerator {
 
             // Left: NAMA APLIKASI by Ilyas Auliya Alqarany @tahun berjalan
             paint.color = inkColor
-            paint.textSize = 8.0f
+            paint.textSize = 8.2f
             paint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             paint.textAlign = Paint.Align.LEFT
             canvas.drawText(AppMetadata.footerCopyrightText(), MARGIN_X, FOOTER_Y, paint)
 
-            // Center subtle verification code
-            paint.color = goldColor
-            paint.textSize = 7.4f
-            paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
-            paint.textAlign = Paint.Align.CENTER
-            canvas.drawText("Kode: $verificationCode", PAGE_WIDTH / 2f + 16f, FOOTER_Y, paint)
-
-            // Right: tanggal & waktu unduh/cetak
+            // Right: tanggal & waktu cetak/unduh
             paint.color = mutedColor
-            paint.textSize = 7.8f
+            paint.textSize = 8.0f
             paint.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
             paint.textAlign = Paint.Align.RIGHT
             canvas.drawText("$downloadTimestamp  •  Hal. $pageNumber", PAGE_WIDTH - MARGIN_X, FOOTER_Y, paint)

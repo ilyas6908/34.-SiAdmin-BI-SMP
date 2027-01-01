@@ -40,12 +40,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.core.AppMetadata
+import com.example.data.TeacherProfile
 import com.example.data.gradeRoman
+import com.example.ui.theme.NavBarBackground
+import com.example.ui.theme.NavBarDivider
+import com.example.ui.theme.NavItemActiveContent
+import com.example.ui.theme.NavItemInactiveContent
+import com.example.ui.theme.NavPillActiveBorder
+import com.example.ui.theme.NavPillActiveFill
 import com.example.ui.theme.StatusDraftAmber
 import com.example.ui.theme.StatusDraftContainer
 import com.example.ui.theme.StatusReadyContainer
@@ -54,6 +64,7 @@ import com.example.ui.theme.StatusReadyGreen
 /**
  * Standar PAKETAPLIKASI.MD:
  * Notifikasi Build (di atas footer) menampilkan nomor build & versi aktif sesuai BuildConfig.
+ * Hilang setelah diklik pengguna dan otomatis muncul kembali pada build berikutnya.
  */
 @Composable
 fun BuildNotificationStrip(
@@ -65,12 +76,12 @@ fun BuildNotificationStrip(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .testTag("build_notification_strip"),
-        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -90,7 +101,7 @@ fun BuildNotificationStrip(
             )
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = "Lihat riwayat build",
+                contentDescription = "Lihat riwayat build dan tutup notifikasi",
                 tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f),
                 modifier = Modifier.size(16.dp)
             )
@@ -100,39 +111,121 @@ fun BuildNotificationStrip(
 
 /**
  * Standar PAKETAPLIKASI.MD:
- * Footer aplikasi persisten: NAMA APLIKASI by Ilyas Auliya Alqarany @tahun berjalan + versi & build.
+ * Footer aplikasi persisten rata tengah dengan identitas sekolah/guru/kepsek dinamis
+ * serta tombol pill Cek Update.
  */
 @Composable
 fun AppFooterBar(
+    profile: TeacherProfile? = null,
+    onCheckUpdate: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val schoolLine = listOfNotNull(
+        profile?.schoolName?.takeIf { it.isNotBlank() },
+        profile?.schoolNpsn?.takeIf { it.isNotBlank() }?.let { "NPSN: $it" },
+        profile?.cityName?.takeIf { it.isNotBlank() }
+            ?: profile?.schoolAddress?.takeIf { it.isNotBlank() }
+    ).joinToString(" • ")
+
+    val peopleParts = mutableListOf<String>()
+    profile?.teacherName?.takeIf { it.isNotBlank() }?.let { name ->
+        val nip = profile.teacherNip.takeIf { it.isNotBlank() }?.let { " (NIP. $it)" }.orEmpty()
+        peopleParts.add("Guru: $name$nip")
+    }
+    profile?.principalName?.takeIf { it.isNotBlank() }?.let { name ->
+        val nip = profile.principalNip.takeIf { it.isNotBlank() }?.let { " (NIP. $it)" }.orEmpty()
+        peopleParts.add("Kepsek: $name$nip")
+    }
+    val peopleLine = peopleParts.joinToString(" • ")
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .testTag("app_footer_bar"),
-        color = MaterialTheme.colorScheme.primary
+        color = NavBarBackground
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = AppMetadata.footerCopyrightText(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.92f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = AppMetadata.versionBadgeText(),
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.secondaryContainer
-            )
+            HorizontalDivider(color = NavBarDivider.copy(alpha = 0.65f), thickness = 1.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = AppMetadata.footerCopyrightText(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.5.sp,
+                        lineHeight = 14.sp
+                    ),
+                    color = NavItemActiveContent,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (schoolLine.isNotEmpty()) {
+                    Text(
+                        text = schoolLine,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.5.sp,
+                            lineHeight = 13.sp
+                        ),
+                        color = NavItemInactiveContent,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (peopleLine.isNotEmpty()) {
+                    Text(
+                        text = peopleLine,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.5.sp,
+                            lineHeight = 13.sp
+                        ),
+                        color = NavItemInactiveContent,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = NavPillActiveFill,
+                    border = BorderStroke(1.dp, NavPillActiveBorder),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(CircleShape)
+                        .then(
+                            if (onCheckUpdate != null) {
+                                Modifier.clickable(onClick = onCheckUpdate)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .testTag("footer_check_update_button")
+                ) {
+                    Text(
+                        text = AppMetadata.versionCheckPillText(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 10.sp
+                        ),
+                        color = NavItemActiveContent,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                    )
+                }
+            }
         }
     }
 }

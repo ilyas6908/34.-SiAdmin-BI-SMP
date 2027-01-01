@@ -41,7 +41,7 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      padding-bottom: 148px;
+      padding-bottom: 190px;
     }
 
     header.topbar {
@@ -227,7 +227,6 @@
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11px;
     }
     .print-footer-left { color: var(--ink-blue); font-weight: 700; }
-    .print-footer-mid { color: var(--gold); font-family: "JetBrains Mono", monospace; font-weight: 500; }
     .print-footer-right { color: var(--text-secondary); font-family: "JetBrains Mono", monospace; }
 
     .share-grid {
@@ -316,13 +315,14 @@
       background: var(--gold-container);
       color: #3E2E07;
       border-top: 1px solid #E3D1A0;
-      padding: 5px 14px;
+      padding: 6px 14px;
       font-size: 11px;
       font-weight: 500;
+      cursor: pointer;
     }
+    .app-build-strip.is-hidden { display: none; }
 
-    .app-build-strip-inner,
-    .app-footer-inner {
+    .app-build-strip-inner {
       max-width: 1080px;
       margin: 0 auto;
       display: flex;
@@ -333,13 +333,59 @@
     }
 
     footer.app-footer {
-      background: var(--ink-blue);
+      background: var(--ink-blue-deep);
+      border-top: 1px solid rgba(45, 79, 124, 0.7);
       color: rgba(250, 246, 238, 0.94);
-      padding: 6px 14px;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 10.5px;
+      padding: 10px 14px;
+      text-align: center;
     }
-    .version-right { color: var(--gold-container); font-weight: 500; }
+    .app-footer-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .footer-title-line {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--pill-active-text);
+    }
+    .footer-meta-line {
+      font-size: 10px;
+      color: var(--pill-inactive-text);
+    }
+    .footer-update-pill {
+      margin-top: 4px;
+      appearance: none;
+      border: 1px solid var(--pill-active-border);
+      background: var(--pill-active-bg);
+      color: var(--pill-active-text);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .footer-update-pill:hover { filter: brightness(1.08); }
+
+    .release-modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(18, 36, 63, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .release-modal-backdrop.open { display: flex; }
+    .release-modal {
+      background: var(--cream-surface); border: 1px solid var(--border);
+      border-radius: 18px; max-width: 480px; width: 100%; padding: 20px;
+      box-shadow: 0 20px 44px rgba(18, 36, 63, 0.25);
+    }
+    .release-modal h3 {
+      font-family: "Playfair Display", Georgia, serif; color: var(--ink-blue); margin-bottom: 4px;
+    }
+    .release-modal ul { padding-left: 18px; font-size: 12.5px; color: var(--text-secondary); margin: 10px 0 14px; display: grid; gap: 5px; }
 
     @media (max-width: 780px) {
       .hero { grid-template-columns: 1fr; padding: 24px 20px; }
@@ -362,7 +408,7 @@
           <div class="brand-sub">Administrasi Guru Bahasa Indonesia • Kurikulum Merdeka</div>
         </div>
       </div>
-      <div class="pill-version">v1.1.0 (Build 3)</div>
+      <div class="pill-version">v1.1.1 (Build 4)</div>
     </div>
   </header>
 
@@ -447,7 +493,7 @@
 
     <section class="card scroll-target" id="lainnya">
       <div class="section-head">
-        <h2>Lainnya, Tautan Berbagi &amp; Cetak PDF</h2>
+        <h2>Lainnya &amp; Contoh Dokumen Siap Cetak</h2>
         <button type="button" class="btn btn-primary no-print" id="btn-print-doc">Cetak / Simpan PDF</button>
       </div>
       <div class="print-sheet">
@@ -457,25 +503,16 @@
         </div>
         <p style="font-size:13px; margin-bottom:10px;">
           Seluruh dokumen yang dicetak dari aplikasi <strong>SiAdmin BI SMP</strong> dilengkapi kop
-          sekolah, blok tanda tangan Kepala Sekolah &amp; Guru Bahasa Indonesia, kode validasi dokumen,
-          serta footer wajib di setiap halaman sesuai standar <strong>PAKETAPLIKASI.MD</strong>.
+          sekolah, blok tanda tangan Kepala Sekolah &amp; Guru Bahasa Indonesia, serta footer wajib
+          di setiap halaman sesuai standar <strong>PAKETAPLIKASI.MD</strong>.
         </p>
         <div class="print-footer-preview">
           <span class="print-footer-left" id="print-footer-left"></span>
-          <span class="print-footer-mid" id="print-footer-mid"></span>
           <span class="print-footer-right" id="print-footer-right"></span>
         </div>
       </div>
 
-      <div class="share-grid no-print">
-        <div class="share-card">
-          <h3>Tautan Aplikasi (Share Langsung)</h3>
-          <div class="share-url" id="url-share">https://ais-pre-pvkcn5kwjifo2qyfspalha-462227003636.asia-east1.run.app</div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" data-copy-target="url-share" data-label="Tautan aplikasi">Salin Link Share</button>
-            <a href="https://ais-pre-pvkcn5kwjifo2qyfspalha-462227003636.asia-east1.run.app" target="_blank" rel="noopener" class="btn btn-outline-ink">Buka</a>
-          </div>
-        </div>
+      <div class="share-grid no-print" style="grid-template-columns: 1fr;">
         <div class="share-card">
           <h3>Halaman Web Resmi (GitHub Pages)</h3>
           <div class="share-url" id="url-gh">https://ilyas6908.github.io</div>
@@ -514,24 +551,41 @@
         </button>
       </div>
     </nav>
-    <div class="app-build-strip">
+    <div class="app-build-strip" id="build-strip" role="button" tabindex="0" aria-label="Lihat catatan pembaruan dan tutup notifikasi">
       <div class="app-build-strip-inner">
-        <span>Build #3 • v1.1.0 — Koreksi LJK Foto, Impor/Ekspor CSV, Kode Validasi PDF &amp; Siap Vercel/GitHub</span>
-        <span>Standar: PAKETAPLIKASI.MD</span>
+        <span>Build #4 • v1.1.1 — Footer rata tengah + Cek Update, notifikasi hilang saat diklik &amp; footer cetak rapi</span>
+        <span>Ketuk untuk tutup</span>
       </div>
     </div>
     <footer class="app-footer">
       <div class="app-footer-inner">
-        <span id="footer-copyright"></span>
-        <span class="version-right">v1.1.0 (Build 3)</span>
+        <span class="footer-title-line" id="footer-copyright"></span>
+        <span class="footer-meta-line">Administrasi Guru Bahasa Indonesia SMP • Kurikulum Merdeka Fase D</span>
+        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v1.1.1 • Build 4 • Cek Update</button>
       </div>
     </footer>
+  </div>
+
+  <div class="release-modal-backdrop no-print" id="release-modal" role="dialog" aria-modal="true" aria-labelledby="release-modal-title">
+    <div class="release-modal">
+      <h3 id="release-modal-title">Riwayat Versi &amp; Build</h3>
+      <p style="font-size:12px; color:var(--text-secondary);">Anda menggunakan versi terbaru <strong>v1.1.1 (Build 4)</strong></p>
+      <ul>
+        <li>Notifikasi pembaruan otomatis hilang setelah diklik dan muncul lagi pada build berikutnya.</li>
+        <li>Footer aplikasi rata tengah dilengkapi tombol pill <strong>Cek Update</strong>.</li>
+        <li>Footer cetak dokumen PDF kembali rapi kiri-kanan: nama aplikasi @tahun di kiri, tanggal &amp; waktu cetak di kanan.</li>
+        <li>Tautan share langsung dihapus dari aplikasi dan halaman web.</li>
+      </ul>
+      <button type="button" class="btn btn-primary" id="btn-close-modal" style="width:100%;">Mengerti</button>
+    </div>
   </div>
 
   <script>
     (function () {
       const APP_NAME = "SiAdmin BI SMP";
       const DEVELOPER = "Ilyas Auliya Alqarany";
+      const BUILD_NUMBER = "4";
+      const DISMISS_KEY = "siadmin_dismissed_build";
       const year = new Date().getFullYear();
       const copyrightText = APP_NAME + " by " + DEVELOPER + " @" + year;
 
@@ -542,8 +596,32 @@
 
       document.getElementById("footer-copyright").textContent = copyrightText;
       document.getElementById("print-footer-left").textContent = copyrightText;
-      document.getElementById("print-footer-mid").textContent = "VER-3-" + year + "BI";
       document.getElementById("print-footer-right").textContent = downloadStamp;
+
+      const buildStrip = document.getElementById("build-strip");
+      const releaseModal = document.getElementById("release-modal");
+      try {
+        if (localStorage.getItem(DISMISS_KEY) === BUILD_NUMBER) {
+          buildStrip.classList.add("is-hidden");
+        }
+      } catch (e) {}
+
+      function dismissStripAndOpenModal() {
+        buildStrip.classList.add("is-hidden");
+        try { localStorage.setItem(DISMISS_KEY, BUILD_NUMBER); } catch (e) {}
+        releaseModal.classList.add("open");
+      }
+      buildStrip.addEventListener("click", dismissStripAndOpenModal);
+      buildStrip.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); dismissStripAndOpenModal(); }
+      });
+      document.getElementById("btn-check-update").addEventListener("click", dismissStripAndOpenModal);
+      document.getElementById("btn-close-modal").addEventListener("click", function () {
+        releaseModal.classList.remove("open");
+      });
+      releaseModal.addEventListener("click", function (e) {
+        if (e.target === releaseModal) releaseModal.classList.remove("open");
+      });
 
       const curriculum = {
         7: [

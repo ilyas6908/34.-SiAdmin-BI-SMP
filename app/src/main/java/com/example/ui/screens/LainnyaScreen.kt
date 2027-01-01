@@ -3,7 +3,6 @@ package com.example.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +27,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -377,7 +376,7 @@ fun LainnyaScreen(
             }
         }
 
-        // Salin & Bagikan Tautan Aplikasi
+        // Halaman Web Resmi (GitHub Pages)
         item {
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -394,21 +393,19 @@ fun LainnyaScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Share,
+                            imageVector = Icons.Rounded.Language,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Column {
-                            Text("Salin & Bagikan Tautan Aplikasi", style = MaterialTheme.typography.titleMedium)
+                            Text("Halaman Web Resmi", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Bagikan tautan pratinjau aplikasi atau halaman web resmi kepada rekan guru.",
+                                "Tautan dokumentasi web aplikasi di GitHub Pages.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-
-                    // Link Aplikasi (AI Studio Share)
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
@@ -418,78 +415,6 @@ fun LainnyaScreen(
                             modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = "Tautan Aplikasi (Share)",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = AppMetadata.SHARE_URL,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Button(
-                                    onClick = {
-                                        copyLinkToClipboard(
-                                            context = context,
-                                            label = "Tautan SiAdmin BI SMP",
-                                            text = AppMetadata.SHARE_URL
-                                        )
-                                        onNotify("Tautan aplikasi berhasil disalin.")
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
-                                        .testTag("copy_share_url_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.ContentCopy,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Salin Link")
-                                }
-                                OutlinedButton(
-                                    onClick = {
-                                        shareAppLinks(context)
-                                    },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
-                                        .testTag("share_app_link_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Share,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Bagikan")
-                                }
-                            }
-                        }
-                    }
-
-                    // Link GitHub Pages
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "Halaman Web (GitHub Pages)",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
                             Text(
                                 text = AppMetadata.GITHUB_PAGES_URL,
                                 style = MaterialTheme.typography.bodySmall,
@@ -502,7 +427,7 @@ fun LainnyaScreen(
                                         label = "Tautan Web SiAdmin BI SMP",
                                         text = AppMetadata.GITHUB_PAGES_URL
                                     )
-                                    onNotify("Tautan GitHub Pages berhasil disalin.")
+                                    onNotify("Tautan web berhasil disalin.")
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -515,7 +440,7 @@ fun LainnyaScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Salin Link GitHub Pages")
+                                Text("Salin Link Halaman Web")
                             }
                         }
                     }
@@ -629,20 +554,4 @@ fun LainnyaScreen(
 private fun copyLinkToClipboard(context: Context, label: String, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
-}
-
-private fun shareAppLinks(context: Context) {
-    val shareMessage = buildString {
-        appendLine("${AppMetadata.APP_NAME} — ${AppMetadata.versionBadgeText()}")
-        appendLine("Program Administrasi Guru Bahasa Indonesia SMP (Kurikulum Merdeka)")
-        appendLine()
-        appendLine("Tautan Aplikasi: ${AppMetadata.SHARE_URL}")
-        appendLine("Halaman Web: ${AppMetadata.GITHUB_PAGES_URL}")
-    }
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, AppMetadata.APP_NAME)
-        putExtra(Intent.EXTRA_TEXT, shareMessage)
-    }
-    context.startActivity(Intent.createChooser(intent, "Bagikan ${AppMetadata.APP_NAME}"))
 }

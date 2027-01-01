@@ -1,5 +1,6 @@
 package com.example.core
 
+import android.content.Context
 import com.example.BuildConfig
 import java.util.Calendar
 
@@ -25,8 +26,10 @@ object AppMetadata {
     const val APP_NAME = "SiAdmin BI SMP"
     const val DEVELOPER_NAME = "Ilyas Auliya Alqarany"
     const val PACKAGE_STANDARD_NAME = "PAKETAPLIKASI.MD"
-    const val SHARE_URL = "https://ais-pre-pvkcn5kwjifo2qyfspalha-462227003636.asia-east1.run.app"
     const val GITHUB_PAGES_URL = "https://ilyas6908.github.io"
+
+    private const val PREFS_NAME = "siadmin_app_prefs"
+    private const val KEY_DISMISSED_BUILD = "dismissed_build_number"
 
     val versionName: String
         get() = BuildConfig.VERSION_NAME
@@ -42,22 +45,48 @@ object AppMetadata {
     fun versionBadgeText(): String =
         "v$versionName (Build $buildNumber)"
 
+    fun versionCheckPillText(): String =
+        "Seri Versi v$versionName • Build $buildNumber • Cek Update"
+
     fun buildNotificationText(): String {
         val current = currentReleaseNote()
         return "Build #${current.buildNumber} • v${current.versionName} — ${current.headline}"
     }
 
+    fun isBuildNotificationDismissed(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getInt(KEY_DISMISSED_BUILD, -1) == buildNumber
+    }
+
+    fun dismissBuildNotification(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putInt(KEY_DISMISSED_BUILD, buildNumber)
+            .apply()
+    }
+
     val releaseHistory: List<ReleaseNote> = listOf(
+        ReleaseNote(
+            versionName = "1.1.1",
+            buildNumber = 4,
+            releaseDate = "01 Jan 2027",
+            headline = "Footer rata tengah + Cek Update, notifikasi hilang saat diklik & footer cetak rapi",
+            highlights = listOf(
+                "Notifikasi pembaruan di atas footer otomatis hilang setelah diklik (dan muncul kembali saat ada build baru).",
+                "Footer aplikasi rata tengah menampilkan identitas sekolah/guru/kepsek dinamis dan tombol pill Cek Update.",
+                "Footer dokumen cetak PDF kembali rapi kiri-kanan: nama aplikasi @tahun di kiri, tanggal & waktu cetak di kanan.",
+                "Tautan share langsung dihapus dari aplikasi dan halaman web."
+            )
+        ),
         ReleaseNote(
             versionName = "1.1.0",
             buildNumber = 3,
             releaseDate = "01 Jan 2027",
-            headline = "Koreksi LJK Foto, Impor/Ekspor CSV, Validasi Cetak & Siap Vercel/GitHub",
+            headline = "Koreksi LJK Foto, Impor/Ekspor CSV & Siap Vercel/GitHub",
             highlights = listOf(
                 "Tab baru Koreksi LJK di menu Nilai: pilih foto LJK via Photo Picker, atur kunci jawaban A/B/C/D, centang jawaban siswa, hitung skor otomatis, dan simpan langsung ke Rekap Nilai.",
                 "Impor daftar siswa massal dari file CSV dan ekspor Rekap Nilai ke CSV (siap diolah ke e-Rapor, tanpa izin penyimpanan luas).",
-                "Kode validasi dokumen cetak unik di setiap PDF resmi A4.",
-                "Konfigurasi siap auto-deploy untuk GitHub Pages (.github/workflows/pages.yml) dan Vercel (vercel.json), lengkap dengan tombol salin tautan berbagi."
+                "Konfigurasi siap auto-deploy untuk GitHub Pages (.github/workflows/pages.yml) dan Vercel (vercel.json)."
             )
         ),
         ReleaseNote(

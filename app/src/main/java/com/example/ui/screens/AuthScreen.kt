@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -78,6 +79,9 @@ fun AuthScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showReleaseDialog by remember { mutableStateOf(false) }
+    var isNotificationDismissed by remember(context) {
+        mutableStateOf(AppMetadata.isBuildNotificationDismissed(context))
+    }
 
     LaunchedEffect(Unit) {
         attemptAutoSignIn(
@@ -298,8 +302,22 @@ fun AuthScreen(
             }
 
             Column(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
-                BuildNotificationStrip(onClick = { showReleaseDialog = true })
-                AppFooterBar()
+                AnimatedVisibility(visible = !isNotificationDismissed) {
+                    BuildNotificationStrip(
+                        onClick = {
+                            AppMetadata.dismissBuildNotification(context)
+                            isNotificationDismissed = true
+                            showReleaseDialog = true
+                        }
+                    )
+                }
+                AppFooterBar(
+                    onCheckUpdate = {
+                        AppMetadata.dismissBuildNotification(context)
+                        isNotificationDismissed = true
+                        showReleaseDialog = true
+                    }
+                )
             }
         }
     }

@@ -13,25 +13,25 @@ Dokumen ini adalah **standar wajib** yang harus diterapkan pada setiap aplikasi 
 
 ## 2. Versi, Nomor Build & Notifikasi Build (Di Atas Footer)
 - **Sumber Versi Tunggal:** `versionName` dan `versionCode` diambil otomatis dari `BuildConfig.VERSION_NAME` dan `BuildConfig.VERSION_CODE`.
-- **Tampilan Versi di Footer:** Wajib menampilkan versi aplikasi dan nomor build, contoh: `v1.1.0 (Build 3)`.
 - **Notifikasi Build di Atas Footer Aplikasi:**
-  - Tampil sebagai pita/strip ringkas tepat di atas footer aplikasi.
+  - Tampil sebagai pita ringkas tepat di atas footer aplikasi saat ada build baru.
   - Memuat nomor build, versi, dan ringkasan rilis aktif sesuai versi yang sedang berjalan.
-  - Contoh: `Build #3 • v1.1.0 — Koreksi LJK Foto, Impor/Ekspor CSV, Validasi Cetak & Siap Vercel/GitHub`.
-  - Dapat diketuk pengguna untuk membuka **Riwayat Build & Catatan Rilis**.
-- **Aturan Kenaikan Versi:** Setiap pembaruan fitur atau perbaikan bug wajib menaikkan `versionCode` (build ke-N) dan menambahkan entri baru pada daftar `AppReleaseHistory`.
+  - **Hilang setelah diketuk:** Saat pengguna mengklik notifikasi pembaruan, dialog **Riwayat Versi & Build** terbuka dan notifikasi otomatis disembunyikan untuk build tersebut (tersimpan di `SharedPreferences`), lalu akan muncul kembali secara otomatis ketika `versionCode` naik pada build berikutnya.
+- **Aturan Kenaikan Versi:** Setiap pembaruan fitur atau perbaikan bug wajib menaikkan `versionCode` (build ke-N) dan menambahkan entri baru pada daftar `releaseHistory`.
 
-## 3. Footer Aplikasi Persisten
-- **Posisi:** Selalu terlihat rapi di bagian bawah layar shell aplikasi (di atas area aman *navigation/gesture bar* sistem).
-- **Tata Letak:**
-  - Kiri: `<NAMA APLIKASI> by Ilyas Auliya Alqarany @<tahun berjalan>`
-  - Kanan: `v<VERSION_NAME> (Build <VERSION_CODE>)`
+## 3. Footer Aplikasi Persisten (Rata Tengah + Tombol Cek Update)
+- **Posisi:** Selalu terlihat rapi di bagian bawah shell aplikasi (di atas area aman *navigation/gesture bar* sistem).
+- **Tata Letak Rata Tengah:**
+  1. Baris utama (tebal): `<NAMA APLIKASI> by Ilyas Auliya Alqarany @<tahun berjalan>`
+  2. Baris sekolah (jika sudah diisi di menu Lainnya): `<Nama Sekolah> • NPSN: <NPSN> • <Kota/Alamat>`
+  3. Baris pejabat/guru (jika sudah diisi di menu Lainnya): `Guru: <Nama Guru> (NIP. <NIP>) • Kepsek: <Nama Kepsek> (NIP. <NIP>)`
+  4. Tombol kapsul (*pill*) berbingkai: `Seri Versi v<VERSION_NAME> • Build <VERSION_CODE> • Cek Update` (area sentuh minimal `48.dp`) untuk memeriksa pembaruan & membuka riwayat versi.
 
 ## 4. Standar Footer Dokumen Siap Cetak (PDF / Print)
 Setiap dokumen yang diekspor, diunduh, atau dicetak (CP/ATP, Prota, Promes, Modul Ajar, Asesmen, Jurnal Mengajar, Rekap Nilai, dan Bundel Administrasi) **WAJIB** memuat:
 - **Kop Surat / Header Resmi** (nama sekolah, NPSN, alamat, tahun pelajaran, semester).
 - **Isi Terstruktur** rapi dalam margin kertas A4.
-- **Blok Tanda Tangan** (Mengetahui Kepala Sekolah & Guru Mata Pelajaran, lengkap dengan NIP) serta **Kode Verifikasi Dokumen**.
+- **Blok Tanda Tangan** (Mengetahui Kepala Sekolah & Guru Mata Pelajaran, lengkap dengan NIP).
 - **Footer Cetak Wajib di Setiap Halaman:**
   - **Rata Kiri:** `<NAMA APLIKASI> by Ilyas Auliya Alqarany @<tahun berjalan>`
   - **Rata Kanan:** `<Tanggal & Waktu Unduh/Cetak>` (format Indonesia, contoh: `01 Jan 2027, 03:54 WIB`)
@@ -44,11 +44,12 @@ Setiap dokumen yang diekspor, diunduh, atau dicetak (CP/ATP, Prota, Promes, Modu
 
 ## 6. Standar Khusus Domain SiAdmin BI SMP & Deploy Web
 - **Pengelompokan Perangkat Ajar:** Dikelompokkan per jenjang **Kelas 7**, **Kelas 8**, dan **Kelas 9** (Kurikulum Merdeka Fase D — Bahasa Indonesia).
-- **Fitur Lanjutan v1.1.0:** Koreksi LJK (pratinjau foto + kunci jawaban + hitung skor otomatis), impor/ekspor CSV daftar siswa & rekap nilai, kode verifikasi cetak PDF, serta konfigurasi siap auto-deploy **GitHub Pages** (`.github/workflows/pages.yml`) dan **Vercel** (`vercel.json`).
+- **Fitur Lanjutan:** Koreksi LJK (pratinjau foto + kunci jawaban + hitung skor otomatis), impor/ekspor CSV daftar siswa & rekap nilai, serta konfigurasi siap auto-deploy **GitHub Pages** (`.github/workflows/pages.yml`) dan **Vercel** (`vercel.json`).
 
 ## 7. Riwayat Build Standar (SiAdmin BI SMP)
 | Build | Versi | Tanggal | Ringkasan Pembaruan |
 | :---: | :---: | :---: | :--- |
-| Build 3 | v1.1.0 | 2027-01-01 | Koreksi LJK foto + kunci jawaban, impor/ekspor CSV, kode validasi PDF, konfigurasi auto-deploy GitHub Pages & Vercel, serta tombol salin link share. |
+| Build 4 | v1.1.1 | 2027-01-01 | Notifikasi pembaruan hilang saat diklik, footer rata tengah dengan tombol pill `Cek Update`, footer dokumen cetak kembali kiri-kanan murni, serta penghapusan tautan share langsung. |
+| Build 3 | v1.1.0 | 2027-01-01 | Koreksi LJK foto + kunci jawaban, impor/ekspor CSV, serta konfigurasi auto-deploy GitHub Pages & Vercel. |
 | Build 2 | v1.0.1 | 2027-01-01 | Navigasi bawah pill-style berbingkai (`Beranda`, `Perangkat`, `Jurnal`, `Nilai`, `Lainnya` ikon grid), adaptif semua perangkat (HP/Tablet/Web), dan pembaruan `PAKETAPLIKASI.MD`. |
 | Build 1 | v1.0.0 | 2027-01-01 | Rilis perdana: Menu Kelas 7–9, Jurnal Mengajar, Rekap Nilai, Sinkronisasi Cloud Google, Cetak PDF A4 & Standar PAKETAPLIKASI.MD. |
