@@ -33,15 +33,18 @@ import androidx.compose.material.icons.rounded.ContactMail
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.EventSeat
 import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.Grading
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.UploadFile
@@ -129,6 +132,9 @@ fun NilaiScreen(
     var showCounselingSheet by remember { mutableStateOf(false) }
     var showTaskSheet by remember { mutableStateOf(false) }
     var showTimerDialog by remember { mutableStateOf(false) }
+    var showERaporSheet by remember { mutableStateOf(false) }
+    var showScoreboardSheet by remember { mutableStateOf(false) }
+    var showMeetingSheet by remember { mutableStateOf(false) }
 
     val filteredStudents = remember(students, gradeFilter) {
         if (gradeFilter == 0) students else students.filter { it.grade == gradeFilter }
@@ -428,6 +434,33 @@ fun NilaiScreen(
                             Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(5.dp))
                             Text("Timer", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showERaporSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_erapor_export_button")
+                        ) {
+                            Icon(Icons.Rounded.TableChart, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("e-Rapor", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showScoreboardSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_scoreboard_button")
+                        ) {
+                            Icon(Icons.Rounded.EmojiEvents, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Skor Kuis", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showMeetingSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_parent_meeting_button")
+                        ) {
+                            Icon(Icons.Rounded.Handshake, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("TTD Wali", maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = {
@@ -895,6 +928,33 @@ fun NilaiScreen(
     if (showTimerDialog) {
         ClassTimerDialog(
             onDismiss = { showTimerDialog = false }
+        )
+    }
+
+    if (showERaporSheet) {
+        ERaporExportSheet(
+            profile = profile,
+            students = students,
+            assessments = assessments,
+            onDismiss = { showERaporSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showScoreboardSheet) {
+        QuizScoreboardSheet(
+            profile = profile,
+            onDismiss = { showScoreboardSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showMeetingSheet) {
+        ParentMeetingSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showMeetingSheet = false },
+            onNotify = onNotify
         )
     }
 }

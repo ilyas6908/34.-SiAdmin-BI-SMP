@@ -67,6 +67,18 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "2.1.0",
+            buildNumber = 14,
+            releaseDate = "01 Jan 2027",
+            headline = "Ekspor e-Rapor, Generator Soal AI (PDF/Teks), Papan Skor Kelompok & Berita Acara TTD Digital",
+            highlights = listOf(
+                "Ekspor Template Rekap Nilai e-Rapor (tombol e-Rapor di menu Nilai): format kolom CSV/Excel (UTF-8 BOM, pemisah ; atau ,) lengkap dengan NA, Predikat, Status KKTP, deskripsi capaian kompetensi otomatis, serta cetak PDF Landscape A4.",
+                "Generator Soal Cepat dari Materi PDF/Teks AI (tombol Soal AI di menu Perangkat): tempel paragraf bacaan atau lampirkan halaman PDF asli perangkat (via Gemini Vision tanpa mengubah berkas PDF) untuk membuat soal PG + Uraian, simpan ke Bank Soal & cetak PDF + Kunci Jawaban.",
+                "Papan Skor Kelompok & Kalkulator Kuis Cepat (Beranda & Nilai): tarik kelompok langsung dari Spinner, beri poin +1/+5/+10/-1 dengan peringkat animasi langsung, reset ronde & cetak rekap PDF.",
+                "Catatan Pertemuan Wali Murid & Tanda Tangan Digital (Beranda & Nilai): simpan konsultasi/home visit lengkap dengan 2 kanvas tanda tangan jari (Ortu & Guru) dan cetak Berita Acara PDF bertanda tangan."
+            )
+        ),
+        ReleaseNote(
             versionName = "2.0.0",
             buildNumber = 13,
             releaseDate = "01 Jan 2027",
@@ -231,24 +243,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v2.1",
-            title = "Ekspor Template Rekap Nilai e-Rapor (CSV/Excel)",
-            description = "Format ekspor kolom otomatis sesuai struktur unggah nilai akhir e-Rapor SMP Kemendikdasmen lengkap dengan deskripsi capaian kompetensi."
-        ),
-        RoadmapSuggestion(
             targetVersion = "v2.2",
-            title = "Generator Soal Cepat dari Materi PDF/Teks (AI)",
-            description = "Ambil ringkasan dari halaman PDF perangkat ajar atau tempel paragraf bacaan untuk langsung dibuatkan paket soal PG/uraian & kunci jawaban."
+            title = "Pengingat Jadwal Harian & Notifikasi Jam Mengajar",
+            description = "Notifikasi lokal otomatis sebelum jam pelajaran dimulai beserta tombol cepat membuka jurnal kelas dan presensi pertemuan."
         ),
         RoadmapSuggestion(
             targetVersion = "v2.3",
-            title = "Papan Skor Kelompok & Kalkulator Kuis Cepat",
-            description = "Catat poin keaktifan kelompok saat diskusi/game di kelas secara langsung (terhubung dengan hasil Pembagi Kelompok Spinner) + cetak rekap."
+            title = "Bank Teks Bacaan & Kamus KBBI/EYD V Ringkas",
+            description = "Kumpulan contoh teks autentik Kelas 7–9 dan cek cepat penulisan kata baku/tidak baku serta kaidah tanda baca EYD V tanpa keluar aplikasi."
         ),
         RoadmapSuggestion(
             targetVersion = "v2.4",
-            title = "Catatan Pertemuan Wali Murid & Tanda Tangan Digital",
-            description = "Dokumentasikan hasil konsultasi/home visit orang tua lengkap dengan tanda tangan langsung di layar HP/tablet dan cetak berita acara PDF."
+            title = "Dashboard Progres Ketuntasan Per Rombel & Tujuan Pembelajaran",
+            description = "Peta panas (heatmap) capaian siswa per TP/materi untuk memetakan topik mana yang paling perlu pengulangan atau remedial klasikal."
+        ),
+        RoadmapSuggestion(
+            targetVersion = "v2.5",
+            title = "Ekspor Daftar Hadir & Nilai ke Format Laporan Bulanan Kepala Sekolah",
+            description = "Satu tombol cetak laporan kinerja bulanan guru berisi rekap jam tatap muka, presensi, ketuntasan materi, dan tindak lanjut konseling."
         )
     )
 }

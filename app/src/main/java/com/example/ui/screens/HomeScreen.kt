@@ -26,11 +26,13 @@ import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.EventSeat
 import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.Grading
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Print
@@ -112,6 +114,8 @@ fun HomeScreen(
     var showTimerDialog by remember { mutableStateOf(false) }
     var showTaskSheet by remember { mutableStateOf(false) }
     var showMindMapSheet by remember { mutableStateOf(false) }
+    var showScoreboardSheet by remember { mutableStateOf(false) }
+    var showMeetingSheet by remember { mutableStateOf(false) }
     var countdownRev by remember { mutableIntStateOf(0) }
     val upcomingMilestone = remember(countdownRev) {
         ExamCountdownStore.loadAll(context)
@@ -361,6 +365,24 @@ fun HomeScreen(
                         Icon(Icons.Rounded.AccountTree, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Mind Map", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showScoreboardSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_scoreboard_button")
+                    ) {
+                        Icon(Icons.Rounded.EmojiEvents, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Skor Kuis", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showMeetingSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_parent_meeting_button")
+                    ) {
+                        Icon(Icons.Rounded.Handshake, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("TTD Wali", maxLines = 1)
                     }
                 }
             }
@@ -688,6 +710,23 @@ fun HomeScreen(
             defaultGrade = 7,
             profile = profile,
             onDismiss = { showMindMapSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showScoreboardSheet) {
+        QuizScoreboardSheet(
+            profile = profile,
+            onDismiss = { showScoreboardSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showMeetingSheet) {
+        ParentMeetingSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showMeetingSheet = false },
             onNotify = onNotify
         )
     }

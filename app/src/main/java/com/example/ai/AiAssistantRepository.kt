@@ -90,6 +90,19 @@ data class GeneratedMindMapResult(
     val branches: List<GeneratedMindMapBranch>
 )
 
+data class GeneratedQuickQuizItem(
+    val questionType: String, // "PG" | "Uraian"
+    val questionText: String,
+    val options: List<String>,
+    val answerKey: String,
+    val difficultyLabel: String
+)
+
+data class GeneratedQuickQuizResult(
+    val topic: String,
+    val items: List<GeneratedQuickQuizItem>
+)
+
 /**
  * Repositori Gemini via Firebase AI Logic (tanpa API key).
  * Menggunakan gemini-4-hydrogen (LOW) dengan fallback otomatis ke gemini-3.5-flash-lite (MINIMAL).
@@ -308,6 +321,49 @@ class AiAssistantRepository {
 
     private val fallbackMindMapModel by lazy {
         createMindMapModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
+    }
+
+    private val quickQuizSchema = Schema.obj(
+        properties = mapOf(
+            "topic" to Schema.string(description = "Judul topik ringkas dari materi bacaan"),
+            "items" to Schema.array(
+                items = Schema.obj(
+                    properties = mapOf(
+                        "questionType" to Schema.string(description = "PG atau Uraian"),
+                        "questionText" to Schema.string(description = "Stem pertanyaan lengkap sesuai EYD V"),
+                        "options" to Schema.array(
+                            items = Schema.string(description = "Pilihan jawaban A, B, C, atau D tanpa awalan huruf"),
+                            description = "4 pilihan jawaban jika PG, atau array kosong jika Uraian"
+                        ),
+                        "answerKey" to Schema.string(description = "Huruf A/B/C/D untuk PG atau pedoman jawaban ringkas untuk Uraian"),
+                        "difficultyLabel" to Schema.string(description = "Mudah, Sedang, atau Sukar")
+                    )
+                ),
+                description = "Daftar soal hasil ekstraksi dari materi/PDF"
+            )
+        )
+    )
+
+    private fun createQuickQuizModel(modelName: String, level: ThinkingLevel): GenerativeModel =
+        Firebase.ai.generativeModel(
+            modelName = modelName,
+            systemInstruction = systemPrompt,
+            generationConfig = generationConfig {
+                responseMimeType = "application/json"
+                responseSchema = quickQuizSchema
+                maxOutputTokens = 4096
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = level
+                }
+            }
+        )
+
+    private val primaryQuickQuizModel by lazy {
+        createQuickQuizModel("gemini-4-hydrogen", ThinkingLevel.LOW)
+    }
+
+    private val fallbackQuickQuizModel by lazy {
+        createQuickQuizModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
@@ -589,6 +645,74 @@ class AiAssistantRepository {
         return GeneratedMindMapResult(
             centralIdea = json.optString("centralIdea", "$textType: $topic").trim(),
             branches = branches
+        )
+    }
+
+    suspend fun generateQuickQuizFromMaterial(
+        grade: Int,
+        sourceText: String,
+        pageBitmap: Bitmap? = null,
+        pgCount: Int = 4,
+        essayCount: Int = 1
+    ): GeneratedQuickQuizResult {
+        val instruction = "Berdasarkan materi Bahasa Indonesia SMP Kelas $grade berikut " +
+            "(baik dari teks yang ditempel maupun halaman PDF terlampir jika ada), buatkan tepat $pgCount soal pilihan ganda (PG dengan 4 opsi tanpa awalan huruf A./B./C./D.) " +
+            "dan $essayCount soal uraian HOTS yang kontekstual, sesuai EYD V, beserta kunci jawaban dan label tingkat kesukaran (Mudah/Sedang/Sukar)."
+        val promptContent = content {
+            if (pageBitmap != null) image(pageBitmap)
+            text(
+                buildString {
+                    append(instruction)
+                    if (sourceText.isNotBlank()) {
+                        append("\n\nMateri Bacaan:\n")
+                        append(sourceText.trim().take(6000))
+                    }
+                }
+            )
+        }
+        val jsonText = runWithFallback(primaryQuickQuizModel, fallbackQuickQuizModel) { model ->
+            val buffer = StringBuilder()
+            model.generateContentStream(promptContent).collect { chunk ->
+                buffer.append(chunk.text.orEmpty())
+            }
+            buffer.toString()
+        }
+        if (jsonText.isBlank()) {
+            throw IllegalStateException("Respons generator soal cepat kosong dari model AI.")
+        }
+        val json = JSONObject(jsonText)
+        val arr = json.optJSONArray("items") ?: return GeneratedQuickQuizResult(
+            topic = json.optString("topic", "Materi Kelas $grade"),
+            items = emptyList()
+        )
+        val out = mutableListOf<GeneratedQuickQuizItem>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val qType = if (o.optString("questionType").contains("uraian", ignoreCase = true)) "Uraian" else "PG"
+            val optsArr = o.optJSONArray("options")
+            val opts = mutableListOf<String>()
+            if (optsArr != null) {
+                for (oi in 0 until optsArr.length()) {
+                    val v = optsArr.optString(oi).trim()
+                    if (v.isNotBlank()) opts.add(v)
+                }
+            }
+            val qText = o.optString("questionText").trim()
+            if (qText.isNotBlank()) {
+                out.add(
+                    GeneratedQuickQuizItem(
+                        questionType = qType,
+                        questionText = qText,
+                        options = if (qType == "PG") opts.take(4) else emptyList(),
+                        answerKey = o.optString("answerKey", if (qType == "PG") "A" else "-").trim(),
+                        difficultyLabel = o.optString("difficultyLabel", "Sedang").trim().ifBlank { "Sedang" }
+                    )
+                )
+            }
+        }
+        return GeneratedQuickQuizResult(
+            topic = json.optString("topic", "Materi Kelas $grade").trim().ifBlank { "Materi Kelas $grade" },
+            items = out
         )
     }
 }

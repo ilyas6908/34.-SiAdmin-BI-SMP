@@ -36,7 +36,9 @@ import com.example.core.CounselingLogStore
 import com.example.core.ImportedPdfStore
 import com.example.core.LiteracyLogStore
 import com.example.core.MindMapStore
+import com.example.core.ParentMeetingStore
 import com.example.core.QuestionBankStore
+import com.example.core.QuizScoreboardStore
 import com.example.core.TaskChecklistStore
 import com.example.data.AssessmentRecord
 import com.example.data.StudentRecord
@@ -69,8 +71,10 @@ fun GlobalSearchSheet(
     val importedPdfs = remember { ImportedPdfStore.loadAll(context) }
     val mindMaps = remember { MindMapStore.loadAll(context) }
     val taskChecklists = remember { TaskChecklistStore.loadAll(context) }
+    val scoreboards = remember { QuizScoreboardStore.loadAll(context) }
+    val parentMeetings = remember { ParentMeetingStore.loadAll(context) }
 
-    val hits = remember(query, devices, journals, students, assessments, bankItems, glsItems, counselingItems, importedPdfs, mindMaps, taskChecklists) {
+    val hits = remember(query, devices, journals, students, assessments, bankItems, glsItems, counselingItems, importedPdfs, mindMaps, taskChecklists, scoreboards, parentMeetings) {
         val q = query.trim().lowercase()
         val out = mutableListOf<SearchHit>()
         if (q.isEmpty()) return@remember emptyList()
@@ -95,6 +99,12 @@ fun GlobalSearchSheet(
 
         taskChecklists.filter { it.title.lowercase().contains(q) || it.classGroup.lowercase().contains(q) || it.taskType.lowercase().contains(q) }
             .take(4).forEach { out.add(SearchHit("tk_${it.id}", "Tugas", it.title, "${it.classGroup} • ${it.taskType}", "nilai")) }
+
+        scoreboards.filter { it.title.lowercase().contains(q) || it.classGroup.lowercase().contains(q) }
+            .take(4).forEach { out.add(SearchHit("sb_${it.id}", "Skor Kuis", it.title, "${it.classGroup} • ${it.groups.size} kelompok", "nilai")) }
+
+        parentMeetings.filter { it.studentName.lowercase().contains(q) || it.parentName.lowercase().contains(q) || it.topic.lowercase().contains(q) }
+            .take(4).forEach { out.add(SearchHit("pm_${it.id}", "Wali Murid", it.studentName, "${it.meetingType} • ${it.parentName}", "nilai")) }
 
         bankItems.filter { it.questionText.lowercase().contains(q) || it.topic.lowercase().contains(q) }
             .take(4).forEach { out.add(SearchHit("bk_${it.id}", "Bank Soal", it.topic.ifBlank { "Butir Soal" }, "Kelas ${it.grade} • ${it.difficultyLabel}", "nilai")) }

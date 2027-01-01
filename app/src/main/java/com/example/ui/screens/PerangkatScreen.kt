@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Visibility
@@ -139,6 +140,7 @@ fun PerangkatScreen(
     var showCalendarSheet by remember { mutableStateOf(false) }
     var showFlashcardSheet by remember { mutableStateOf(false) }
     var showMindMapSheet by remember { mutableStateOf(false) }
+    var showQuickQuizSheet by remember { mutableStateOf(false) }
 
     val importPdfLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -261,6 +263,15 @@ fun PerangkatScreen(
                         Icon(Icons.Rounded.AccountTree, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Mind Map", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showQuickQuizSheet = true },
+                        modifier = Modifier.testTag("open_quick_quiz_ai_button"),
+                        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Quiz, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Soal AI", maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { showAiSheet = true },
@@ -503,6 +514,15 @@ fun PerangkatScreen(
             defaultGrade = selectedGrade,
             profile = profile,
             onDismiss = { showMindMapSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showQuickQuizSheet) {
+        QuickQuizFromMaterialSheet(
+            defaultGrade = selectedGrade,
+            profile = profile,
+            onDismiss = { showQuickQuizSheet = false },
             onNotify = onNotify
         )
     }
