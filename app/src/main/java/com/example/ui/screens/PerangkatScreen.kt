@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Print
@@ -87,6 +88,7 @@ import com.example.data.GradeLevels
 import com.example.data.SemesterOptions
 import com.example.data.TeacherProfile
 import com.example.data.TeachingDevice
+import com.example.data.TeachingJournal
 import com.example.data.gradeRoman
 import com.example.print.PrintDocumentGenerator
 import com.example.ui.components.ConfirmDeleteDialog
@@ -110,7 +112,9 @@ fun PerangkatScreen(
     onSeedTemplates: (Int) -> Unit,
     onNotify: (String) -> Unit,
     pendingAction: String? = null,
-    onActionConsumed: () -> Unit = {}
+    onActionConsumed: () -> Unit = {},
+    journals: List<TeachingJournal> = emptyList(),
+    onOpenJurnal: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -147,6 +151,8 @@ fun PerangkatScreen(
     var showMindMapSheet by remember { mutableStateOf(false) }
     var showQuickQuizSheet by remember { mutableStateOf(false) }
     var showLanguageRefSheet by remember { mutableStateOf(false) }
+    var showAnbkSheet by remember { mutableStateOf(false) }
+    var showJpProgressSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(pendingAction) {
         when (pendingAction) {
@@ -318,6 +324,24 @@ fun PerangkatScreen(
                         Icon(Icons.Rounded.CalendarMonth, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(3.dp))
                         Text("JP", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showJpProgressSheet = true },
+                        modifier = Modifier.testTag("open_jp_progress_button"),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Insights, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text("Progres JP", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showAnbkSheet = true },
+                        modifier = Modifier.testTag("open_anbk_tryout_button"),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Quiz, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text("ANBK", maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { showFlashcardSheet = true },
@@ -559,6 +583,28 @@ fun PerangkatScreen(
         LanguageReferenceSheet(
             defaultGrade = selectedGrade,
             onDismiss = { showLanguageRefSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showAnbkSheet) {
+        AnbkTryoutSheet(
+            profile = profile,
+            onDismiss = { showAnbkSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showJpProgressSheet) {
+        JpProgressDashboardSheet(
+            profile = profile,
+            devices = devices,
+            journals = journals,
+            onOpenJurnal = {
+                showJpProgressSheet = false
+                onOpenJurnal()
+            },
+            onDismiss = { showJpProgressSheet = false },
             onNotify = onNotify
         )
     }

@@ -25,6 +25,9 @@ data class BackupSummary(
     val mindMapCount: Int,
     val scoreboardCount: Int,
     val parentMeetingCount: Int,
+    val anbkAttemptCount: Int,
+    val madingWorkCount: Int,
+    val qrLogCount: Int,
     val hasCalendar: Boolean,
     val hasLeftLogo: Boolean,
     val hasRightLogo: Boolean
@@ -61,6 +64,9 @@ object LocalBackupManager {
         PrefSpec(MindMapStore.PREFS_NAME, listOf(MindMapStore.KEY_DOCS)),
         PrefSpec(QuizScoreboardStore.PREFS_NAME, listOf(QuizScoreboardStore.KEY_SESSIONS)),
         PrefSpec(ParentMeetingStore.PREFS_NAME, listOf(ParentMeetingStore.KEY_RECORDS)),
+        PrefSpec(AnbkLiteracyStore.PREFS_NAME, listOf(AnbkLiteracyStore.KEY_ATTEMPTS)),
+        PrefSpec(MadingPortfolioStore.PREFS_NAME, listOf(MadingPortfolioStore.KEY_WORKS)),
+        PrefSpec(QrCodeHelper.PREFS_NAME, listOf(QrCodeHelper.KEY_LOGS)),
         PrefSpec(
             SchoolIdentity.PREFS_NAME,
             listOf(
@@ -154,6 +160,9 @@ object LocalBackupManager {
                 mindMapCount = arrayCount(MindMapStore.PREFS_NAME, MindMapStore.KEY_DOCS),
                 scoreboardCount = arrayCount(QuizScoreboardStore.PREFS_NAME, QuizScoreboardStore.KEY_SESSIONS),
                 parentMeetingCount = arrayCount(ParentMeetingStore.PREFS_NAME, ParentMeetingStore.KEY_RECORDS),
+                anbkAttemptCount = arrayCount(AnbkLiteracyStore.PREFS_NAME, AnbkLiteracyStore.KEY_ATTEMPTS),
+                madingWorkCount = arrayCount(MadingPortfolioStore.PREFS_NAME, MadingPortfolioStore.KEY_WORKS),
+                qrLogCount = arrayCount(QrCodeHelper.PREFS_NAME, QrCodeHelper.KEY_LOGS),
                 hasCalendar = hasCal,
                 hasLeftLogo = !logosObj.optString("leftPngBase64").isNullOrBlank(),
                 hasRightLogo = !logosObj.optString("rightPngBase64").isNullOrBlank()

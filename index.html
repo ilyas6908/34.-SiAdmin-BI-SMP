@@ -408,7 +408,7 @@
           <div class="brand-sub">Administrasi Guru Bahasa Indonesia • Kurikulum Merdeka</div>
         </div>
       </div>
-      <div class="pill-version">v2.3.0 (Build 16)</div>
+      <div class="pill-version">v2.4.0 (Build 17)</div>
     </div>
   </header>
 
@@ -577,6 +577,22 @@
           <h3>Laporan Bulanan Kepsek (PDF)</h3>
           <p>Rekap otomatis JP jurnal, presensi H/S/I/A, asesmen, konseling &amp; pertemuan wali murid dalam satu PDF resmi bertanda tangan.</p>
         </div>
+        <div class="feature-tile">
+          <h3>Tryout ANBK &amp; Soal HOTS</h3>
+          <p>Stimulus teks panjang Kelas 9, soal PG/PG Kompleks/Uraian, hitung mundur waktu, koreksi otomatis &amp; cetak PDF + kunci jawaban.</p>
+        </div>
+        <div class="feature-tile">
+          <h3>Portofolio Mading Literasi</h3>
+          <p>Katalog karya puisi, cerpen, opini &amp; resensi siswa lengkap foto karya, bintang terbaik, edisi PDF &amp; Piagam Penulis Terbaik.</p>
+        </div>
+        <div class="feature-tile">
+          <h3>Kartu QR Presensi &amp; Ujian</h3>
+          <p>Kode QR unik siswa, pemindai kamera offline (fallback NISN manual), auto-catat Hadir &amp; cetak 8 kartu/halaman A4 PDF.</p>
+        </div>
+        <div class="feature-tile">
+          <h3>Progres Prota/Promes vs JP</h3>
+          <p>Pantau persentase realisasi JP jurnal terhadap target per rombel, peringatan keterlambatan &lt;50% &amp; cetak PDF Landscape A4.</p>
+        </div>
       </div>
     </section>
 
@@ -646,7 +662,7 @@
     </nav>
     <div class="app-build-strip" id="build-strip" role="button" tabindex="0" aria-label="Lihat catatan pembaruan dan tutup notifikasi">
       <div class="app-build-strip-inner">
-        <span>Build #16 • v2.3.0 — Identitas Resmi SMPN 1 Gondang, Kop Surat PDF, Drop-down Semester &amp; Logo</span>
+        <span>Build #17 • v2.4.0 — Tryout ANBK HOTS, Mading Literasi, Kartu QR Presensi &amp; Progres Prota/Promes JP</span>
         <span>Ketuk untuk tutup</span>
       </div>
     </div>
@@ -654,7 +670,7 @@
       <div class="app-footer-inner">
         <span class="footer-title-line" id="footer-copyright"></span>
         <span class="footer-meta-line">SMPN 1 Gondang • NPSN: 20502646 • Kab. Mojokerto • Guru: ILYAS, S.Pd. • Kepsek: SUBAI, S.Pd.</span>
-        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v2.3.0 • Build 16 • Cek Update</button>
+        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v2.4.0 • Build 17 • Cek Update</button>
       </div>
     </footer>
   </div>
@@ -662,12 +678,12 @@
   <div class="release-modal-backdrop no-print" id="release-modal" role="dialog" aria-modal="true" aria-labelledby="release-modal-title">
     <div class="release-modal">
       <h3 id="release-modal-title">Riwayat Versi &amp; Build</h3>
-      <p style="font-size:12px; color:var(--text-secondary);">Anda menggunakan versi terbaru <strong>v2.3.0 (Build 16)</strong></p>
+      <p style="font-size:12px; color:var(--text-secondary);">Anda menggunakan versi terbaru <strong>v2.4.0 (Build 17)</strong></p>
       <ul>
-        <li><strong>Identitas Resmi SMPN 1 Gondang:</strong> Pemerintah Kabupaten Mojokerto, Dinas Pendidikan, SMPN 1 Gondang, alamat Karangkuten Gondang Mojokerto 61372, NPSN 20502646, TP 2026/2027, Kepsek SUBAI, S.Pd., &amp; Guru ILYAS, S.Pd.</li>
-        <li><strong>Drop-down Semester &amp; Pratinjau Kop:</strong> Pilihan Ganjil/Genap lewat drop-down, tombol Default, dan pratinjau langsung Kop Surat Resmi di menu Lainnya.</li>
-        <li><strong>Logo Kabupaten (Kiri) &amp; Sekolah (Kanan):</strong> Mudah dipasang/diubah lewat galeri dan otomatis muncul di seluruh 10 eksportir PDF.</li>
-        <li><strong>Sinkron Firestore &amp; Cadangan JSON:</strong> Standar identitas resmi tertulis lengkap di <code>PAKETAPLIKASI.MD</code>.</li>
+        <li><strong>Bank Soal HOTS &amp; Tryout ANBK Kelas 9:</strong> 3 paket bacaan panjang, soal PG/PG Kompleks/Uraian, hitung mundur waktu, koreksi otomatis &amp; cetak PDF + kunci jawaban.</li>
+        <li><strong>Portofolio Mading &amp; Ekstrakurikuler Literasi:</strong> Katalog karya siswa lengkap foto karya, bintang terbaik, cetak edisi PDF &amp; Piagam Penulis Terbaik Landscape A4.</li>
+        <li><strong>Kartu QR Presensi &amp; Validasi Ujian:</strong> Kode QR unik per siswa, pemindai kamera offline + input NISN manual, otomatis catat Hadir (H), dan cetak 8 kartu/halaman A4 PDF.</li>
+        <li><strong>Dashboard Progres Prota/Promes vs JP:</strong> Perbandingan target JP terhadap realisasi jurnal per rombel, peringatan &lt;50%, pintasan Isi Jurnal &amp; PDF Landscape A4.</li>
       </ul>
       <button type="button" class="btn btn-primary" id="btn-close-modal" style="width:100%;">Mengerti</button>
     </div>
@@ -677,7 +693,7 @@
     (function () {
       const APP_NAME = "SiAdmin BI SMP";
       const DEVELOPER = "Ilyas Auliya Alqarany";
-      const BUILD_NUMBER = "16";
+      const BUILD_NUMBER = "17";
       const DISMISS_KEY = "siadmin_dismissed_build";
       const year = new Date().getFullYear();
       const copyrightText = APP_NAME + " by " + DEVELOPER + " @" + year;

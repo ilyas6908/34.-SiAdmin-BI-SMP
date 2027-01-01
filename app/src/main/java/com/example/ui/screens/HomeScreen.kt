@@ -34,10 +34,14 @@ import androidx.compose.material.icons.rounded.Grading
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Handshake
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Spellcheck
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
@@ -121,6 +125,10 @@ fun HomeScreen(
     var showMeetingSheet by remember { mutableStateOf(false) }
     var showLanguageRefSheet by remember { mutableStateOf(false) }
     var showHeatmapSheet by remember { mutableStateOf(false) }
+    var showAnbkSheet by remember { mutableStateOf(false) }
+    var showMadingSheet by remember { mutableStateOf(false) }
+    var showQrSheet by remember { mutableStateOf(false) }
+    var showJpProgressSheet by remember { mutableStateOf(false) }
     val allImportedPdfs = remember(devices.size) { ImportedPdfStore.loadAll(context) }
     var countdownRev by remember { mutableIntStateOf(0) }
     val upcomingMilestone = remember(countdownRev) {
@@ -407,6 +415,42 @@ fun HomeScreen(
                         Icon(Icons.Rounded.GridOn, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Heatmap", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showAnbkSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_anbk_button")
+                    ) {
+                        Icon(Icons.Rounded.Quiz, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("ANBK", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showMadingSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_mading_button")
+                    ) {
+                        Icon(Icons.Rounded.Newspaper, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Mading", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showQrSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_qr_button")
+                    ) {
+                        Icon(Icons.Rounded.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("QR", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showJpProgressSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_jp_progress_button")
+                    ) {
+                        Icon(Icons.Rounded.Insights, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Progres JP", maxLines = 1)
                     }
                 }
             }
@@ -773,6 +817,45 @@ fun HomeScreen(
             students = students,
             assessments = assessments,
             onDismiss = { showHeatmapSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showAnbkSheet) {
+        AnbkTryoutSheet(
+            profile = profile,
+            onDismiss = { showAnbkSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showMadingSheet) {
+        MadingPortfolioSheet(
+            profile = profile,
+            onDismiss = { showMadingSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showQrSheet) {
+        QrAttendanceSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showQrSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showJpProgressSheet) {
+        JpProgressDashboardSheet(
+            profile = profile,
+            devices = devices,
+            journals = journals,
+            onOpenJurnal = {
+                showJpProgressSheet = false
+                onOpenJurnal()
+            },
+            onDismiss = { showJpProgressSheet = false },
             onNotify = onNotify
         )
     }

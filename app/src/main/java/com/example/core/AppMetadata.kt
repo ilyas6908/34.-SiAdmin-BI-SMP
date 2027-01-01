@@ -67,6 +67,19 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "2.4.0",
+            buildNumber = 17,
+            releaseDate = "01 Jan 2027",
+            headline = "Bank Soal HOTS & Tryout ANBK, Portofolio Mading, Kartu QR Presensi & Dashboard Progres JP",
+            highlights = listOf(
+                "Bank Soal HOTS & Paket Tryout ANBK/Literasi Kelas 9 (Beranda, Perangkat & Semua Alat Nilai): 3 paket stimulus bacaan panjang, soal PG/PG Kompleks/Uraian, hitung mundur waktu ujian, koreksi otomatis & pembahasan, riwayat nilai, serta cetak paket PDF + kunci jawaban.",
+                "Portofolio Mading & Ekstrakurikuler Literasi Sekolah (Beranda & Semua Alat Nilai): katalog karya Puisi, Cerpen, Opini, Resensi, Pantun, dan Berita lengkap foto karya (Photo Picker), bintang karya terbaik, cetak edisi PDF, dan Piagam Penulis Terbaik Landscape A4.",
+                "Kartu QR Presensi & Validasi Cepat Ujian (Beranda, Semua Alat Nilai & Lainnya): kode QR unik per siswa (ZXing), pemindai kamera offline (CameraX) + fallback input NISN/kode manual, otomatis mencatat status Hadir (H) ke presensi harian, log validasi, dan cetak 8 kartu/halaman A4 PDF.",
+                "Dashboard Progres Target Prota/Promes vs Realisasi JP (Beranda, Perangkat, Semua Alat Nilai & Lainnya): membandingkan target JP efektif & perangkat terhadap realisasi JP jurnal per rombel, peringatan keterlambatan <50%, pintasan Isi Jurnal, serta laporan PDF Landscape A4.",
+                "Cadangan JSON lokal diperbarui untuk menyimpan riwayat tryout ANBK, karya mading literasi, dan log pindai QR."
+            )
+        ),
+        ReleaseNote(
             versionName = "2.3.0",
             buildNumber = 16,
             releaseDate = "01 Jan 2027",
@@ -269,24 +282,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v2.4",
-            title = "Bank Soal HOTS & Paket Tryout ANBK/Literasi Kelas 9",
-            description = "Kumpulan stimulus teks panjang dan paket latihan literasi membaca model AKM/ANBK dengan timer ujian, analisis skor, dan cetak paket PDF berkop resmi."
+            targetVersion = "v2.8",
+            title = "Mode Gelap/Terang & Ukuran Font Bacaan Nyaman",
+            description = "Pengaturan tema otomatis/terang/gelap dan skala ukuran teks bacaan (Normal/Besar/Ekstra Besar) tersimpan lokal agar membaca perangkat & koreksi nilai tetap nyaman di kelas."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.5",
-            title = "Portofolio Mading & Ekstrakurikuler Literasi Sekolah",
-            description = "Katalog karya puisi, cerpen, opini, dan resensi siswa lengkap foto karya, kurasi bulanan, dan sertifikat penulis terbaik berlogo SMPN 1 Gondang."
+            targetVersion = "v2.9",
+            title = "Bank Idiom, Peribahasa & Majas SMP + Kuis Interaktif",
+            description = "Koleksi tematik majas, idiom, dan peribahasa Bahasa Indonesia lengkap arti, contoh kalimat, mode kuis kilat kelas, dan lembar kerja PDF siap cetak."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.6",
-            title = "Kartu QR Presensi & Validasi Cepat Ujian",
-            description = "Cetak kode QR unik pada kartu peserta ujian/siswa dan pindai cepat kamera untuk presensi pertemuan maupun validasi ruang ujian."
+            targetVersion = "v2.10",
+            title = "Rekap Nilai Ekstrakurikuler & Penilaian Antar-Teman",
+            description = "Modul penilaian sejawat (peer assessment) untuk presentasi/diskusi kelompok dan nilai ekstrakurikuler literasi/teater lengkap rekap deskripsi rapor & PDF."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.7",
-            title = "Dashboard Progres Target Prota/Promes vs Realisasi JP",
-            description = "Visualisasi persentase ketercapaian Prota/Promes terhadap jurnal mengajar harian agar ketertinggalan materi tiap rombel terdeteksi lebih awal."
+            targetVersion = "v2.11",
+            title = "Generator Surat Keterangan Aktif, Lomba & Dispensasi PDF",
+            description = "Pembuatan surat keterangan siswa aktif, izin dispensasi lomba FLS2N/OSN/literasi, dan surat pengantar berkop resmi SMPN 1 Gondang siap tanda tangan."
         )
     )
 }

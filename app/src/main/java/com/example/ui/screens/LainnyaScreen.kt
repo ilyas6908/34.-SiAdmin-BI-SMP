@@ -35,8 +35,10 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Language
@@ -106,7 +108,8 @@ fun LainnyaScreen(
     onSaveProfile: (TeacherProfile, Boolean) -> Unit,
     onShowReleaseHistory: () -> Unit,
     onSignOut: () -> Unit,
-    onNotify: (String) -> Unit
+    onNotify: (String) -> Unit,
+    onOpenJurnal: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var logoRevision by remember { mutableIntStateOf(0) }
@@ -132,6 +135,8 @@ fun LainnyaScreen(
     var showExamAdminSheet by remember { mutableStateOf(false) }
     var showExamCardsSheet by remember { mutableStateOf(false) }
     var showMonthlyReportSheet by remember { mutableStateOf(false) }
+    var showQrSheet by remember { mutableStateOf(false) }
+    var showJpProgressSheet by remember { mutableStateOf(false) }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -691,6 +696,16 @@ fun LainnyaScreen(
                         Text("Kartu Peserta Ujian STS/SAS/SAT (PDF)")
                     }
                     OutlinedButton(
+                        onClick = { showQrSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_qr_attendance_cards_button")
+                    ) {
+                        Icon(Icons.Rounded.QrCode2, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Kartu QR Presensi & Validasi Ujian (PDF)")
+                    }
+                    OutlinedButton(
                         onClick = { showMonthlyReportSheet = true },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -699,6 +714,16 @@ fun LainnyaScreen(
                         Icon(Icons.Rounded.Assessment, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Laporan Bulanan Kepsek (1-Klik PDF)")
+                    }
+                    OutlinedButton(
+                        onClick = { showJpProgressSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_jp_progress_dashboard_button")
+                    ) {
+                        Icon(Icons.Rounded.Insights, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Dashboard Progres Prota/Promes vs JP")
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1023,6 +1048,9 @@ fun LainnyaScreen(
                         "• Peta Pikiran (Mind Map): ${sum.mindMapCount}\n" +
                         "• Papan Skor Kuis: ${sum.scoreboardCount}\n" +
                         "• Berita Acara Wali Murid: ${sum.parentMeetingCount}\n" +
+                        "• Riwayat Tryout ANBK: ${sum.anbkAttemptCount}\n" +
+                        "• Karya Mading Literasi: ${sum.madingWorkCount}\n" +
+                        "• Log Pindai QR: ${sum.qrLogCount}\n" +
                         "• Kalender JP: ${if (sum.hasCalendar) "Ada" else "Kosong"}\n" +
                         "• Logo Kop PDF: ${(if (sum.hasLeftLogo) 1 else 0) + (if (sum.hasRightLogo) 1 else 0)} file"
                 )
@@ -1095,6 +1123,29 @@ fun LainnyaScreen(
             journals = journals,
             assessments = assessments,
             onDismiss = { showMonthlyReportSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showQrSheet) {
+        QrAttendanceSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showQrSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showJpProgressSheet) {
+        JpProgressDashboardSheet(
+            profile = profile,
+            devices = devices,
+            journals = journals,
+            onOpenJurnal = {
+                showJpProgressSheet = false
+                onOpenJurnal()
+            },
+            onDismiss = { showJpProgressSheet = false },
             onNotify = onNotify
         )
     }

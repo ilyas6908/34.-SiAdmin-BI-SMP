@@ -353,7 +353,9 @@ fun SiAdminApp(
                                 onSeedTemplates = vm::seedTemplatesForGrade,
                                 onNotify = vm::emitMessage,
                                 pendingAction = pendingPerangkatAction,
-                                onActionConsumed = { pendingPerangkatAction = null }
+                                onActionConsumed = { pendingPerangkatAction = null },
+                                journals = journals,
+                                onOpenJurnal = { currentTab = AppTab.JURNAL }
                             )
 
                             AppTab.JURNAL -> JurnalScreen(
@@ -379,7 +381,10 @@ fun SiAdminApp(
                                 onNavigationConsumed = {
                                     pendingNilaiSubTab = null
                                     pendingNilaiAction = null
-                                }
+                                },
+                                devices = devices,
+                                journals = journals,
+                                onOpenJurnal = { currentTab = AppTab.JURNAL }
                             )
 
                             AppTab.LAINNYA -> LainnyaScreen(
@@ -405,7 +410,8 @@ fun SiAdminApp(
                                         onSignOutComplete = onSignedOut
                                     )
                                 },
-                                onNotify = vm::emitMessage
+                                onNotify = vm::emitMessage,
+                                onOpenJurnal = { currentTab = AppTab.JURNAL }
                             )
                         }
                     }

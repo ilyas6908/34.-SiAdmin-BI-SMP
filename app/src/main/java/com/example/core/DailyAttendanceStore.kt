@@ -77,6 +77,42 @@ object DailyAttendanceStore {
             .edit().putString(KEY_ENTRIES, arr.toString()).apply()
     }
 
+    fun markSingleStatus(
+        context: Context,
+        dateIso: String,
+        classGroup: String,
+        studentId: String,
+        studentName: String,
+        statusCode: String = "H"
+    ) {
+        val existing = loadAll(context).filterNot {
+            it.dateIso == dateIso &&
+                it.classGroup.equals(classGroup, ignoreCase = true) &&
+                it.studentId == studentId
+        }
+        val merged = existing + DailyAttendanceEntry(
+            dateIso = dateIso,
+            classGroup = classGroup,
+            studentId = studentId,
+            studentName = studentName,
+            statusCode = statusCode
+        )
+        val arr = JSONArray()
+        merged.forEach { e ->
+            arr.put(
+                JSONObject().apply {
+                    put("dateIso", e.dateIso)
+                    put("classGroup", e.classGroup)
+                    put("studentId", e.studentId)
+                    put("studentName", e.studentName)
+                    put("statusCode", e.statusCode)
+                }
+            )
+        }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(KEY_ENTRIES, arr.toString()).apply()
+    }
+
     fun monthPrefix(year: Int, month1Based: Int): String =
         "%04d-%02d-".format(year, month1Based.coerceIn(1, 12))
 

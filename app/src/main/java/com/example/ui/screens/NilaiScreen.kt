@@ -112,7 +112,10 @@ fun NilaiScreen(
     onNotify: (String) -> Unit,
     pendingSubTab: Int? = null,
     pendingAction: String? = null,
-    onNavigationConsumed: () -> Unit = {}
+    onNavigationConsumed: () -> Unit = {},
+    devices: List<com.example.data.TeachingDevice> = emptyList(),
+    journals: List<com.example.data.TeachingJournal> = emptyList(),
+    onOpenJurnal: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var activeTab by remember { mutableIntStateOf(0) } // 0 = Nilai, 1 = Siswa, 2 = LJK, 3 = Analisis, 4 = Rapor
@@ -142,6 +145,10 @@ fun NilaiScreen(
     var showScoreboardSheet by remember { mutableStateOf(false) }
     var showMeetingSheet by remember { mutableStateOf(false) }
     var showHeatmapSheet by remember { mutableStateOf(false) }
+    var showAnbkSheet by remember { mutableStateOf(false) }
+    var showMadingSheet by remember { mutableStateOf(false) }
+    var showQrSheet by remember { mutableStateOf(false) }
+    var showJpProgressSheet by remember { mutableStateOf(false) }
     var showAllToolsSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(pendingSubTab, pendingAction) {
@@ -1012,6 +1019,45 @@ fun NilaiScreen(
         )
     }
 
+    if (showAnbkSheet) {
+        AnbkTryoutSheet(
+            profile = profile,
+            onDismiss = { showAnbkSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showMadingSheet) {
+        MadingPortfolioSheet(
+            profile = profile,
+            onDismiss = { showMadingSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showQrSheet) {
+        QrAttendanceSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showQrSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showJpProgressSheet) {
+        JpProgressDashboardSheet(
+            profile = profile,
+            devices = devices,
+            journals = journals,
+            onOpenJurnal = {
+                showJpProgressSheet = false
+                onOpenJurnal()
+            },
+            onDismiss = { showJpProgressSheet = false },
+            onNotify = onNotify
+        )
+    }
+
     if (showAllToolsSheet) {
         NilaiAllToolsSheet(
             onDismiss = { showAllToolsSheet = false },
@@ -1019,6 +1065,10 @@ fun NilaiScreen(
                 showAllToolsSheet = false
                 when (key) {
                     "heatmap" -> showHeatmapSheet = true
+                    "jp_progress" -> showJpProgressSheet = true
+                    "anbk" -> showAnbkSheet = true
+                    "mading" -> showMadingSheet = true
+                    "qr" -> showQrSheet = true
                     "essay" -> showEssaySheet = true
                     "analytics" -> showAnalyticsSheet = true
                     "dimensi" -> showGraduateSheet = true
@@ -1053,6 +1103,8 @@ private fun NilaiAllToolsSheet(
         listOf(
             "Penilaian & Rapor" to listOf(
                 Triple("heatmap", "Heatmap TP / Rombel", "Peta panas ketuntasan per materi"),
+                Triple("jp_progress", "Progres Prota/Promes", "Realisasi JP jurnal vs target"),
+                Triple("anbk", "Tryout ANBK HOTS", "Stimulus panjang, timer & PDF"),
                 Triple("erapor", "Ekspor e-Rapor", "CSV/Excel & PDF Landscape"),
                 Triple("bobot", "Bobot Nilai Rapor", "Hitung NA & cetak leger"),
                 Triple("essay", "Koreksi Esai AI", "Foto tulisan + EYD V"),
@@ -1061,6 +1113,7 @@ private fun NilaiAllToolsSheet(
                 Triple("tren", "Tren Semester", "Ganjil vs Genap & 8 Dimensi")
             ),
             "Aktivitas & Kelas" to listOf(
+                Triple("qr", "Kartu QR & Pindai", "Presensi & validasi ruang ujian"),
                 Triple("spinner", "Spinner & Kelompok", "Acak nama & bagi kelompok"),
                 Triple("skor", "Papan Skor Kuis", "Poin kelompok live + PDF"),
                 Triple("denah", "Denah Duduk", "Acak/tukar kursi & cetak"),
@@ -1069,6 +1122,7 @@ private fun NilaiAllToolsSheet(
                 Triple("timer", "Timer Kelas", "Hitung mundur kuis/ujian")
             ),
             "Karakter, Literasi & Wali Murid" to listOf(
+                Triple("mading", "Portofolio Mading", "Karya siswa & piagam penulis"),
                 Triple("dimensi", "8 Dimensi Lulusan", "Observasi Kemendikdasmen"),
                 Triple("piagam", "Piagam Apresiasi", "Sertifikat emas Landscape A4"),
                 Triple("gls", "Jurnal Literasi (GLS)", "Bintang baca siswa"),
