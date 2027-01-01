@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiAdmin BI SMP — Administrasi Guru Bahasa Indonesia</title>
+  <meta name="description" content="Program Administrasi Guru Bahasa Indonesia SMP (Kurikulum Merdeka Fase D) untuk Kelas 7, 8, dan 9 dengan sinkronisasi cloud Google dan dokumen siap cetak." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink-blue: #1B365D;
+      --ink-blue-deep: #12243F;
+      --ink-blue-container: #D7E3F4;
+      --gold: #9C7A2C;
+      --gold-container: #F6EBD0;
+      --cream-bg: #FAF6EE;
+      --cream-surface: #FFFDF9;
+      --cream-muted: #F1EADE;
+      --border: #DDD4C2;
+      --text-primary: #1E2430;
+      --text-secondary: #5B6472;
+      --ready-bg: #D9F0E6;
+      --ready-fg: #1E6F50;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--cream-bg);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header.topbar {
+      background: var(--cream-surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--ink-blue);
+      color: var(--gold-container);
+      display: grid;
+      place-items: center;
+      font-family: "Playfair Display", Georgia, serif;
+      font-weight: 700;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--ink-blue);
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .pill-version {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      background: var(--gold-container);
+      color: #3E2E07;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    main {
+      flex: 1;
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .hero {
+      background: linear-gradient(125deg, var(--ink-blue-deep) 0%, var(--ink-blue) 68%, #284D7E 100%);
+      color: #FAF6EE;
+      border-radius: 24px;
+      padding: 36px 32px;
+      box-shadow: 0 14px 34px rgba(18, 36, 63, 0.16);
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold-container);
+      background: rgba(246, 235, 208, 0.12);
+      border: 1px solid rgba(246, 235, 208, 0.25);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+
+    .hero p {
+      color: rgba(250, 246, 238, 0.88);
+      font-size: 15px;
+      margin-bottom: 20px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-gold {
+      background: #D4B15C;
+      color: #1B2430;
+    }
+
+    .btn-outline-light {
+      background: rgba(255, 255, 255, 0.08);
+      color: #FAF6EE;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-primary {
+      background: var(--ink-blue);
+      color: #FAF6EE;
+    }
+
+    .hero-card {
+      background: rgba(255, 253, 249, 0.09);
+      border: 1px solid rgba(250, 246, 238, 0.2);
+      border-radius: 18px;
+      padding: 20px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .hero-stat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(250, 246, 238, 0.14);
+      font-size: 13px;
+    }
+
+    .hero-stat:last-child { border-bottom: none; padding-bottom: 0; }
+    .hero-stat strong { color: var(--gold-container); font-family: "JetBrains Mono", monospace; }
+
+    .notice-box {
+      background: var(--cream-surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gold);
+      border-radius: 14px;
+      padding: 16px 18px;
+      font-size: 14px;
+    }
+
+    .notice-box strong { color: var(--ink-blue); }
+
+    section.card {
+      background: var(--cream-surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    h2 {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 22px;
+      color: var(--ink-blue);
+    }
+
+    .grade-tabs {
+      display: inline-flex;
+      background: var(--cream-muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .grade-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .grade-tab.active {
+      background: var(--ink-blue);
+      color: #FAF6EE;
+    }
+
+    .device-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .device-item {
+      background: var(--cream-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .device-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--ink-blue-container);
+      color: var(--ink-blue-deep);
+    }
+
+    .badge-ready {
+      background: var(--ready-bg);
+      color: var(--ready-fg);
+      border-radius: 999px;
+    }
+
+    .device-item h3 {
+      font-size: 15px;
+      color: var(--text-primary);
+    }
+
+    .device-item p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .feature-tile {
+      background: var(--cream-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .feature-tile h3 {
+      font-size: 14px;
+      color: var(--ink-blue);
+      margin-bottom: 4px;
+    }
+
+    .feature-tile p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .print-sheet {
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .print-kop {
+      text-align: center;
+      border-bottom: 2px solid var(--ink-blue);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .print-kop h3 {
+      font-family: "Playfair Display", Georgia, serif;
+      color: var(--ink-blue);
+      font-size: 18px;
+    }
+
+    .print-kop p { font-size: 12px; color: var(--text-secondary); }
+
+    .print-footer-preview {
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .print-footer-left { color: var(--ink-blue); font-weight: 700; }
+    .print-footer-right { color: var(--text-secondary); font-family: "JetBrains Mono", monospace; }
+
+    .app-build-strip {
+      background: var(--gold-container);
+      color: #3E2E07;
+      border-top: 1px solid #E3D1A0;
+      padding: 8px 20px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .app-build-strip-inner,
+    .app-footer-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    footer.app-footer {
+      background: var(--ink-blue);
+      color: rgba(250, 246, 238, 0.94);
+      padding: 10px 20px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+    }
+
+    .version-right { color: var(--gold-container); font-weight: 500; }
+
+    @media (max-width: 780px) {
+      .hero { grid-template-columns: 1fr; padding: 26px 20px; }
+    }
+
+    @media print {
+      header.topbar, .hero, .notice-box, .no-print, .app-build-strip { display: none !important; }
+      body { background: #FFFFFF; }
+      section.card { border: none; padding: 0; }
+      .print-sheet { border: none; padding: 0; }
+      footer.app-footer {
+        background: #FFFFFF;
+        color: var(--ink-blue);
+        border-top: 1px solid var(--border);
+        font-family: "Plus Jakarta Sans", sans-serif;
+      }
+      .version-right { color: var(--text-secondary); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">SB</div>
+        <div>
+          <div class="brand-title">SiAdmin BI SMP</div>
+          <div class="brand-sub">Administrasi Guru Bahasa Indonesia • Kurikulum Merdeka</div>
+        </div>
+      </div>
+      <div class="pill-version" id="header-version">v1.0.0 (Build 1)</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <div class="hero-eyebrow">Kurikulum Merdeka Fase D • Kelas VII, VIII &amp; IX</div>
+        <h1>Administrasi Guru Bahasa Indonesia dalam Satu Aplikasi</h1>
+        <p>
+          Kelola perangkat ajar (CP/ATP, Prota, Promes, Modul Ajar, Asesmen), jurnal mengajar harian,
+          rekap nilai &amp; presensi siswa, serta cetak PDF resmi ber-footer standar dengan sinkronisasi
+          multi-perangkat akun Google.
+        </p>
+        <div class="hero-actions">
+          <a href="#perangkat" class="btn btn-gold">Lihat Struktur Kelas 7–9</a>
+          <button type="button" class="btn btn-outline-light" id="btn-print-preview">Cetak Contoh PDF</button>
+        </div>
+      </div>
+      <div class="hero-card">
+        <div class="hero-stat"><span>Platform Utama</span><strong>Android (Kotlin/Compose)</strong></div>
+        <div class="hero-stat"><span>Jenjang Kelas</span><strong>Kelas 7, 8 &amp; 9</strong></div>
+        <div class="hero-stat"><span>Sinkronisasi Cloud</span><strong>Firebase + Google</strong></div>
+        <div class="hero-stat"><span>Standar Paket</span><strong>PAKETAPLIKASI.MD</strong></div>
+      </div>
+    </section>
+
+    <div class="notice-box no-print">
+      <strong>Informasi Instalasi Multi-Perangkat:</strong> Halaman ini disediakan agar alamat GitHub Pages
+      tidak lagi menampilkan error 404. Kode sumber di repositori ini adalah <strong>aplikasi Android native
+      (Kotlin &amp; Jetpack Compose)</strong>. Untuk menginstal di ponsel atau tablet Android, bangun berkas
+      <strong>APK / AAB</strong> melalui Android Studio (<code>./gradlew assembleDebug</code>) atau menu ekspor
+      APK pada lingkungan build Anda.
+    </div>
+
+    <section class="card" id="perangkat">
+      <div class="section-head">
+        <h2>Perangkat Ajar per Jenjang Kelas</h2>
+        <div class="grade-tabs" role="tablist" aria-label="Pilih Kelas">
+          <button type="button" class="grade-tab active" data-grade="7" role="tab" aria-selected="true">Kelas 7</button>
+          <button type="button" class="grade-tab" data-grade="8" role="tab" aria-selected="false">Kelas 8</button>
+          <button type="button" class="grade-tab" data-grade="9" role="tab" aria-selected="false">Kelas 9</button>
+        </div>
+      </div>
+      <div class="device-grid" id="device-grid"></div>
+    </section>
+
+    <section class="card no-print">
+      <div class="section-head">
+        <h2>Navigasi Utama Aplikasi Android</h2>
+      </div>
+      <div class="feature-grid">
+        <div class="feature-tile">
+          <h3>Home</h3>
+          <p>Ringkasan progres Kelas 7/8/9, kartu statistik nilai &amp; jurnal, serta pintasan cetak cepat.</p>
+        </div>
+        <div class="feature-tile">
+          <h3>Perangkat</h3>
+          <p>Dikelompokkan per Kelas 7, 8, dan 9 lengkap dengan templat Kurikulum Merdeka &amp; editor cloud.</p>
+        </div>
+        <div class="feature-tile">
+          <h3>Jurnal</h3>
+          <p>Jurnal mengajar harian per rombel, jam ke-, catatan ketidakhadiran, dan refleksi pertemuan.</p>
+        </div>
+        <div class="feature-tile">
+          <h3>Nilai</h3>
+          <p>Data siswa per rombel, input Formatif, Sumatif, STS, SAS, presensi, dan rata-rata otomatis.</p>
+        </div>
+        <div class="feature-tile">
+          <h3>Lainnya</h3>
+          <p>Identitas sekolah &amp; kepsek, pusat cetak bundel PDF, riwayat build, dan standar PAKETAPLIKASI.MD.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>Contoh Format Dokumen Siap Cetak</h2>
+        <button type="button" class="btn btn-primary no-print" id="btn-print-doc">Cetak / Simpan PDF</button>
+      </div>
+      <div class="print-sheet">
+        <div class="print-kop">
+          <h3>SMP NEGERI / SWASTA (IDENTITAS SEKOLAH)</h3>
+          <p>Mata Pelajaran: Bahasa Indonesia (Kurikulum Merdeka Fase D) • Semester Genap</p>
+        </div>
+        <p style="font-size:13px; margin-bottom:10px;">
+          Seluruh dokumen yang dicetak dari aplikasi <strong>SiAdmin BI SMP</strong> (CP/ATP, Prota, Promes,
+          Modul Ajar, Asesmen, Jurnal Mengajar, dan Rekap Nilai) dilengkapi kop sekolah, blok tanda tangan
+          Kepala Sekolah &amp; Guru Bahasa Indonesia, serta footer wajib di setiap halaman.
+        </p>
+        <div class="print-footer-preview">
+          <span class="print-footer-left" id="print-footer-left"></span>
+          <span class="print-footer-right" id="print-footer-right"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="app-build-strip">
+    <div class="app-build-strip-inner">
+      <span id="build-notification">Build #1 • v1.0.0 — Rilis perdana: Perangkat Kelas 7–9, Cloud Google &amp; Cetak PDF</span>
+      <span>Standar: PAKETAPLIKASI.MD</span>
+    </div>
+  </div>
+  <footer class="app-footer">
+    <div class="app-footer-inner">
+      <span id="footer-copyright"></span>
+      <span class="version-right">v1.0.0 (Build 1)</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const APP_NAME = "SiAdmin BI SMP";
+      const DEVELOPER = "Ilyas Auliya Alqarany";
+      const year = new Date().getFullYear();
+      const copyrightText = APP_NAME + " by " + DEVELOPER + " @" + year;
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+      const timeStr = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      const downloadStamp = dateStr + ", " + timeStr + " WIB";
+
+      document.getElementById("footer-copyright").textContent = copyrightText;
+      document.getElementById("print-footer-left").textContent = copyrightText;
+      document.getElementById("print-footer-right").textContent = downloadStamp;
+
+      const curriculum = {
+        7: [
+          { cat: "CP/ATP", code: "ATP-7.0", title: "CP & ATP Bahasa Indonesia Kelas VII", desc: "Teks deskripsi, puisi rakyat & cerita fantasi, prosedur, berita, fiksi/nonfiksi, dan surat.", status: "Siap" },
+          { cat: "Prota", code: "PROTA-7", title: "Program Tahunan Kelas VII", desc: "Alokasi 180 JP per tahun ajaran (36 minggu efektif).", status: "Siap" },
+          { cat: "Promes", code: "PROMES-7.1", title: "Program Semester Ganjil Kelas VII", desc: "Distribusi pekan efektif Bab 1–3 Semester Ganjil.", status: "Siap" },
+          { cat: "Modul", code: "MA-7.1", title: "Modul Ajar: Jelajah Nusantara", desc: "Teks deskripsi, kata konkret, pancaindra & EYD V.", status: "Siap" },
+          { cat: "Asesmen", code: "ASM-7.1", title: "Rubrik Menulis Teks Deskripsi", desc: "Kriteria struktur, diksi, ejaan & kerapian (KKTP 75).", status: "Siap" }
+        ],
+        8: [
+          { cat: "CP/ATP", code: "ATP-8.0", title: "CP & ATP Bahasa Indonesia Kelas VIII", desc: "Teks LHO, iklan/slogan/poster, artikel ilmiah populer, karya fiksi, puisi, dan pidato.", status: "Siap" },
+          { cat: "Prota", code: "PROTA-8", title: "Program Tahunan Kelas VIII", desc: "Distribusi 180 JP sepanjang tahun ajaran.", status: "Siap" },
+          { cat: "Promes", code: "PROMES-8.1", title: "Program Semester Ganjil Kelas VIII", desc: "Pemetaan minggu efektif Bab 1–3 Semester Ganjil.", status: "Siap" },
+          { cat: "Modul", code: "MA-8.1", title: "Modul Ajar: Laporan Hasil Observasi", desc: "Data vs fakta, pengamatan lingkungan sekolah & presentasi.", status: "Siap" },
+          { cat: "Asesmen", code: "ASM-8.2", title: "Instrumen Praktik Berpidato", desc: "Penilaian struktur, argumen, vokal, intonasi & ekspresi.", status: "Draf" }
+        ],
+        9: [
+          { cat: "CP/ATP", code: "ATP-9.0", title: "CP & ATP Bahasa Indonesia Kelas IX", desc: "Deskripsi reflektif, prosedur kompleks, rekon, eksplanasi, laporan & argumentasi.", status: "Siap" },
+          { cat: "Prota", code: "PROTA-9", title: "Program Tahunan Kelas IX", desc: "Distribusi 180 JP menuju kelulusan Fase D.", status: "Siap" },
+          { cat: "Promes", code: "PROMES-9.1", title: "Program Semester Ganjil Kelas IX", desc: "Pemetaan mingguan Bab 1–3 & STS/SAS.", status: "Siap" },
+          { cat: "Modul", code: "MA-9.3", title: "Modul Ajar: Fakta, Opini & Asumsi", desc: "Analisis kritis teks rekon digital & verifikasi informasi.", status: "Siap" },
+          { cat: "Asesmen", code: "ASM-9.6", title: "Asesmen Sumatif Akhir Fase D", desc: "Rubrik esai argumentasi & bukti pendukung (KKTP 78).", status: "Draf" }
+        ]
+      };
+
+      const grid = document.getElementById("device-grid");
+      function renderGrade(grade) {
+        const items = curriculum[grade] || [];
+        grid.innerHTML = items.map(function (item) {
+          const readyClass = item.status === "Siap" ? "badge badge-ready" : "badge";
+          return (
+            '<article class="device-item">' +
+              '<div class="device-meta">' +
+                '<span class="badge">' + item.cat + ' • ' + item.code + '</span>' +
+                '<span class="' + readyClass + '">' + item.status + '</span>' +
+              '</div>' +
+              '<h3>' + item.title + '</h3>' +
+              '<p>' + item.desc + '</p>' +
+            '</article>'
+          );
+        }).join("");
+      }
+
+      renderGrade("7");
+      document.querySelectorAll(".grade-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll(".grade-tab").forEach(function (t) {
+            t.classList.remove("active");
+            t.setAttribute("aria-selected", "false");
+          });
+          tab.classList.add("active");
+          tab.setAttribute("aria-selected", "true");
+          renderGrade(tab.dataset.grade);
+        });
+      });
+
+      document.getElementById("btn-print-preview").addEventListener("click", function () { window.print(); });
+      document.getElementById("btn-print-doc").addEventListener("click", function () { window.print(); });
+    })();
+  </script>
+</body>
+</html>
