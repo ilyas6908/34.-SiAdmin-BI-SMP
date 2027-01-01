@@ -21,6 +21,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountTree
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Checklist
@@ -144,6 +145,9 @@ fun HomeScreen(
     var showLjkTemplateSheet by remember { mutableStateOf(false) }
     var showProjectAgendaSheet by remember { mutableStateOf(false) }
     var showPortfolioSheet by remember { mutableStateOf(false) }
+    var showExamRoomSheet by remember { mutableStateOf(false) }
+    var showAchievementSheet by remember { mutableStateOf(false) }
+    var showKktpRtlSheet by remember { mutableStateOf(false) }
     val allImportedPdfs = remember(devices.size) { ImportedPdfStore.loadAll(context) }
     var countdownRev by remember { mutableIntStateOf(0) }
     val upcomingMilestone = remember(countdownRev) {
@@ -367,6 +371,33 @@ fun HomeScreen(
                         Icon(Icons.Rounded.FolderShared, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Portofolio", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showExamRoomSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_desk_labels_button")
+                    ) {
+                        Icon(Icons.Rounded.EventSeat, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Label Meja", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showAchievementSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_achievement_button")
+                    ) {
+                        Icon(Icons.Rounded.EmojiEvents, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Prestasi BI", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showKktpRtlSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_kktp_rtl_button")
+                    ) {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("KKTP & RTL", maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { showSpinnerSheet = true },
@@ -997,6 +1028,32 @@ fun HomeScreen(
             students = students,
             assessments = assessments,
             onDismiss = { showPortfolioSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showExamRoomSheet) {
+        ExamSeatingRoomSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showExamRoomSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showAchievementSheet) {
+        AchievementSheet(
+            profile = profile,
+            onDismiss = { showAchievementSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showKktpRtlSheet) {
+        KktpRtlSheet(
+            profile = profile,
+            assessments = assessments,
+            onDismiss = { showKktpRtlSheet = false },
             onNotify = onNotify
         )
     }

@@ -1,20 +1,23 @@
-/* SiAdmin BI SMP — Web Feature Parity Module (Build 20 / v2.7.0)
+/* SiAdmin BI SMP — Web Feature Parity Module (Build 21 / v2.8.0)
  * Memberikan paritas penuh fitur emulator Android di GitHub Pages:
  * Impor LJK Presisi, Template LJK BI, Agenda Proyek, Portofolio Siswa PDF,
- * Denah Duduk, Papan Skor Kuis, Cek Tugas, GLS, Mading, 8 Dimensi, Wali Murid,
- * Kartu Ujian, Tryout ANBK, Heatmap TP, Laporan Bulanan Kepsek, Bundel Supervisi,
+ * Label Meja & Denah Ruang Ujian, Rekap Prestasi BI, Bank Soal ANBK Kelas 7–9,
+ * Sinkronisasi Cloud Firebase / Bridge JSON, Denah Duduk, Papan Skor Kuis, Cek Tugas,
+ * GLS, Mading, 8 Dimensi, Wali Murid, Kartu Ujian, Heatmap TP, Laporan Bulanan Kepsek,
  * Pencarian Global & Semua Alat.
  */
 (function () {
   "use strict";
 
   const EXTRA_KEY = "siadmin_web_extra_v20";
+  const FB_CFG_KEY = "siadmin_web_firebase_cfg_v21";
   const DEFAULT_EXTRA = {
     agenda: [
       { id: "ag-7", title: "Antologi Puisi Rakyat & Deklamasi", category: "Puisi", grade: 7, classGroup: "VII-A", dueDateIso: addDaysIso(7), notes: "Minimal 2 bait pantun atau syair bertema lingkungan sekolah.", status: "Aktif" },
       { id: "ag-8", title: "Proyek Menulis Cerpen Remaja", category: "Cerpen", grade: 8, classGroup: "VIII-A", dueDateIso: addDaysIso(14), notes: "Panjang 2–3 halaman, perhatikan kaidah EYD V.", status: "Aktif" },
       { id: "ag-9", title: "Laporan Hasil Observasi & Presentasi", category: "Observasi", grade: 9, classGroup: "IX-A", dueDateIso: addDaysIso(21), notes: "Kerjakan berkelompok (4 siswa) di sekitar SMPN 1 Gondang.", status: "Aktif" }
     ],
+    achievements: [],
     seating: { rows: 3, cols: 4, seats: [] },
     scoreboard: [
       { id: "g1", name: "Kelompok Garuda", score: 10 },
@@ -508,36 +511,604 @@
     bridge.print("KARTU PESERTA UJIAN & VALIDASI (A4)", `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">${cards}</div>`, true);
   }
 
+  const ANBK_PACKETS = [
+    {
+      id: "k7",
+      grade: 7,
+      title: "Paket Kelas 7 — Teks Deskripsi & Multigenre Wisata Lokal",
+      stimulus: "Desa Wisata Padusan di kaki Gunung Welirang menyajikan panorama hutan pinus yang sejuk. Di sisi kiri jalur masuk, papan informasi menampilkan peta jalur trekking ramah keluarga. Aromanya khas: perpaduan embun pagi, tanah basah, dan seduhan kopi robusta warga setempat.",
+      questions: [
+        { q: "Citraan dominan pada kalimat terakhir teks deskripsi di atas adalah...", opts: ["Penglihatan", "Penciuman dan pengecapan", "Pendengaran", "Perabaan semata"], ans: 1 },
+        { q: "Fungsi papan informasi di jalur masuk wisata adalah...", opts: ["Mengganti peran pemandu seluruhnya", "Memudahkan pengunjung memahami arah dan aturan", "Menutupi pemandangan hutan pinus", "Menjual tiket parkir otomatis"], ans: 1 },
+        { q: "Kalimat yang paling tepat melengkapi teks deskripsi tersebut agar konkret adalah...", opts: ["Tempatnya lumayan bagus sekali.", "Deretan bangku kayu jati berjajar rapi menghadap lembah hijau.", "Banyak orang merasa senang di sana.", "Menurut saya semua wisatawan wajib datang."], ans: 1 }
+      ]
+    },
+    {
+      id: "k8",
+      grade: 8,
+      title: "Paket Kelas 8 — Teks Eksposisi & Poster Bebas Perundungan",
+      stimulus: "Poster OSIS bertuliskan: \"Hentikan Perundungan, Bangun Sahabat!\". Survei internal sekolah menunjukkan 68% siswa merasa lebih nyaman berdiskusi ketika teman kelas menghargai pendapat tanpa mengejek. Oleh sebab itu, budaya empati perlu dilatih setiap hari.",
+      questions: [
+        { q: "Tujuan utama poster yang dikutip dalam stimulus adalah...", opts: ["Mempromosikan lomba menggambar", "Mengajak siswa menghentikan perundungan dan menumbuhkan empati", "Menambah jumlah pengurus OSIS", "Melaporkan jadwal piket harian"], ans: 1 },
+        { q: "Data '68% siswa merasa lebih nyaman' berfungsi sebagai...", opts: ["Slogan kosong tanpa makna", "Bukti faktual pendukung argumen eksposisi", "Kalimat penutup cerita fantasi", "Sindiran halus terhadap guru"], ans: 1 },
+        { q: "Tindakan paling sesuai dengan pesan teks tersebut di kelas adalah...", opts: ["Menertawakan teman yang salah membaca", "Mendengarkan pendapat teman hingga selesai lalu menanggapi santun", "Mengabaikan teman baru saat kerja kelompok", "Menyebarkan foto teman tanpa izin"], ans: 1 }
+      ]
+    },
+    {
+      id: "k9",
+      grade: 9,
+      title: "Paket Kelas 9 — Literasi Digital & Bank Sampah Sekolah",
+      stimulus: "Di era digital, literasi bukan sekadar membaca huruf, melainkan kemampuan memilah kebenaran informasi, mengevaluasi sumber, serta merumuskan simpulan berbasis bukti. Program Bank Sampah sekolah mencatat penurunan sampah plastik sekali pakai sebesar 42% selama satu semester.",
+      questions: [
+        { q: "Gagasan utama teks literasi di atas menekankan pentingnya...", opts: ["Membaca cepat tanpa mencatat", "Mengevaluasi informasi berbasis bukti serta aksi nyata", "Menghafal seluruh tanggal peristiwa", "Mengabaikan data infografik"], ans: 1 },
+        { q: "Sikap kritis pembaca saat menemukan dua berita berbeda di internet adalah...", opts: ["Memilih yang paling pendek", "Memverifikasi fakta dan sudut pandang kedua sumber", "Menyebarkan keduanya tanpa cek", "Menolak semua bacaan digital"], ans: 1 },
+        { q: "Simpulan yang tepat berdasarkan data Bank Sampah adalah...", opts: ["Program gagal karena sampah tetap ada", "Pemilahan terkelola terbukti menekan sampah plastik 42%", "Siswa tidak perlu membawa botol minum sendiri", "Data tidak berkaitan dengan lingkungan sekolah"], ans: 1 }
+      ]
+    }
+  ];
+
   function openAnbkModal() {
     const bridge = B();
     if (anbkTimer) { clearInterval(anbkTimer); anbkTimer = null; }
-    const qs = [
-      { q: "Gagasan utama teks literasi di atas menekankan pentingnya...", opts: ["Membaca cepat tanpa mencatat", "Menghubungkan informasi teks dengan pengalaman nyata", "Menghafal seluruh tanggal peristiwa", "Mengabaikan data infografik"], ans: 1 },
-      { q: "Sikap kritis pembaca saat menemukan dua sumber berbeda adalah...", opts: ["Memilih yang paling pendek", "Memverifikasi fakta dan sudut pandang kedua teks", "Menyebarkan keduanya tanpa cek", "Menolak semua bacaan digital"], ans: 1 }
-    ];
-    let sec = 600;
-    bridge.openModal(`
-      <h3>Tryout ANBK / Literasi HOTS Kelas 9</h3>
-      <div style="display:flex;justify-content:space-between;align-items:center;"><span class="badge">Stimulus Literasi</span><strong id="anbk-t" style="color:var(--secondary);font-family:'JetBrains Mono',monospace;">10:00</strong></div>
-      <div class="item-card" style="font-size:0.8rem;"><em>"Di era digital, literasi bukan sekadar membaca huruf, melainkan kemampuan memilah kebenaran informasi, mengevaluasi sumber, serta merumuskan simpulan berbasis bukti."</em></div>
-      <form id="f-anbk" class="form-grid">
-        ${qs.map((x, i) => `<div class="item-card"><strong style="font-size:0.82rem;">${i + 1}. ${esc(x.q)}</strong>${x.opts.map((o, j) => `<label style="display:flex;gap:6px;font-size:0.78rem;margin-top:4px;"><input type="radio" name="q${i}" value="${j}" required /> ${esc(o)}</label>`).join("")}</div>`).join("")}
-        <div id="anbk-out"></div>
-        <div class="card-row"><button type="button" class="btn btn-outline" id="c-an">Tutup</button><button type="submit" class="btn btn-primary">Periksa Skor</button></div>
-      </form>`, (m) => {
+    let activeIdx = 0;
+
+    function renderPacket(m) {
+      if (anbkTimer) { clearInterval(anbkTimer); anbkTimer = null; }
+      const pkt = ANBK_PACKETS[activeIdx];
+      let sec = 600;
+      m.innerHTML = `
+        <h3>Tryout AKM / ANBK Multigenre (Kelas 7–9)</h3>
+        <div class="h-scroll" style="margin-bottom:8px;">
+          ${ANBK_PACKETS.map((p, i) => `<button type="button" class="chip ${i === activeIdx ? "active" : ""}" data-pkt="${i}">Kelas ${p.grade}</button>`).join("")}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;"><span class="badge">Stimulus Kelas ${pkt.grade}</span><strong id="anbk-t" style="color:var(--secondary);font-family:'JetBrains Mono',monospace;">10:00</strong></div>
+        <div style="font-weight:700;font-size:0.84rem;margin:6px 0 4px;">${esc(pkt.title)}</div>
+        <div class="item-card" style="font-size:0.8rem;"><em>"${esc(pkt.stimulus)}"</em></div>
+        <form id="f-anbk" class="form-grid">
+          ${pkt.questions.map((x, i) => `<div class="item-card"><strong style="font-size:0.82rem;">${i + 1}. ${esc(x.q)}</strong>${x.opts.map((o, j) => `<label style="display:flex;gap:6px;font-size:0.78rem;margin-top:4px;"><input type="radio" name="q${i}" value="${j}" required /> ${esc(o)}</label>`).join("")}</div>`).join("")}
+          <div id="anbk-out"></div>
+          <div class="card-row">
+            <button type="button" class="btn btn-outline" id="p-an">Cetak Soal &amp; Kunci</button>
+            <button type="button" class="btn btn-outline" id="c-an">Tutup</button>
+            <button type="submit" class="btn btn-primary">Periksa Skor</button>
+          </div>
+        </form>`;
+
       anbkTimer = setInterval(() => {
         if (--sec <= 0) { clearInterval(anbkTimer); anbkTimer = null; return; }
         const el = m.querySelector("#anbk-t");
         if (el) el.textContent = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
       }, 1000);
+
+      m.querySelectorAll("[data-pkt]").forEach((b) => b.addEventListener("click", () => {
+        activeIdx = Number(b.dataset.pkt);
+        renderPacket(m);
+      }));
       m.querySelector("#c-an").addEventListener("click", () => { clearInterval(anbkTimer); anbkTimer = null; bridge.closeModal(); });
+      m.querySelector("#p-an").addEventListener("click", () => {
+        const html = `
+          <p><strong>${esc(pkt.title)}</strong></p>
+          <div style="border:1px solid #999;padding:10px;border-radius:6px;margin:8px 0;font-style:italic;">"${esc(pkt.stimulus)}"</div>
+          ${pkt.questions.map((x, i) => `<p style="margin-top:8px;"><strong>${i + 1}. ${esc(x.q)}</strong><br>${x.opts.map((o, j) => `${String.fromCharCode(65 + j)}. ${esc(o)}`).join("<br>")}</p>`).join("")}
+          <hr style="margin:12px 0;" />
+          <p><strong>Kunci Jawaban:</strong> ${pkt.questions.map((x, i) => `${i + 1}. ${String.fromCharCode(65 + x.ans)}`).join(" • ")}</p>`;
+        bridge.print(`BANK SOAL & KUNCI AKM — KELAS ${pkt.grade}`, html);
+      });
       m.querySelector("#f-anbk").addEventListener("submit", (ev) => {
         ev.preventDefault();
         clearInterval(anbkTimer); anbkTimer = null;
         const fd = new FormData(ev.target);
-        const ok = qs.filter((x, i) => Number(fd.get("q" + i)) === x.ans).length;
-        const score = Math.round((ok / qs.length) * 100);
-        m.querySelector("#anbk-out").innerHTML = `<div class="badge badge-ready" style="font-size:0.9rem;padding:8px 12px;">Skor Tryout ANBK: ${score} (${ok}/${qs.length} benar)</div>`;
+        const ok = pkt.questions.filter((x, i) => Number(fd.get("q" + i)) === x.ans).length;
+        const score = Math.round((ok / pkt.questions.length) * 100);
+        m.querySelector("#anbk-out").innerHTML = `<div class="badge badge-ready" style="font-size:0.9rem;padding:8px 12px;">Skor Kelas ${pkt.grade}: ${score} (${ok}/${pkt.questions.length} benar)</div>`;
+      });
+    }
+
+    bridge.openModal(`<div></div>`, renderPacket);
+  }
+
+  /* ==================== 6. LABEL NAMA MEJA & DENAH RUANG UJIAN (v2.21) ==================== */
+  function openDeskLabelsModal() {
+    const bridge = B();
+    const st = bridge.getState();
+    const groups = [...new Set(st.students.map((s) => s.classGroup).filter(Boolean))].sort();
+    bridge.openModal(`
+      <h3>Label Nama Meja &amp; Denah Ruang Ujian</h3>
+      <p style="font-size:0.78rem;color:var(--text-muted);">Cetak 12 kartu label nama meja siap gunting per halaman A4 lengkap opsi denah pengawas ruang ujian berkop resmi.</p>
+      <form id="f-dlbl" class="form-grid">
+        <label class="field">Nama Ujian / Asesmen<input name="exam" value="Sumatif Akhir Semester Bahasa Indonesia" required /></label>
+        <div class="form-grid cols-2">
+          <label class="field">Nama Ruang<input name="room" value="Ruang Ujian 01" required /></label>
+          <label class="field">Kolom Denah<select name="cols"><option value="2">2 Kolom</option><option value="3">3 Kolom</option><option value="4" selected>4 Kolom</option><option value="5">5 Kolom</option></select></label>
+        </div>
+        <label class="field">Filter Rombel
+          <select name="grp">
+            <option value="SEMUA">Semua Siswa (${st.students.length})</option>
+            ${groups.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join("")}
+          </select>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;"><input type="checkbox" name="map" checked /> Sertakan Halaman Denah Pengawas Ruang</label>
+        <div class="card-row"><button type="button" class="btn btn-outline" id="c-dlbl">Tutup</button><button type="submit" class="btn btn-primary">Cetak Label &amp; Denah PDF</button></div>
+        <button type="button" class="btn btn-outline" id="btn-dlbl-ba">Cetak Daftar Hadir &amp; Berita Acara (2 Hal. A4)</button>
+      </form>`, (m) => {
+      m.querySelector("#c-dlbl").addEventListener("click", bridge.closeModal);
+      m.querySelector("#btn-dlbl-ba").addEventListener("click", () => {
+        const fd = new FormData(m.querySelector("#f-dlbl"));
+        const exam = String(fd.get("exam") || "Sumatif Akhir Semester Bahasa Indonesia").trim();
+        const room = String(fd.get("room") || "Ruang Ujian 01").trim();
+        const grp = String(fd.get("grp") || "SEMUA");
+        const target = (grp === "SEMUA" ? st.students : st.students.filter((s) => s.classGroup === grp))
+          .slice()
+          .sort((a, b) => (a.classGroup || "").localeCompare(b.classGroup || "") || (a.name || "").localeCompare(b.name || ""));
+        if (!target.length) { bridge.toast("Belum ada siswa pada filter ini."); return; }
+        printExamAttendanceAndMinutesWeb(bridge, target, exam, room);
+      });
+      m.querySelector("#f-dlbl").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const exam = String(fd.get("exam") || "").trim();
+        const room = String(fd.get("room") || "Ruang Ujian 01").trim();
+        const cols = Number(fd.get("cols") || 4);
+        const grp = String(fd.get("grp") || "SEMUA");
+        const includeMap = fd.get("map") === "on";
+        const target = (grp === "SEMUA" ? st.students : st.students.filter((s) => s.classGroup === grp))
+          .slice()
+          .sort((a, b) => (a.classGroup || "").localeCompare(b.classGroup || "") || (a.name || "").localeCompare(b.name || ""));
+        if (!target.length) { bridge.toast("Belum ada siswa pada filter ini."); return; }
+
+        const yr = new Date().getFullYear();
+        const labelPages = [];
+        for (let i = 0; i < target.length; i += 12) {
+          const chunk = target.slice(i, i + 12);
+          const cards = chunk.map((s, idx) => {
+            const no = i + idx + 1;
+            return `
+              <div style="border:1.5px solid #1B365D;border-radius:6px;padding:8px;display:flex;align-items:center;gap:10px;page-break-inside:avoid;">
+                <div style="width:46px;height:52px;background:#1B365D;color:#fff;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;">
+                  <span style="font-size:7px;letter-spacing:.5px;">BANGKU</span>
+                  <strong style="font-size:18px;line-height:1;">${String(no).padStart(2, "0")}</strong>
+                </div>
+                <div style="font-size:10px;line-height:1.35;">
+                  <div style="font-size:8px;font-weight:700;color:#9C7A2C;">${esc(room.toUpperCase())}</div>
+                  <strong style="font-size:11px;color:#1E2430;">${esc(s.name)}</strong><br>
+                  NISN: ${esc(s.nisn || "-")} • Kelas: ${esc(s.classGroup)}<br>
+                  No. Peserta: ${String(no).padStart(3, "0")}/BI/${yr}
+                </div>
+              </div>`;
+          }).join("");
+          labelPages.push(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">${cards}</div>`);
+        }
+
+        let mapHtml = "";
+        if (includeMap) {
+          const cells = target.map((s, idx) => `
+            <div style="border:1px solid #9aa6b5;border-radius:4px;padding:6px;text-align:center;font-size:9px;page-break-inside:avoid;">
+              <strong style="color:#1B365D;">Bangku ${String(idx + 1).padStart(2, "0")}</strong><br>
+              ${esc(s.name.slice(0, 18))}<br>
+              <span style="color:#5b6472;">${esc(s.classGroup)}</span>
+            </div>`).join("");
+          mapHtml = `
+            <div style="page-break-before:always;">
+              <h4 style="text-align:center;color:#1B365D;margin:8px 0;">DENAH PENGAWAS — ${esc(room.toUpperCase())} (${esc(exam)})</h4>
+              <div style="width:240px;margin:0 auto 12px;border:1.5px solid #1B365D;background:#ebf1fa;text-align:center;padding:5px;font-size:9px;font-weight:700;color:#1B365D;">MEJA PENGAWAS / PAPAN TULIS</div>
+              <div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px;">${cells}</div>
+            </div>`;
+        }
+        bridge.print(`LABEL NAMA MEJA & DENAH RUANG — ${room}`, labelPages.join(`<div style="page-break-before:always;"></div>`) + mapHtml);
+      });
+    });
+  }
+
+  /* ==================== 7. REKAP PRESTASI & KEJUARAAN BI (v2.22) ==================== */
+  function openAchievementsModal() {
+    const bridge = B();
+    if (!Array.isArray(extra.achievements)) extra.achievements = [];
+    const render = (m) => {
+      const list = extra.achievements;
+      m.innerHTML = `
+        <h3>Rekap Prestasi &amp; Kejuaraan BI</h3>
+        <p style="font-size:0.78rem;color:var(--text-muted);">Arsip juara FLS2N, puisi, cerpen, debat, pidato &amp; literasi lengkap cetak laporan PDF resmi Kepala Sekolah.</p>
+        <form id="f-ach" class="form-grid">
+          <div class="form-grid cols-2">
+            <label class="field">Nama Siswa<input name="studentName" required placeholder="cth. Aulia Rahmawati" /></label>
+            <label class="field">Kelas<input name="classGroup" value="VIII-A" required /></label>
+          </div>
+          <label class="field">Nama Lomba / Kejuaraan<input name="competitionName" required placeholder="cth. Baca Puisi FLS2N" /></label>
+          <div class="form-grid cols-2">
+            <label class="field">Kategori<select name="category"><option>FLS2N</option><option>Puisi</option><option>Cerpen</option><option>Debat</option><option>Pidato</option><option>Cipta Pantun</option><option>Jurnalistik</option><option>Literasi</option></select></label>
+            <label class="field">Peringkat<select name="rank"><option>Juara 1</option><option>Juara 2</option><option>Juara 3</option><option>Juara Harapan</option><option>Finalis</option><option>Peserta Terbaik</option></select></label>
+          </div>
+          <div class="form-grid cols-2">
+            <label class="field">Tingkat<select name="level"><option>Sekolah</option><option>Kecamatan</option><option selected>Kabupaten</option><option>Provinsi</option><option>Nasional</option></select></label>
+            <label class="field">Tanggal<input type="date" name="dateIso" value="${new Date().toISOString().slice(0, 10)}" /></label>
+          </div>
+          <label class="field">Penyelenggara (Opsional)<input name="organizer" placeholder="cth. Dinas Pendidikan Kab. Mojokerto" /></label>
+          <button type="submit" class="btn btn-primary">Simpan Prestasi</button>
+        </form>
+        <div class="item-list" style="margin-top:10px;max-height:36vh;overflow-y:auto;">
+          ${list.map((a) => `
+            <div class="item-card card-row">
+              <div>
+                <strong>${esc(a.studentName)} (${esc(a.classGroup)})</strong>
+                <p style="font-size:0.78rem;color:var(--secondary);">${esc(a.rank)} — ${esc(a.competitionName)}</p>
+                <p style="font-size:0.73rem;color:var(--text-muted);">${esc(a.category)} • Tingkat ${esc(a.level)} • ${esc(a.dateIso)}${a.organizer ? " • " + esc(a.organizer) : ""}</p>
+              </div>
+              <button type="button" class="btn btn-danger" style="min-height:36px;padding:6px 10px;" data-del-ach="${esc(a.id)}">Hapus</button>
+            </div>`).join("") || `<p style="font-size:0.8rem;color:var(--text-muted);">Belum ada prestasi tercatat.</p>`}
+        </div>
+        <div class="card-row" style="margin-top:10px;">
+          <button type="button" class="btn btn-outline" id="p-ach">Cetak PDF</button>
+          <button type="button" class="btn btn-primary" id="p-ach-cert">Piagam Batch (${list.length})</button>
+          <button type="button" class="btn btn-outline" id="c-ach">Tutup</button>
+        </div>`;
+
+      m.querySelector("#f-ach").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        extra.achievements.unshift({
+          id: uid("ach"),
+          studentName: String(fd.get("studentName") || "").trim(),
+          classGroup: String(fd.get("classGroup") || "VIII-A").trim(),
+          competitionName: String(fd.get("competitionName") || "").trim(),
+          category: String(fd.get("category") || "FLS2N"),
+          rank: String(fd.get("rank") || "Juara 1"),
+          level: String(fd.get("level") || "Kabupaten"),
+          dateIso: String(fd.get("dateIso") || new Date().toISOString().slice(0, 10)),
+          organizer: String(fd.get("organizer") || "").trim()
+        });
+        saveExtra(extra);
+        bridge.toast("Catatan prestasi tersimpan.");
+        render(m);
+      });
+      m.querySelectorAll("[data-del-ach]").forEach((b) => b.addEventListener("click", () => {
+        extra.achievements = extra.achievements.filter((a) => a.id !== b.dataset.delAch);
+        saveExtra(extra);
+        render(m);
+      }));
+      m.querySelector("#p-ach").addEventListener("click", () => {
+        if (!extra.achievements.length) { bridge.toast("Belum ada prestasi untuk dicetak."); return; }
+        const trs = extra.achievements.map((a, i) => `
+          <tr><td>${i + 1}</td><td><strong>${esc(a.studentName)}</strong><br>${esc(a.classGroup)}</td><td><strong>${esc(a.competitionName)}</strong><br>${esc(a.category)}${a.organizer ? " • " + esc(a.organizer) : ""}</td><td>${esc(a.rank)}</td><td>${esc(a.level)}<br>${esc(a.dateIso)}</td></tr>`).join("");
+        bridge.print("REKAP PRESTASI & KEJUARAAN BAHASA INDONESIA", `<table class="print-table"><thead><tr><th>No</th><th>Siswa / Kelas</th><th>Lomba / Kategori</th><th>Peringkat</th><th>Tingkat &amp; Tgl</th></tr></thead><tbody>${trs}</tbody></table>`);
+      });
+      m.querySelector("#p-ach-cert").addEventListener("click", () => {
+        printCertificateBatchWeb(bridge, extra.achievements);
+      });
+      m.querySelector("#c-ach").addEventListener("click", bridge.closeModal);
+    };
+    bridge.openModal(`<div></div>`, render);
+  }
+
+  /* ==================== 7B. BATCH PIAGAM JUARA (v2.24) & BERITA ACARA UJIAN (v2.25) ==================== */
+  function printCertificateBatchWeb(bridge, items) {
+    if (!items || !items.length) { bridge.toast("Belum ada catatan prestasi untuk dibuat piagam."); return; }
+    const p = bridge.getState().profile;
+    const yr = new Date().getFullYear();
+    const pages = items.map((a, idx) => `
+      <div style="border:6px solid #1B365D;padding:8px;background:#fdfbf5;page-break-after:always;">
+        <div style="border:2px solid #9C7A2C;padding:28px 36px;text-align:center;">
+          <div style="font-size:11px;font-weight:700;color:#12243F;">${esc(p.governmentName)} • ${esc(p.departmentName)}</div>
+          <div style="font-size:14px;font-weight:700;color:#1B365D;margin-bottom:14px;">${esc(p.schoolName)}</div>
+          <div style="font-family:'Playfair Display',Georgia,serif;font-size:32px;font-weight:700;color:#1B365D;letter-spacing:1px;">PIAGAM PENGHARGAAN</div>
+          <div style="display:inline-block;background:#F6EBD0;border:1px solid #9C7A2C;border-radius:14px;padding:4px 16px;font-size:11px;font-weight:700;margin:8px 0 18px;">Nomor: 421.3/${String(idx + 1).padStart(3, "0")}/PIAGAM-BI/${yr}</div>
+          <div style="font-size:12px;color:#5B6472;">Diberikan dengan bangga kepada:</div>
+          <div style="font-family:'Playfair Display',Georgia,serif;font-size:28px;font-weight:700;font-style:italic;color:#1B365D;border-bottom:2px solid #9C7A2C;display:inline-block;padding:0 24px 4px;margin:8px 0;">${esc(a.studentName)}</div>
+          <div style="font-size:13px;font-weight:700;margin-bottom:12px;">Kelas ${esc(a.classGroup)}</div>
+          <div style="font-size:12px;color:#5B6472;">Atas prestasi gemilang sebagai:</div>
+          <div style="font-size:17px;font-weight:700;color:#9C7A2C;margin:6px 0;">${esc(String(a.rank || "").toUpperCase())} — ${esc(String(a.competitionName || "").toUpperCase())}</div>
+          <div style="font-size:11px;color:#5B6472;margin-bottom:26px;">Kategori ${esc(a.category)} • Tingkat ${esc(a.level)} • ${esc(a.dateIso)}${a.organizer ? " • " + esc(a.organizer) : ""}</div>
+          <div style="display:flex;justify-content:space-between;text-align:left;font-size:11px;margin-top:18px;">
+            <div>Mengetahui,<br>Kepala ${esc(p.schoolName)}<br><br><br><strong>${esc(p.principalName)}</strong><br>NIP. ${esc(p.principalNip)}</div>
+            <div>Gondang, ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}<br>Guru Pembina Bahasa Indonesia<br><br><br><strong>${esc(p.teacherName)}</strong><br>NIP. ${esc(p.teacherNip)}</div>
+          </div>
+        </div>
+      </div>`).join("");
+    bridge.print("PIAGAM PENGHARGAAN BATCH (LANDSCAPE A4)", pages, true);
+  }
+
+  function printExamAttendanceAndMinutesWeb(bridge, target, exam, room) {
+    const yr = new Date().getFullYear();
+    const trs = target.map((s, idx) => {
+      const no = idx + 1;
+      const sigCell = no % 2 === 1 ? `${no}. ..........` : `&nbsp;&nbsp;&nbsp;&nbsp;${no}. ..........`;
+      return `<tr><td style="text-align:center;"><strong>${String(no).padStart(2, "0")}</strong></td><td>${String(no).padStart(3, "0")}/BI/${yr}</td><td>${esc(s.name)}</td><td>${esc(s.classGroup)}</td><td>${sigCell}</td><td></td></tr>`;
+    }).join("");
+    const baHtml = `
+      <div style="page-break-before:always;font-size:11.5px;line-height:1.75;">
+        <h4 style="text-align:center;color:#1B365D;margin:10px 0 14px;">BERITA ACARA PELAKSANAAN ASESMEN — ${esc(room.toUpperCase())}</h4>
+        <p>Pada hari ini, .........................., telah diselenggarakan:</p>
+        <table class="print-table" style="margin:8px 0;">
+          <tbody>
+            <tr><td style="width:42%;">Nama Ujian / Asesmen</td><td><strong>${esc(exam)}</strong></td></tr>
+            <tr><td>Mata Pelajaran</td><td>Bahasa Indonesia (Kurikulum Merdeka Fase D)</td></tr>
+            <tr><td>Ruang Ujian</td><td>${esc(room)}</td></tr>
+            <tr><td>Waktu Pelaksanaan</td><td>Pukul .......... WIB s.d. .......... WIB</td></tr>
+            <tr><td>Jumlah Peserta Seharusnya</td><td>${target.length} orang</td></tr>
+            <tr><td>Hadir / Tidak Hadir</td><td>.......... Hadir &nbsp;/&nbsp; .......... Tidak Hadir (No. Bangku: ................)</td></tr>
+          </tbody>
+        </table>
+        <p><strong>Catatan kejadian khusus selama ujian:</strong></p>
+        <div style="border:1px solid #999;border-radius:6px;height:110px;margin:6px 0 14px;padding:8px;"></div>
+        <p>Demikian berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
+      </div>`;
+    bridge.print(
+      `DAFTAR HADIR & BERITA ACARA — ${room}`,
+      `<p style="text-align:center;font-size:11px;margin-bottom:8px;"><strong>${esc(exam)}</strong> • Ruang: ${esc(room)} • ${target.length} Peserta</p>
+       <table class="print-table"><thead><tr><th>Bangku</th><th>No. Peserta</th><th>Nama Lengkap</th><th>Kelas</th><th>Tanda Tangan</th><th>Ket.</th></tr></thead><tbody>${trs}</tbody></table>` + baHtml
+    );
+  }
+
+  /* ==================== 7C. ANALISIS KKTP & RTL (v2.26) ==================== */
+  function openKktpRtlModal() {
+    const bridge = B();
+    const st = bridge.getState();
+    const groups = [...new Set(st.assessments.map((a) => a.classGroup).filter(Boolean))].sort();
+    let selGrp = "SEMUA";
+    let kktp = 75;
+    let draft = "";
+
+    const render = (m) => {
+      const filtered = selGrp === "SEMUA" ? st.assessments : st.assessments.filter((a) => a.classGroup === selGrp);
+      const map = new Map();
+      filtered.forEach((a) => {
+        const key = a.title || a.type || "Asesmen";
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(Number(a.score || 0));
+      });
+      const topics = [...map.entries()].map(([title, scores]) => {
+        const avg = Math.round(scores.reduce((t, v) => t + v, 0) / scores.length);
+        return {
+          title,
+          total: scores.length,
+          passed: scores.filter((v) => v >= kktp).length,
+          remedial: scores.filter((v) => v < kktp).length,
+          enrichment: scores.filter((v) => v >= Math.min(95, kktp + 13)).length,
+          avg
+        };
+      }).sort((a, b) => a.avg - b.avg);
+
+      const stuMap = new Map();
+      filtered.forEach((a) => {
+        const n = a.studentName || "Siswa";
+        if (!stuMap.has(n)) stuMap.set(n, []);
+        stuMap.get(n).push(Number(a.score || 0));
+      });
+      const stuAvgs = [...stuMap.entries()].map(([n, sc]) => [n, sc.reduce((t, v) => t + v, 0) / sc.length]);
+      const rem = stuAvgs.filter(([, v]) => v < kktp).map(([n]) => n);
+      const enr = stuAvgs.filter(([, v]) => v >= Math.min(95, kktp + 13)).map(([n]) => n);
+      const avgAll = filtered.length ? Math.round(filtered.reduce((t, a) => t + Number(a.score || 0), 0) / filtered.length) : 0;
+
+      const buildDraft = () =>
+        `1. Analisis Singkat Ketercapaian KKTP (${kktp}):\nRata-rata rombel ${selGrp === "SEMUA" ? "Semua Rombel" : selGrp} adalah ${avgAll}. Terdapat ${rem.length} siswa perlu remedial (${rem.join(", ") || "Nihil"}) dan ${enr.length} siswa siap pengayaan (${enr.join(", ") || "Nihil"}).\n\n2. Strategi Remedial Terarah:\nPendampingan kelompok kecil 1–2 JP fokus pada materi ber-rata2 terendah disertai tes perbaikan (nilai akhir sesuai ketuntasan/MAX).\n\n3. Strategi Pengayaan:\nTantangan literasi kritis, penulisan multigenre, atau tutor sebaya.\n\n4. Target Jadwal Evaluasi Ulang:\nDilaksanakan 1 pekan setelah pendampingan dan dilaporkan pada rekap bulanan Kepala Sekolah.`;
+
+      m.innerHTML = `
+        <h3>Analisis KKTP &amp; Rencana Tindak Lanjut (RTL)</h3>
+        <p style="font-size:0.78rem;color:var(--text-muted);">Pemetaan ketuntasan materi &amp; penyusunan draf RTL otomatis di browser (offline siap pakai; versi Android juga terhubung ke Firebase AI Logic).</p>
+        <div class="form-grid cols-2">
+          <label class="field">Filter Rombel
+            <select id="kktp-grp">
+              <option value="SEMUA" ${selGrp === "SEMUA" ? "selected" : ""}>Semua Rombel</option>
+              ${groups.map((g) => `<option value="${esc(g)}" ${selGrp === g ? "selected" : ""}>${esc(g)}</option>`).join("")}
+            </select>
+          </label>
+          <label class="field">Batas KKTP
+            <select id="kktp-val">
+              ${[70, 75, 78, 80].map((v) => `<option value="${v}" ${kktp === v ? "selected" : ""}>${v}</option>`).join("")}
+            </select>
+          </label>
+        </div>
+        <div class="item-card" style="margin:8px 0;">
+          <strong>${topics.length} Materi • ${rem.length} Remedial • ${enr.length} Pengayaan (Rata2: ${avgAll})</strong>
+          <div style="margin-top:6px;display:grid;gap:4px;">
+            ${topics.map((t) => `<div style="display:flex;justify-content:space-between;font-size:0.78rem;"><span>${esc(t.title)}</span><strong style="color:${t.avg >= kktp ? "var(--ready-fg)" : "var(--danger-fg)"};">${t.avg} (${t.passed}/${t.total} tuntas)</strong></div>`).join("") || `<p style="font-size:0.78rem;color:var(--text-muted);">Belum ada data nilai.</p>`}
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline" id="btn-kktp-draft">Buat Draf RTL Otomatis</button>
+        <label class="field" style="margin-top:8px;">Isi Rencana Tindak Lanjut (Editabel)<textarea id="kktp-rtl" rows="6">${esc(draft || buildDraft())}</textarea></label>
+        <div class="card-row" style="margin-top:8px;">
+          <button type="button" class="btn btn-outline" id="c-kktp">Tutup</button>
+          <button type="button" class="btn btn-primary" id="p-kktp">Cetak Laporan KKTP &amp; RTL PDF</button>
+        </div>`;
+
+      m.querySelector("#kktp-grp").addEventListener("change", (ev) => { selGrp = ev.target.value; draft = ""; render(m); });
+      m.querySelector("#kktp-val").addEventListener("change", (ev) => { kktp = Number(ev.target.value); draft = ""; render(m); });
+      m.querySelector("#btn-kktp-draft").addEventListener("click", () => { draft = buildDraft(); m.querySelector("#kktp-rtl").value = draft; bridge.toast("Draf RTL otomatis diperbarui."); });
+      m.querySelector("#c-kktp").addEventListener("click", bridge.closeModal);
+      m.querySelector("#p-kktp").addEventListener("click", () => {
+        if (!topics.length) { bridge.toast("Belum ada data nilai untuk dicetak."); return; }
+        const text = m.querySelector("#kktp-rtl").value;
+        const trs = topics.map((t) => `<tr><td>${esc(t.title)}</td><td>${t.total}</td><td><strong>${t.avg}</strong></td><td>${t.passed}</td><td>${t.remedial}</td><td>${t.enrichment}</td></tr>`).join("");
+        bridge.print(
+          `ANALISIS KKTP (${kktp}) & RTL — ${selGrp === "SEMUA" ? "SEMUA ROMBEL" : selGrp}`,
+          `<table class="print-table"><thead><tr><th>Materi</th><th>Siswa</th><th>Rata2</th><th>Tuntas</th><th>Remedial</th><th>Pengayaan</th></tr></thead><tbody>${trs}</tbody></table>
+           <p style="margin-top:10px;"><strong>Remedial:</strong> ${esc(rem.join(", ") || "Nihil")}<br><strong>Pengayaan:</strong> ${esc(enr.join(", ") || "Nihil")}</p>
+           <h4 style="margin-top:12px;color:#1B365D;">RENCANA TINDAK LANJUT (RTL)</h4>
+           <div style="white-space:pre-line;font-size:10.5px;border:1px solid #bbb;padding:10px;border-radius:6px;">${esc(text)}</div>`
+        );
+      });
+    };
+    bridge.openModal(`<div></div>`, render);
+  }
+
+  /* ==================== 7D. PWA OFFLINE & PENGINGAT TENGGAT (v2.27) ==================== */
+  let deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", (ev) => {
+    ev.preventDefault();
+    deferredInstallPrompt = ev;
+  });
+
+  function openPwaRemindersModal() {
+    const bridge = B();
+    const upcoming = (extra.agenda || []).filter((a) => a.status !== "Selesai" && daysLeft(a.dueDateIso) <= 7);
+    const swReady = "serviceWorker" in navigator;
+    const notifPerm = ("Notification" in window) ? Notification.permission : "unsupported";
+    bridge.openModal(`
+      <h3>PWA Offline &amp; Pengingat Tenggat</h3>
+      <p style="font-size:0.78rem;color:var(--text-muted);">Pasang versi web GitHub Pages ke layar utama agar dapat dibuka seperti aplikasi dan tetap aktif saat offline.</p>
+      <div class="item-card" style="margin-bottom:8px;">
+        <strong>Status Mode Offline (Service Worker)</strong>
+        <p style="font-size:0.76rem;color:var(--text-muted);">${swReady ? "Didukung browser ini — aset inti otomatis di-cache untuk akses offline." : "Browser ini tidak mendukung Service Worker."}</p>
+        <div class="card-row" style="margin-top:8px;">
+          <button type="button" class="btn btn-primary" id="btn-pwa-install">${deferredInstallPrompt ? "Pasang Aplikasi Web" : "Panduan Pasang (Menu Browser)"}</button>
+        </div>
+      </div>
+      <div class="item-card" style="margin-bottom:8px;">
+        <strong>Pengingat Tenggat Proyek (${upcoming.length} Agenda H-7 s.d. Lewat)</strong>
+        <div class="item-list" style="margin-top:6px;">
+          ${upcoming.map((a) => `<div style="display:flex;justify-content:space-between;font-size:0.78rem;"><span>${esc(a.title)} (${esc(a.classGroup)})</span><span class="badge">${esc(badgeAgenda(a))}</span></div>`).join("") || `<p style="font-size:0.76rem;color:var(--text-muted);">Tidak ada tenggat mendesak dalam 7 hari ke depan.</p>`}
+        </div>
+        <button type="button" class="btn btn-outline" id="btn-notif-enable" style="margin-top:8px;">${notifPerm === "granted" ? "Kirim Notifikasi Tes Tenggat" : "Aktifkan Notifikasi Browser"}</button>
+      </div>
+      <button type="button" class="btn btn-outline" id="c-pwa">Tutup</button>`, (m) => {
+      m.querySelector("#c-pwa").addEventListener("click", bridge.closeModal);
+      m.querySelector("#btn-pwa-install").addEventListener("click", async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          bridge.toast("Proses pemasangan aplikasi web dimulai.");
+        } else {
+          bridge.toast("Buka menu browser (⋮ / Bagikan) → pilih 'Tambahkan ke Layar Utama'.");
+        }
+      });
+      m.querySelector("#btn-notif-enable").addEventListener("click", async () => {
+        if (!("Notification" in window)) { bridge.toast("Browser ini tidak mendukung notifikasi."); return; }
+        let perm = Notification.permission;
+        if (perm !== "granted") perm = await Notification.requestPermission();
+        if (perm === "granted") {
+          const msg = upcoming.length
+            ? `${upcoming.length} agenda proyek mendekati tenggat: ${upcoming[0].title} (${badgeAgenda(upcoming[0])}).`
+            : "Pengingat SiAdmin BI SMP aktif. Tidak ada tenggat mendesak hari ini.";
+          try { new Notification("SiAdmin BI SMP — Pengingat", { body: msg, icon: "web-assets/ic_siadmin_mark.jpg" }); } catch (e) {}
+          bridge.toast("Notifikasi pengingat aktif!");
+        } else {
+          bridge.toast("Izin notifikasi ditolak di browser.");
+        }
+      });
+    });
+  }
+
+  /* ==================== 8. SINKRONISASI CLOUD FIREBASE / BRIDGE JSON (v2.20) ==================== */
+  function loadFbCfg() {
+    try { return JSON.parse(localStorage.getItem(FB_CFG_KEY) || "null"); } catch (e) { return null; }
+  }
+  function saveFbCfg(cfg) {
+    try { localStorage.setItem(FB_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+
+  function openCloudSyncModal() {
+    const bridge = B();
+    const cfg = loadFbCfg() || { apiKey: "", authDomain: "", projectId: "", appId: "" };
+    bridge.openModal(`
+      <h3>Sinkronisasi Cloud &amp; Bridge Android ↔ Web</h3>
+      <p style="font-size:0.78rem;color:var(--text-muted);">Hubungkan GitHub Pages dengan proyek Firebase Anda sendiri (konfigurasi disimpan hanya di browser lokal Anda — tanpa kunci rahasia tertanam) atau gunakan jembatan Ekspor/Pulihkan JSON 1-klik.</p>
+      <div class="item-card" style="margin-bottom:8px;">
+        <strong>Jembatan Cepat Android ↔ GitHub Pages (JSON)</strong>
+        <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 8px;">Ekspor cadangan JSON dari aplikasi Android (tab Lainnya → Cadangan JSON) lalu pulihkan di sini, atau sebaliknya.</p>
+        <div class="form-grid cols-2">
+          <button type="button" class="btn btn-primary" id="sync-exp-json">Ekspor JSON Web</button>
+          <label class="btn btn-outline" style="cursor:pointer;text-align:center;">Pulihkan JSON<input type="file" accept=".json,application/json" id="sync-imp-json" class="hidden" /></label>
+        </div>
+      </div>
+      <form id="f-fb-sync" class="form-grid">
+        <strong style="font-size:0.82rem;">Opsional: Konfigurasi Firebase Web (Google Sign-In + Firestore)</strong>
+        <label class="field">apiKey<input name="apiKey" value="${esc(cfg.apiKey)}" placeholder="AIza..." /></label>
+        <label class="field">authDomain<input name="authDomain" value="${esc(cfg.authDomain)}" placeholder="nama-proyek.firebaseapp.com" /></label>
+        <div class="form-grid cols-2">
+          <label class="field">projectId<input name="projectId" value="${esc(cfg.projectId)}" placeholder="nama-proyek" /></label>
+          <label class="field">appId<input name="appId" value="${esc(cfg.appId)}" placeholder="1:...:web:..." /></label>
+        </div>
+        <div id="fb-sync-status" style="font-size:0.76rem;color:var(--text-muted);"></div>
+        <div class="card-row">
+          <button type="submit" class="btn btn-outline">Simpan Konfigurasi</button>
+          <button type="button" class="btn btn-primary" id="btn-fb-push">Masuk Google &amp; Sinkron</button>
+        </div>
+      </form>
+      <div class="card-row" style="margin-top:8px;">
+        <button type="button" class="btn btn-outline" id="btn-fb-clear">Hapus Konfigurasi</button>
+        <button type="button" class="btn btn-outline" id="c-sync">Tutup</button>
+      </div>`, (m) => {
+      const statusEl = m.querySelector("#fb-sync-status");
+      m.querySelector("#c-sync").addEventListener("click", bridge.closeModal);
+      m.querySelector("#sync-exp-json").addEventListener("click", () => {
+        const payload = { ...bridge.getState(), webExtra: extra };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `SiAdmin_Sync_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        bridge.toast("Berkas sinkronisasi JSON diunduh.");
+      });
+      m.querySelector("#sync-imp-json").addEventListener("change", (ev) => {
+        const f = ev.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const parsed = JSON.parse(String(r.result || "{}"));
+            if (parsed.webExtra) { extra = { ...DEFAULT_EXTRA, ...parsed.webExtra }; saveExtra(extra); }
+            if (parsed.profile) {
+              const st = bridge.getState();
+              Object.assign(st, parsed);
+              bridge.saveAndRefresh();
+              bridge.toast("Data sinkronisasi JSON berhasil dipulihkan.");
+              bridge.closeModal();
+            } else {
+              bridge.toast("Format JSON tidak dikenali.");
+            }
+          } catch (e) { bridge.toast("Gagal membaca berkas JSON."); }
+        };
+        r.readAsText(f);
+      });
+      m.querySelector("#f-fb-sync").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const nextCfg = {
+          apiKey: String(fd.get("apiKey") || "").trim(),
+          authDomain: String(fd.get("authDomain") || "").trim(),
+          projectId: String(fd.get("projectId") || "").trim(),
+          appId: String(fd.get("appId") || "").trim()
+        };
+        saveFbCfg(nextCfg);
+        statusEl.textContent = "Konfigurasi Firebase Web tersimpan di browser lokal.";
+      });
+      m.querySelector("#btn-fb-clear").addEventListener("click", () => {
+        localStorage.removeItem(FB_CFG_KEY);
+        statusEl.textContent = "Konfigurasi lokal dihapus.";
+        bridge.toast("Konfigurasi Firebase lokal dibersihkan.");
+      });
+      m.querySelector("#btn-fb-push").addEventListener("click", async () => {
+        const cur = loadFbCfg();
+        if (!cur || !cur.apiKey || !cur.projectId || !cur.authDomain) {
+          statusEl.textContent = "Isi dan simpan apiKey, authDomain, dan projectId terlebih dahulu.";
+          return;
+        }
+        statusEl.textContent = "Memuat Firebase SDK & membuka Google Sign-In...";
+        try {
+          const { initializeApp, getApps } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+          const { getAuth, GoogleAuthProvider, signInWithPopup } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+          const { getFirestore, doc, setDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+          const app = getApps().length ? getApps()[0] : initializeApp(cur);
+          const auth = getAuth(app);
+          const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+          const db = getFirestore(app);
+          await setDoc(doc(db, "siadmin_web_sync", cred.user.uid), {
+            updatedAt: new Date().toISOString(),
+            profile: bridge.getState().profile,
+            counts: {
+              devices: bridge.getState().devices.length,
+              journals: bridge.getState().journals.length,
+              students: bridge.getState().students.length,
+              assessments: bridge.getState().assessments.length,
+              achievements: (extra.achievements || []).length
+            },
+            snapshotJson: JSON.stringify({ ...bridge.getState(), webExtra: extra })
+          });
+          statusEl.textContent = `Tersinkron ke Firestore (${cred.user.email})!`;
+          bridge.toast("Berhasil sinkronisasi ke Firebase Cloud!");
+        } catch (err) {
+          statusEl.textContent = "Gagal sinkronisasi: " + (err && err.message ? err.message : "Periksa domain resmi di Firebase Auth.");
+        }
       });
     });
   }
@@ -581,23 +1152,30 @@
           <tr><td>Total Jurnal Mengajar &amp; Realisasi JP</td><td>${st.journals.length} entri • ${jp} JP</td></tr>
           <tr><td>Siswa Terdaftar &amp; Rata-rata Nilai</td><td>${st.students.length} siswa • Rata-rata ${avg}</td></tr>
           <tr><td>Agenda Proyek Aktif</td><td>${extra.agenda.filter((a) => a.status !== "Selesai").length} proyek berjalan</td></tr>
+          <tr><td>Prestasi &amp; Kejuaraan BI</td><td>${(extra.achievements || []).length} prestasi tercatat</td></tr>
           <tr><td>Literasi (GLS) &amp; Karya Mading</td><td>${extra.gls.length} buku • ${extra.mading.length} karya</td></tr>
           <tr><td>8 Dimensi Lulusan &amp; Pertemuan Wali</td><td>${extra.graduate.length} observasi • ${extra.meetings.length} pertemuan</td></tr>
         </tbody>
       </table>`);
   }
 
-  /* ==================== 6. SEMUA ALAT & PENCARIAN GLOBAL ==================== */
+  /* ==================== 9. SEMUA ALAT & PENCARIAN GLOBAL ==================== */
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["pwa_reminders", "PWA Offline & Pengingat Tenggat", "Pasang ke layar utama + notifikasi tenggat"],
+      ["kktp_rtl", "Analisis KKTP & RTL", "Peta remedial/pengayaan + draf RTL PDF"],
+      ["cert_batch", "Piagam Juara Batch (Landscape A4)", "Cetak seluruh prestasi bernomor urut"],
+      ["cloud_sync", "Sinkronisasi Cloud & Bridge JSON", "Firebase Web Google Sign-In / JSON Android↔Web"],
+      ["desk_labels", "Label Meja, Denah & Berita Acara", "12 kartu/hal. A4 + daftar hadir & BA"],
+      ["achievements", "Rekap Prestasi & Kejuaraan BI", "FLS2N, puisi, cerpen, debat + cetak PDF"],
       ["ljk_presisi", "Koreksi LJK Presisi (by Ilyas)", "Kamera/foto optik, analisis butir & ekspor"],
       ["ljk_import", "Impor Hasil LJK → Rekap Nilai", "Tarik otomatis hasil ljk1 ke Rekap Nilai"],
       ["ljk_tpl", "Template LJK BI (20/30/40 PG + Esai)", "Siap cetak A4/F4 dengan penanda sudut"],
       ["agenda", "Agenda Proyek & Tenggat Tugas", "Jadwal proyek rombel + papan pengumuman PDF"],
       ["portfolio", "Bundel Portofolio Siswa (PDF)", "1 klik rangkuman semester per siswa"],
       ["heatmap", "Heatmap Ketuntasan TP/Rombel", "Pemetaan Pengayaan, Tuntas & Remedial"],
-      ["anbk", "Tryout ANBK / Literasi HOTS", "Stimulus bacaan, timer & koreksi otomatis"],
+      ["anbk", "Tryout ANBK Multigenre (Kls 7–9)", "Paket Kelas 7, 8 & 9 + timer & kunci PDF"],
       ["seating", "Denah Tempat Duduk Kelas", "Acak kursi & cetak denah PDF"],
       ["scoreboard", "Papan Skor Kuis Kelompok", "Poin langsung +1/+5/+10/-1 & PDF"],
       ["tasks", "Cek Kelengkapan Tugas", "LKPD, proyek & status remedi"],
@@ -622,7 +1200,13 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "ljk_presisi") { bridge.closeModal(); bridge.openLjk(); }
+    if (key === "pwa_reminders") openPwaRemindersModal();
+    else if (key === "kktp_rtl") openKktpRtlModal();
+    else if (key === "cert_batch") printCertificateBatchWeb(bridge, extra.achievements || []);
+    else if (key === "cloud_sync") openCloudSyncModal();
+    else if (key === "desk_labels") openDeskLabelsModal();
+    else if (key === "achievements") openAchievementsModal();
+    else if (key === "ljk_presisi") { bridge.closeModal(); bridge.openLjk(); }
     else if (key === "ljk_import") { bridge.closeModal(); importLjkResultsToWeb(); }
     else if (key === "ljk_tpl") openLjkTemplateModal();
     else if (key === "agenda") openProjectAgendaModal();
@@ -655,6 +1239,7 @@
         st.students.forEach((s) => { if (!q || s.name.toLowerCase().includes(q) || s.classGroup.toLowerCase().includes(q)) items.push({ t: `Siswa: ${s.name}`, s: s.classGroup, go: () => { bridge.gotoTab("nilai", null, "siswa"); } }); });
         st.journals.forEach((j) => { if (!q || j.topic.toLowerCase().includes(q)) items.push({ t: `Jurnal: ${j.topic}`, s: j.date, go: () => { bridge.gotoTab("jurnal"); } }); });
         extra.agenda.forEach((a) => { if (!q || a.title.toLowerCase().includes(q)) items.push({ t: `Proyek: ${a.title}`, s: a.classGroup, go: openProjectAgendaModal }); });
+        (extra.achievements || []).forEach((a) => { if (!q || a.studentName.toLowerCase().includes(q) || a.competitionName.toLowerCase().includes(q)) items.push({ t: `Prestasi: ${a.studentName}`, s: `${a.rank} — ${a.competitionName}`, go: openAchievementsModal }); });
         box.innerHTML = items.slice(0, 18).map((it, idx) => `<button type="button" class="item-card" style="text-align:left;cursor:pointer;font-family:inherit;" data-gs-i="${idx}"><strong>${esc(it.t)}</strong><p>${esc(it.s)}</p></button>`).join("") || "<p>Tidak ditemukan hasil.</p>";
         box.querySelectorAll("[data-gs-i]").forEach((b) => b.addEventListener("click", () => { bridge.closeModal(); items[Number(b.dataset.gsI)].go(); }));
       };
@@ -669,6 +1254,11 @@
     openLjkTemplateModal,
     openProjectAgendaModal,
     openPortfolioModal,
+    openDeskLabelsModal,
+    openAchievementsModal,
+    openKktpRtlModal,
+    openPwaRemindersModal,
+    openCloudSyncModal,
     openAllToolsModal,
     openGlobalSearchModal,
     runTool

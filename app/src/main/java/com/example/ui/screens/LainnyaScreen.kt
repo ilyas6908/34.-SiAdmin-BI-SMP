@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.CloudDone
@@ -37,6 +38,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.EventSeat
 import androidx.compose.material.icons.rounded.FolderShared
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
@@ -155,6 +158,9 @@ fun LainnyaScreen(
     var showLjkTemplateSheet by remember { mutableStateOf(false) }
     var showProjectAgendaSheet by remember { mutableStateOf(false) }
     var showPortfolioSheet by remember { mutableStateOf(false) }
+    var showExamRoomSheet by remember { mutableStateOf(false) }
+    var showAchievementSheet by remember { mutableStateOf(false) }
+    var showKktpRtlSheet by remember { mutableStateOf(false) }
     val displaySettings by DisplayPreferencesStore.state.collectAsState()
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
@@ -858,6 +864,36 @@ fun LainnyaScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Bundel Portofolio Digital Siswa (1-Klik PDF)")
                     }
+                    OutlinedButton(
+                        onClick = { showExamRoomSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("lainnya_open_desk_labels_button")
+                    ) {
+                        Icon(Icons.Rounded.EventSeat, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Label Nama Meja & Denah Ruang Ujian (PDF)")
+                    }
+                    OutlinedButton(
+                        onClick = { showAchievementSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("lainnya_open_achievement_button")
+                    ) {
+                        Icon(Icons.Rounded.EmojiEvents, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Rekap Prestasi & Kejuaraan BI (PDF)")
+                    }
+                    OutlinedButton(
+                        onClick = { showKktpRtlSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("lainnya_open_kktp_rtl_button")
+                    ) {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Analisis KKTP & Rencana Tindak Lanjut (AI/PDF)")
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1328,6 +1364,32 @@ fun LainnyaScreen(
             students = students,
             assessments = assessments,
             onDismiss = { showPortfolioSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showExamRoomSheet) {
+        ExamSeatingRoomSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showExamRoomSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showAchievementSheet) {
+        AchievementSheet(
+            profile = profile,
+            onDismiss = { showAchievementSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showKktpRtlSheet) {
+        KktpRtlSheet(
+            profile = profile,
+            assessments = assessments,
+            onDismiss = { showKktpRtlSheet = false },
             onNotify = onNotify
         )
     }

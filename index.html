@@ -6,6 +6,8 @@
   <title>SiAdmin BI SMP — Administrasi Guru Bahasa Indonesia</title>
   <meta name="description" content="Ruang Kerja Administrasi Guru Bahasa Indonesia SMP (Kurikulum Merdeka Fase D) untuk Kelas 7, 8, dan 9 dengan penyimpanan lokal, cadangan JSON, dan cetak PDF resmi SMPN 1 Gondang." />
   <link rel="icon" type="image/jpeg" href="web-assets/ic_siadmin_mark.jpg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#07111F" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -747,7 +749,7 @@
     </nav>
     <div class="app-build-strip" id="build-strip" role="button" tabindex="0">
       <div class="app-build-strip-inner">
-        <span class="strip-text">Build #20 • v2.7.0 — Impor LJK→Nilai, Template LJK BI, Agenda Proyek, Portofolio PDF &amp; Paritas Web GitHub</span>
+        <span class="strip-text">Build #22 • v2.9.0 — Piagam Batch, Daftar Hadir &amp; BA Ujian, Analisis KKTP/RTL &amp; PWA Offline</span>
         <span>&rsaquo;</span>
       </div>
     </div>
@@ -756,7 +758,7 @@
         <span class="footer-title-line" id="footer-copyright"></span>
         <span class="footer-meta-line" id="footer-school-line"></span>
         <span class="footer-meta-line" id="footer-teacher-line"></span>
-        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v2.7.0 • Build 20 • Cek Update</button>
+        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v2.9.0 • Build 22 • Cek Update</button>
       </div>
     </footer>
   </div>
@@ -789,5 +791,12 @@
 
   <script src="app.js" defer></script>
   <script src="web-features.js" defer></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>

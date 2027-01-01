@@ -156,6 +156,9 @@ fun NilaiScreen(
     var showLjkTemplateSheet by remember { mutableStateOf(false) }
     var showProjectAgendaSheet by remember { mutableStateOf(false) }
     var showPortfolioSheet by remember { mutableStateOf(false) }
+    var showExamRoomSheet by remember { mutableStateOf(false) }
+    var showAchievementSheet by remember { mutableStateOf(false) }
+    var showKktpRtlSheet by remember { mutableStateOf(false) }
     var showAllToolsSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(pendingSubTab, pendingAction) {
@@ -1129,6 +1132,32 @@ fun NilaiScreen(
         )
     }
 
+    if (showExamRoomSheet) {
+        ExamSeatingRoomSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showExamRoomSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showAchievementSheet) {
+        AchievementSheet(
+            profile = profile,
+            onDismiss = { showAchievementSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showKktpRtlSheet) {
+        KktpRtlSheet(
+            profile = profile,
+            assessments = assessments,
+            onDismiss = { showKktpRtlSheet = false },
+            onNotify = onNotify
+        )
+    }
+
     if (showAllToolsSheet) {
         NilaiAllToolsSheet(
             onDismiss = { showAllToolsSheet = false },
@@ -1139,6 +1168,9 @@ fun NilaiScreen(
                     "ljk_template" -> showLjkTemplateSheet = true
                     "agenda_proyek" -> showProjectAgendaSheet = true
                     "portofolio_siswa" -> showPortfolioSheet = true
+                    "label_meja" -> showExamRoomSheet = true
+                    "prestasi_bi" -> showAchievementSheet = true
+                    "kktp_rtl" -> showKktpRtlSheet = true
                     "heatmap" -> showHeatmapSheet = true
                     "jp_progress" -> showJpProgressSheet = true
                     "anbk" -> showAnbkSheet = true
@@ -1184,6 +1216,7 @@ private fun NilaiAllToolsSheet(
                 Triple("ljk_template", "Template LJK BI", "PG 20/30/40 + Uraian (A4/F4 PDF)"),
                 Triple("portofolio_siswa", "Portofolio Semester", "1-klik bundel PDF per siswa"),
                 Triple("agenda_proyek", "Agenda Proyek BI", "Tenggat tugas rombel + papan PDF"),
+                Triple("kktp_rtl", "Analisis KKTP & RTL AI", "Peta remedial/pengayaan + RTL PDF"),
                 Triple("heatmap", "Heatmap TP / Rombel", "Peta panas ketuntasan per materi"),
                 Triple("jp_progress", "Progres Prota/Promes", "Realisasi JP jurnal vs target"),
                 Triple("anbk", "Tryout ANBK HOTS", "Stimulus panjang, timer & PDF"),
@@ -1195,6 +1228,7 @@ private fun NilaiAllToolsSheet(
                 Triple("tren", "Tren Semester", "Ganjil vs Genap & 8 Dimensi")
             ),
             "Aktivitas & Kelas" to listOf(
+                Triple("label_meja", "Label Meja & Denah", "12 kartu/hal. A4 + denah pengawas"),
                 Triple("qr", "Kartu QR & Pindai", "Presensi & validasi ruang ujian"),
                 Triple("spinner", "Spinner & Kelompok", "Acak nama & bagi kelompok"),
                 Triple("skor", "Papan Skor Kuis", "Poin kelompok live + PDF"),
@@ -1204,6 +1238,7 @@ private fun NilaiAllToolsSheet(
                 Triple("timer", "Timer Kelas", "Hitung mundur kuis/ujian")
             ),
             "Karakter, Literasi & Wali Murid" to listOf(
+                Triple("prestasi_bi", "Rekap Prestasi BI", "Juara lomba + foto piagam PDF"),
                 Triple("majas", "Majas, Idiom & Peribahasa", "Koleksi tematik + kuis kilat"),
                 Triple("ekskul_peer", "Ekskul & Peer Assessment", "Nilai ekskul & antar-teman"),
                 Triple("surat_resmi", "Surat Resmi Siswa PDF", "Aktif, lomba & dispensasi"),

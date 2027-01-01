@@ -739,4 +739,41 @@ class AiAssistantRepository {
             accumulated.toString()
         }
     }
+
+    suspend fun generateKktpRtlAnalysis(
+        classGroup: String,
+        kktp: Int,
+        summaryLines: String,
+        remedialNames: List<String>,
+        enrichmentNames: List<String>,
+        onChunk: (String) -> Unit
+    ): String {
+        val prompt = buildString {
+            appendLine("Anda adalah konsultan kurikulum Bahasa Indonesia SMP (Kurikulum Merdeka Fase D).")
+            appendLine("Susun Rencana Tindak Lanjut (RTL) ringkas, praktis, dan siap tempel ke laporan Kepala Sekolah untuk rombel $classGroup dengan KKTP = $kktp.")
+            appendLine()
+            appendLine("Ringkasan capaian per materi/asesmen:")
+            appendLine(summaryLines.ifBlank { "Belum ada rincian." })
+            appendLine()
+            appendLine("Siswa perlu remedial (${remedialNames.size}): ${remedialNames.take(15).joinToString(", ").ifBlank { "Nihil" }}")
+            appendLine("Siswa siap pengayaan (${enrichmentNames.size}): ${enrichmentNames.take(15).joinToString(", ").ifBlank { "Nihil" }}")
+            appendLine()
+            appendLine("Format keluaran (Bahasa Indonesia baku, ringkas, tanpa tabel markdown):")
+            appendLine("1. Analisis Singkat Ketercapaian KKTP")
+            appendLine("2. Strategi Remedial Terarah (metode, durasi, instrumen ulang)")
+            appendLine("3. Strategi Pengayaan & Tantangan Literasi")
+            appendLine("4. Target Jadwal Evaluasi Ulang")
+        }
+        return runWithFallback(primaryTextModel, fallbackTextModel) { model ->
+            val accumulated = StringBuilder()
+            model.generateContentStream(prompt).collect { chunk ->
+                val delta = chunk.text
+                if (!delta.isNullOrEmpty()) {
+                    accumulated.append(delta)
+                    onChunk(accumulated.toString())
+                }
+            }
+            accumulated.toString()
+        }
+    }
 }

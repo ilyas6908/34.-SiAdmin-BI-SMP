@@ -1,0 +1,20 @@
+{
+  "name": "SiAdmin BI SMP — Administrasi Guru Bahasa Indonesia",
+  "short_name": "SiAdmin BI",
+  "description": "Ruang Kerja Administrasi Guru Bahasa Indonesia SMP (Kurikulum Merdeka Fase D) Kelas 7, 8 & 9 — SMPN 1 Gondang.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#07111F",
+  "theme_color": "#07111F",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "web-assets/ic_siadmin_mark.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

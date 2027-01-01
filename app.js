@@ -7,8 +7,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "2.7.0";
-  const BUILD_NUMBER = "20";
+  const VERSION = "2.9.0";
+  const BUILD_NUMBER = "22";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
 
@@ -209,10 +209,10 @@
       <h3>Riwayat Versi &amp; Build</h3>
       <p style="font-size:0.8rem;color:var(--text-muted);">Anda menggunakan versi terbaru <strong>v${VERSION} (Build ${BUILD_NUMBER})</strong></p>
       <ul class="modal-list">
-        <li><strong>Impor Hasil Koreksi LJK Presisi → Rekap Nilai:</strong> 1 klik menarik skor dari mesin LJK tertanam (<code>ljk1</code>) langsung masuk ke Rekap Nilai tanpa duplikat.</li>
-        <li><strong>Template Lembar LJK BI (20/30/40 PG + Esai):</strong> Siap cetak A4/F4 lengkap 4 penanda sudut optik &amp; kop resmi SMPN 1 Gondang.</li>
-        <li><strong>Kalender Agenda Proyek &amp; Bundel Portofolio Siswa (1-Klik PDF):</strong> Kelola tenggat proyek rombel dan cetak portofolio semester lengkap per siswa.</li>
-        <li><strong>Paritas Penuh Web GitHub Pages:</strong> Pencarian Global, Semua Alat, Denah Duduk, Skor Kuis, Cek Tugas, GLS, Mading, 8 Dimensi, Wali Murid, Kartu Ujian, ANBK, Heatmap &amp; Laporan Bulanan Kepsek.</li>
+        <li><strong>Cetak Piagam Juara Batch (Landscape A4):</strong> Hasilkan piagam berbingkai navy-emas bernomor urut otomatis dari seluruh daftar Rekap Prestasi BI.</li>
+        <li><strong>Daftar Hadir &amp; Berita Acara Ruang Ujian:</strong> Otomatis tersinkron dengan urutan nomor bangku dari Label Meja &amp; Denah Ruang Ujian (2 halaman A4 resmi).</li>
+        <li><strong>Analisis Ketercapaian KKTP &amp; Rencana Tindak Lanjut (RTL):</strong> Peta tuntas/remedial/pengayaan dengan batas KKTP fleksibel (70/75/78/80) &amp; draf RTL siap cetak PDF.</li>
+        <li><strong>Mode PWA Offline &amp; Pengingat Tenggat di GitHub Pages:</strong> Pasang ke layar utama ponsel/laptop, tetap berjalan tanpa internet, plus notifikasi tenggat proyek.</li>
       </ul>
       <button type="button" class="btn btn-primary" id="modal-close-ok">Mengerti</button>
     `, (box) => box.querySelector("#modal-close-ok").addEventListener("click", closeModal));
@@ -323,6 +323,11 @@
           <button type="button" class="chip" data-tool="ljk_tpl">Template LJK</button>
           <button type="button" class="chip" data-tool="agenda">Agenda Proyek</button>
           <button type="button" class="chip" data-tool="portfolio">Portofolio PDF</button>
+          <button type="button" class="chip" data-tool="desk_labels">Label Meja</button>
+          <button type="button" class="chip" data-tool="achievements">Prestasi BI</button>
+          <button type="button" class="chip" data-tool="kktp_rtl">KKTP &amp; RTL</button>
+          <button type="button" class="chip" data-tool="pwa_reminders">PWA &amp; Tenggat</button>
+          <button type="button" class="chip" data-tool="cloud_sync">Sync Cloud</button>
           <button type="button" class="chip" data-tool="spinner">Spinner Kelompok</button>
           <button type="button" class="chip" data-tool="seating">Denah Duduk</button>
           <button type="button" class="chip" data-tool="scoreboard">Skor Kuis</button>
@@ -997,8 +1002,13 @@
           <button type="button" class="btn btn-outline" id="btn-lainnya-ljk-tpl">Template LJK BI 20/30/40 PG + Esai (A4/F4)</button>
           <button type="button" class="btn btn-outline" id="btn-lainnya-agenda">Kalender Agenda Proyek &amp; Tenggat Tugas (PDF)</button>
           <button type="button" class="btn btn-outline" id="btn-lainnya-portfolio">Bundel Portofolio Digital Siswa (1-Klik PDF)</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-desk-labels">Label Nama Meja &amp; Denah Ruang Ujian (PDF)</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-achievements">Rekap Prestasi &amp; Piagam Batch BI (PDF)</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-kktp-rtl">Analisis KKTP &amp; Rencana Tindak Lanjut (PDF)</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-pwa">Mode PWA Offline &amp; Pengingat Tenggat</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-cloud-sync">Sinkronisasi Cloud Firebase / Bridge JSON</button>
           <button type="button" class="btn btn-outline" id="btn-lainnya-monthly">Laporan Bulanan Kepala Sekolah (1-Klik PDF)</button>
-          <button type="button" class="btn btn-outline" id="btn-lainnya-all-tools">Semua Alat SiAdmin BI SMP (16 Modul)</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-all-tools">Semua Alat SiAdmin BI SMP (22 Modul)</button>
           <button type="button" class="btn btn-outline" id="btn-open-letter">Generator Surat Aktif, Lomba &amp; Dispensasi (PDF)</button>
           <div class="form-grid cols-2">
             <button type="button" class="btn btn-outline" id="btn-export-json">Ekspor Cadangan JSON</button>
@@ -1039,6 +1049,11 @@
     el.querySelector("#btn-lainnya-ljk-tpl").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openLjkTemplateModal());
     el.querySelector("#btn-lainnya-agenda").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openProjectAgendaModal());
     el.querySelector("#btn-lainnya-portfolio").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openPortfolioModal());
+    el.querySelector("#btn-lainnya-desk-labels").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openDeskLabelsModal());
+    el.querySelector("#btn-lainnya-achievements").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openAchievementsModal());
+    el.querySelector("#btn-lainnya-kktp-rtl").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openKktpRtlModal());
+    el.querySelector("#btn-lainnya-pwa").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openPwaRemindersModal());
+    el.querySelector("#btn-lainnya-cloud-sync").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openCloudSyncModal());
     el.querySelector("#btn-lainnya-monthly").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.runTool("monthly"));
     el.querySelector("#btn-lainnya-all-tools").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openAllToolsModal());
     el.querySelector("#btn-open-letter").addEventListener("click", openLetterModal);

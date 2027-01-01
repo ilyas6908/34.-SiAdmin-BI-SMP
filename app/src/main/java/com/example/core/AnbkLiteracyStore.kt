@@ -230,6 +230,104 @@ object AnbkLiteracyStore {
                     rubricOrExplanation = "Skor penuh jika bahasa santun, mengingatkan untuk menunggu konfirmasi resmi sekolah/Dinas Pendidikan, dan tidak menyalahkan secara kasar."
                 )
             )
+        ),
+        AnbkPacket(
+            id = "anbk_pkt_4_k7",
+            title = "Paket 4 (Kelas 7) — Teks Deskripsi & Multigenre Wisata Lokal",
+            textCategory = "Teks Informasi",
+            targetMinutes = 20,
+            stimulusTitle = "Sejuknya Pagi di Taman Baca & Kebun Bambu Gondang",
+            stimulusBody = """
+                Setiap Sabtu pagi, aroma tanah basah menyambut para pengunjung kebun bambu di kaki perbukitan Gondang. Rumpun bambu yang menjulang membentuk terowongan hijau alami, meredam terik matahari sekaligus memantulkan suara gemerisik daun ketika angin berembus pelan.
+
+                Di sisi timur kebun terdapat gubuk kayu sederhana bernama "Saung Aksara". Rak-rak bambunya menyimpan lebih dari 250 buku cerita rakyat, ensiklopedia alam, dan majalah remaja. Pengunjung boleh membaca sepuasnya tanpa dipungut biaya, asalkan mengembalikan buku ke posisi semula dan tidak mencoret halamannya.
+            """.trimIndent(),
+            questions = listOf(
+                AnbkQuestion(
+                    id = "p4_q1",
+                    type = "PG",
+                    level = "C4 Analisis",
+                    prompt = "Citraan (pancaindra) yang paling dominan pada paragraf pertama teks deskripsi tersebut adalah ...",
+                    options = listOf(
+                        "A. Pengecapan dan perabaan.",
+                        "B. Penciuman, penglihatan, dan pendengaran.",
+                        "C. Hanya penglihatan saja.",
+                        "D. Gerak cepat dan kemarahan."
+                    ),
+                    correctIndices = listOf(1),
+                    rubricOrExplanation = "Frasa 'aroma tanah basah' (penciuman), 'terowongan hijau alami' (penglihatan), dan 'suara gemerisik daun' (pendengaran)."
+                ),
+                AnbkQuestion(
+                    id = "p4_q2",
+                    type = "PG_KOMPLEKS",
+                    level = "C5 Evaluasi",
+                    prompt = "Aturan yang wajib dipatuhi pengunjung Saung Aksara menurut teks adalah ... (Pilih lebih dari satu)",
+                    options = listOf(
+                        "A. Mengembalikan buku ke rak semula setelah selesai membaca.",
+                        "B. Membayar tiket masuk setiap Sabtu pagi.",
+                        "C. Menjaga halaman buku agar tidak dicoret.",
+                        "D. Membawa pulang buku tanpa izin."
+                    ),
+                    correctIndices = listOf(0, 2),
+                    rubricOrExplanation = "Teks menegaskan gratis tanpa biaya, tetapi wajib mengembalikan buku ke posisi semula (A) dan tidak mencoret halamannya (C)."
+                ),
+                AnbkQuestion(
+                    id = "p4_q3",
+                    type = "URAIAN",
+                    level = "C6 Kreasi",
+                    prompt = "Buat dua kalimat deskripsi baru untuk mengajak temanmu berkunjung ke taman baca sekolah!",
+                    rubricOrExplanation = "Skor penuh jika memakai diksi konkret/pancaindra yang hidup dan sesuai ejaan EYD V."
+                )
+            )
+        ),
+        AnbkPacket(
+            id = "anbk_pkt_5_k8",
+            title = "Paket 5 (Kelas 8) — Teks Eksposisi & Poster Bebas Perundungan",
+            textCategory = "Teks Informasi",
+            targetMinutes = 20,
+            stimulusTitle = "Kata Baik Membangun Ruang Kelas yang Aman",
+            stimulusBody = """
+                Perundungan tidak selalu berbentuk kekerasan fisik. Cemoohan di media sosial, menjuluki teman dengan nama yang merendahkan, atau sengaja mengucilkan seseorang dari kelompok belajar termasuk perundungan verbal dan sosial yang dampaknya bisa bertahan bertahun-tahun.
+
+                Sebuah survei literasi karakter di tingkat SMP menunjukkan bahwa siswa yang merasa aman secara emosional memiliki tingkat keaktifan berdiskusi dua kali lebih tinggi dibanding mereka yang takut ditertawakan. Oleh karena itu, membangun budaya saling menghargai—dimulai dari kebiasaan mendengar saat teman berpresentasi dan menegur dengan santun—adalah tanggung jawab bersama seluruh warga sekolah.
+            """.trimIndent(),
+            questions = listOf(
+                AnbkQuestion(
+                    id = "p5_q1",
+                    type = "PG",
+                    level = "C4 Analisis",
+                    prompt = "Tesis (pendapat utama) yang disampaikan penulis dalam teks eksposisi tersebut adalah ...",
+                    options = listOf(
+                        "A. Perundungan hanya terjadi di luar lingkungan sekolah.",
+                        "B. Perundungan verbal dan sosial sama berbahayanya dan perlu dicegah melalui budaya saling menghargai.",
+                        "C. Siswa yang aktif berdiskusi tidak pernah membaca media sosial.",
+                        "D. Menjuluki teman dengan nama ejekan adalah hal yang wajar."
+                    ),
+                    correctIndices = listOf(1),
+                    rubricOrExplanation = "Paragraf pertama mengidentifikasi ragam perundungan nonfisik dan paragraf kedua menegaskan pentingnya rasa aman serta budaya saling menghargai."
+                ),
+                AnbkQuestion(
+                    id = "p5_q2",
+                    type = "PG_KOMPLEKS",
+                    level = "C5 Evaluasi",
+                    prompt = "Tindakan nyata yang sesuai dengan ajakan teks untuk menciptakan kelas yang aman adalah ... (Pilih lebih dari satu)",
+                    options = listOf(
+                        "A. Menyimak dengan sopan ketika teman sedang berpresentasi.",
+                        "B. Menertawakan kesalahan pelafalan teman di depan kelas.",
+                        "C. Menegur perilaku kurang pantas dengan bahasa yang santun.",
+                        "D. Mengucilkan siswa baru dari tugas kelompok."
+                    ),
+                    correctIndices = listOf(0, 2),
+                    rubricOrExplanation = "Paragraf kedua secara eksplisit mencontohkan kebiasaan mendengar saat presentasi (A) dan menegur dengan santun (C)."
+                ),
+                AnbkQuestion(
+                    id = "p5_q3",
+                    type = "URAIAN",
+                    level = "C6 Kreasi",
+                    prompt = "Tuliskan satu slogan positif (6–10 kata) untuk poster anti-perundungan di kelas VIII!",
+                    rubricOrExplanation = "Skor penuh jika persuasif, singkat (6–10 kata), positif, dan bebas unsur ejekan."
+                )
+            )
         )
     )
 

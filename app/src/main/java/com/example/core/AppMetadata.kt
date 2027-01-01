@@ -67,6 +67,31 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "2.9.0",
+            buildNumber = 22,
+            releaseDate = "01 Jan 2027",
+            headline = "Piagam Batch, Daftar Hadir & Berita Acara Ujian, Analisis KKTP/RTL AI & PWA Offline GitHub Pages",
+            highlights = listOf(
+                "Cetak Piagam Juara & Sertifikat Literasi Batch PDF (v2.24): hasilkan seluruh piagam Landscape A4 berbingkai navy-emas bernomor urut otomatis langsung dari Rekap Prestasi BI di Android & GitHub Pages.",
+                "Daftar Hadir & Berita Acara Ruang Ujian Sinkron Label Meja (v2.25): 2 halaman A4 resmi (kolom tanda tangan zig-zag peserta sesuai nomor bangku + formulir berita acara pengawas) langsung dari modal Label Nama Meja.",
+                "Analisis Ketercapaian KKTP & Rencana Tindak Lanjut (RTL) AI (v2.26): pemetaan otomatis materi/siswa di bawah KKTP (70/75/78/80), penyusun RTL via Firebase AI Logic (Android) + draf cepat offline (Android & Web), lengkap cetak PDF resmi.",
+                "Mode PWA Offline Penuh & Pengingat Tenggat di GitHub Pages (v2.27): dilengkapi manifest.webmanifest, Service Worker (sw.js), tombol pasang aplikasi web, dan notifikasi browser tenggat proyek H-7."
+            )
+        ),
+        ReleaseNote(
+            versionName = "2.8.0",
+            buildNumber = 21,
+            releaseDate = "01 Jan 2027",
+            headline = "Label Meja & Denah Ruang Ujian, Rekap Prestasi BI, Bank Soal AKM Kelas 7–9 & Sinkronisasi Cloud Web",
+            highlights = listOf(
+                "Sinkronisasi Cloud & Bridge JSON Web ↔ Android (v2.20): di GitHub Pages guru dapat mengisi konfigurasi Firebase Web milik sendiri (Google Sign-In + Firestore, tersimpan lokal tanpa kunci tertanam & tanpa login anonim) atau memakai jembatan Ekspor/Pulihkan JSON 1-klik.",
+                "Cetak Label Nama Meja (12 kartu/hal. A4) & Denah Pengawas Ruang Ujian (v2.21): tersedia di Android dan GitHub Pages lengkap filter rombel, pilihan 2–5 kolom bangku, nomor peserta otomatis, kop resmi SMPN 1 Gondang, dan blok tanda tangan.",
+                "Rekap Prestasi & Sertifikat Kejuaraan Bahasa Indonesia (v2.22): arsip juara FLS2N, puisi, cerpen, debat, pidato, pantun, jurnalistik & literasi lengkap lampiran foto piagam via Android Photo Picker (tanpa izin penyimpanan luas) dan laporan PDF Kepala Sekolah.",
+                "Bank Soal Teks Multigenre & Tryout AKM Khusus Kelas 7 & 8 (v2.23): AnbkLiteracyStore diperluas menjadi 5 paket (Kelas 7 Deskripsi Wisata Lokal, Kelas 8 Eksposisi Bebas Perundungan, + 3 paket Kelas 9), dan Web GitHub Pages kini mendukung pilihan paket Kelas 7/8/9 + cetak soal & kunci PDF.",
+                "Cadangan lokal JSON (LocalBackupManager) otomatis menyertakan data Rekap Prestasi Bahasa Indonesia."
+            )
+        ),
+        ReleaseNote(
             versionName = "2.7.0",
             buildNumber = 20,
             releaseDate = "01 Jan 2027",
@@ -321,24 +346,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v2.20",
-            title = "Sinkronisasi Dua Arah Firebase Cloud dari Web GitHub Pages",
-            description = "Masuk dengan akun Google langsung di halaman GitHub Pages agar perangkat, jurnal, siswa & nilai benar-benar live-sync dengan ponsel."
+            targetVersion = "v2.28",
+            title = "Widget Layar Utama Android (Jadwal Mengajar & Tenggat Proyek)",
+            description = "Tampilkan jam mengajar hari ini dan hitung mundur agenda proyek terdekat langsung di layar depan ponsel guru."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.21",
-            title = "Cetak Label Nama Meja, Nomor Bangku & Denah Ruang Ujian",
-            description = "Otomatis menghasilkan label meja siap gunting (12/halaman A4) dan denah pengawas ruang ujian dari daftar siswa."
+            targetVersion = "v2.29",
+            title = "Rekap Kehadiran Semester Otomatis & Grafik Komparasi Rombel",
+            description = "Bandingkan persentase Hadir/Sakit/Izin/Alpa antarkelas 7, 8 & 9 per bulan dengan grafik batang interaktif dan ekspor PDF Landscape."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.22",
-            title = "Rekap Prestasi & Sertifikat Kejuaraan Bahasa Indonesia (PDF)",
-            description = "Catat juara FLS2N, lomba puisi, cerpen, debat & pidato lengkap arsip foto piagam serta rekap tahunan untuk Kepala Sekolah."
+            targetVersion = "v2.30",
+            title = "Template Rapor Projek Penguatan Profil Pelajar Pancasila (P5)",
+            description = "Form catatan proses, ceklis dimensi, dan ekspor PDF laporan proyek kokurikuler Fase D siap tanda tangan wali kelas & Kepala Sekolah."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.23",
-            title = "Bank Soal Teks Multigenre & Tryout AKM Khusus Kelas 7 & 8",
-            description = "Perluasan paket literasi membaca model ANBK khusus Kelas VII dan VIII lengkap stimulus bacaan, timer & cetak kunci PDF."
+            targetVersion = "v2.31",
+            title = "Impor Massal Daftar Siswa dari Excel/CSV Pintar (Pratinjau & Validasi)",
+            description = "Deteksi otomatis kolom NISN, Nama, L/P & Kelas beserta pencegahan duplikat sebelum disimpan di Android & GitHub Pages."
         )
     )
 }

@@ -32,6 +32,8 @@ jobs:
           if [ -f web-features.js ]; then cp web-features.js _site/web-features.js; fi
           if [ -d web-assets ]; then cp -r web-assets _site/web-assets; fi
           if [ -f koreksi-ljk.html ]; then cp koreksi-ljk.html _site/koreksi-ljk.html; fi
+          if [ -f manifest.webmanifest ]; then cp manifest.webmanifest _site/manifest.webmanifest; fi
+          if [ -f sw.js ]; then cp sw.js _site/sw.js; fi
           touch _site/.nojekyll
           if [ -f PAKETAPLIKASI.MD ]; then cp PAKETAPLIKASI.MD _site/PAKETAPLIKASI.MD; fi
 

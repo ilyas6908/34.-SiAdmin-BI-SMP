@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.siadminbismp.qvrkmt"
     minSdk = 24
     targetSdk = 37
-    versionCode = 20
-    versionName = "2.7.0"
+    versionCode = 22
+    versionName = "2.9.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
