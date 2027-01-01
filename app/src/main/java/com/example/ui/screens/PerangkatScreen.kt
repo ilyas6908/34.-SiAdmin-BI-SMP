@@ -99,6 +99,7 @@ fun PerangkatScreen(
     var editingDevice by remember { mutableStateOf<TeachingDevice?>(null) }
     var viewingDevice by remember { mutableStateOf<TeachingDevice?>(null) }
     var pendingDelete by remember { mutableStateOf<TeachingDevice?>(null) }
+    var showAiSheet by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -186,15 +187,22 @@ fun PerangkatScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
-                        onClick = { onSeedTemplates(selectedGrade) },
+                        onClick = { showAiSheet = true },
                         modifier = Modifier
                             .weight(1f)
-                            .testTag("load_templates_button"),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                            .testTag("open_ai_assistant_button"),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                     ) {
                         Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Muat Templat Kls $selectedGrade", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Asisten AI", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(
+                        onClick = { onSeedTemplates(selectedGrade) },
+                        modifier = Modifier.testTag("load_templates_button"),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Text("Templat", maxLines = 1)
                     }
                     Button(
                         onClick = {
@@ -208,11 +216,11 @@ fun PerangkatScreen(
                         },
                         enabled = gradeDevices.isNotEmpty(),
                         modifier = Modifier.testTag("print_bundle_button"),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                     ) {
                         Icon(Icons.Rounded.Print, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Cetak PDF", maxLines = 1)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("PDF", maxLines = 1)
                     }
                 }
 
@@ -322,6 +330,16 @@ fun PerangkatScreen(
                 pendingDelete = null
             },
             onDismiss = { pendingDelete = null }
+        )
+    }
+
+    if (showAiSheet) {
+        AiAssistantSheet(
+            initialGrade = selectedGrade,
+            profile = profile,
+            onSaveToDevices = onSaveDevice,
+            onDismiss = { showAiSheet = false },
+            onNotify = onNotify
         )
     }
 }

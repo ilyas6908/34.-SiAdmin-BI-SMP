@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,35 +25,45 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.ai.AiAssistantRepository
+import com.example.core.ExamAnalysisStore
+import com.example.core.ItemAnalysisStore
 import com.example.data.AssessmentRecord
 import com.example.data.AssessmentType
 import com.example.data.AttendanceStatus
@@ -59,6 +73,13 @@ import com.example.data.scorePredicate
 import com.example.ui.components.EmptyStateView
 import com.example.ui.theme.StatusReadyContainer
 import com.example.ui.theme.StatusReadyGreen
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val TAG_LJK = "LjkGraderPane"
 
 private val AnswerChoices = listOf("A", "B", "C", "D")
 private val QuestionCountOptions = listOf(5, 10, 15, 20, 25, 30)
@@ -69,6 +90,7 @@ fun LjkGraderPane(
     students: List<StudentRecord>,
     onSaveAssessment: (AssessmentRecord, () -> Unit) -> Unit,
     onAddFirstStudent: () -> Unit,
+    onOpenAnalysisTab: () -> Unit,
     onNotify: (String) -> Unit
 ) {
     if (students.isEmpty()) {
@@ -86,6 +108,10 @@ fun LjkGraderPane(
         return
     }
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val aiRepo = remember { AiAssistantRepository() }
+
     var selectedStudentId by remember(students) { mutableStateOf(students.first().id) }
     val selectedStudent = students.firstOrNull { it.id == selectedStudentId } ?: students.first()
 
@@ -94,6 +120,10 @@ fun LjkGraderPane(
     var questionCount by remember { mutableIntStateOf(10) }
     var editingModeKey by remember { mutableStateOf(false) } // false = Jawaban Siswa, true = Kunci Jawaban
     var ljkPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    var isScanningAi by remember { mutableStateOf(false) }
+    var scanStatusMessage by remember { mutableStateOf<String?>(null) }
+    var scanErrorMessage by remember { mutableStateOf<String?>(null) }
+    var analysisRevision by remember { mutableIntStateOf(0) }
 
     val answerKeys = remember {
         mutableStateMapOf<Int, String>().apply {
@@ -107,7 +137,9 @@ fun LjkGraderPane(
     ) { uri ->
         if (uri != null) {
             ljkPhotoUri = uri
-            onNotify("Foto LJK dimuat untuk dicocokkan dengan kunci jawaban.")
+            scanStatusMessage = null
+            scanErrorMessage = null
+            onNotify("Foto LJK dimuat. Ketuk Scan AI untuk deteksi otomatis atau centang manual.")
         }
     }
 
@@ -117,6 +149,9 @@ fun LjkGraderPane(
     }
     val answeredCount = (1..questionCount).count { studentAnswers[it] != null }
     val computedScore = if (questionCount > 0) ((correctCount * 100.0) / questionCount).toInt() else 0
+    val itemStats = remember(title, analysisRevision) {
+        ItemAnalysisStore.getStats(context, title)
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp),
@@ -181,6 +216,8 @@ fun LjkGraderPane(
                         OutlinedButton(
                             onClick = {
                                 studentAnswers.clear()
+                                scanStatusMessage = null
+                                scanErrorMessage = null
                                 onNotify("Jawaban siswa dikosongkan.")
                             },
                             modifier = Modifier.testTag("ljk_reset_button")
@@ -189,6 +226,80 @@ fun LjkGraderPane(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Reset")
                         }
+                    }
+
+                    if (ljkPhotoUri != null) {
+                        Button(
+                            onClick = {
+                                val targetUri = ljkPhotoUri ?: return@Button
+                                isScanningAi = true
+                                scanErrorMessage = null
+                                scanStatusMessage = null
+                                scope.launch {
+                                    var bitmap: Bitmap? = null
+                                    try {
+                                        bitmap = withContext(Dispatchers.IO) {
+                                            decodeScaledBitmap(context, targetUri, maxDim = 1024)
+                                        }
+                                        if (bitmap == null) {
+                                            scanErrorMessage = "Gagal membaca berkas foto LJK."
+                                            return@launch
+                                        }
+                                        val result = aiRepo.scanLjkPhoto(bitmap, questionCount)
+                                        studentAnswers.clear()
+                                        result.detectedAnswers.forEach { (qNum, ch) ->
+                                            studentAnswers[qNum] = ch
+                                        }
+                                        scanStatusMessage = "Terdeteksi ${result.detectedAnswers.size}/$questionCount jawaban. ${result.note}"
+                                        onNotify("Pemindaian LJK selesai: ${result.detectedAnswers.size} jawaban terisi.")
+                                    } catch (e: TimeoutCancellationException) {
+                                        Log.e(TAG_LJK, "LJK scan timed out", e)
+                                        scanErrorMessage = "Pemindaian melebihi batas waktu. Coba lagi."
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        Log.e(TAG_LJK, "LJK scan failed", e)
+                                        scanErrorMessage = e.localizedMessage ?: "Gagal memindai foto LJK dengan AI."
+                                    } finally {
+                                        bitmap?.recycle()
+                                        isScanningAi = false
+                                    }
+                                }
+                            },
+                            enabled = !isScanningAi,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("ljk_ai_scan_button")
+                        ) {
+                            if (isScanningAi) {
+                                CircularProgressIndicator(
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Membaca Bulatan LJK...")
+                            } else {
+                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Scan Foto Otomatis (AI)")
+                            }
+                        }
+                    }
+
+                    scanStatusMessage?.let { msg ->
+                        Text(
+                            text = msg,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = StatusReadyGreen
+                        )
+                    }
+                    scanErrorMessage?.let { err ->
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
                     }
                 }
             }
@@ -284,6 +395,9 @@ fun LjkGraderPane(
 
                     Button(
                         onClick = {
+                            val titleFinal = title.ifBlank { "Koreksi LJK" }
+                            val keySnapshot = answerKeys.toMap()
+                            val ansSnapshot = studentAnswers.toMap()
                             onSaveAssessment(
                                 AssessmentRecord(
                                     studentId = selectedStudent.id,
@@ -292,13 +406,32 @@ fun LjkGraderPane(
                                     classGroup = selectedStudent.classGroup,
                                     semester = profile?.semester ?: "Genap",
                                     assessmentType = assessmentType,
-                                    title = title.ifBlank { "Koreksi LJK" },
+                                    title = titleFinal,
                                     score = computedScore,
                                     attendanceStatus = AttendanceStatus.Hadir.name,
                                     notes = "Koreksi LJK: $correctCount benar dari $questionCount soal."
                                 )
                             ) {
+                                ItemAnalysisStore.recordAttempt(
+                                    context = context,
+                                    assessmentTitle = titleFinal,
+                                    questionCount = questionCount,
+                                    answerKeys = keySnapshot,
+                                    studentAnswers = ansSnapshot
+                                )
+                                ExamAnalysisStore.upsertStudentAttempt(
+                                    context = context,
+                                    profile = profile,
+                                    student = selectedStudent,
+                                    assessmentTitle = titleFinal,
+                                    assessmentType = assessmentType,
+                                    questionCount = questionCount,
+                                    answerKeys = keySnapshot,
+                                    studentAnswers = ansSnapshot
+                                )
+                                analysisRevision += 1
                                 studentAnswers.clear()
+                                onNotify("Nilai & jawaban otomatis masuk ke tab Analisis, Remedial & Pengayaan.")
                             }
                         },
                         modifier = Modifier
@@ -308,6 +441,86 @@ fun LjkGraderPane(
                         Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Simpan Nilai (${computedScore}) ke Cloud")
+                    }
+                }
+            }
+        }
+
+        // Item Analysis Summary Card
+        if (itemStats.isNotEmpty()) {
+            item {
+                val hardest = itemStats.sortedBy { it.accuracyPercent }.take(5)
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.BarChart,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
+                            Text(
+                                text = "Analisis Butir Soal (${itemStats.first().total} siswa)",
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = {
+                                    ItemAnalysisStore.clearStats(context, title)
+                                    analysisRevision += 1
+                                }
+                            ) {
+                                Text("Hapus")
+                            }
+                        }
+                        Text(
+                            text = "Soal paling menantang (ketuntasan terendah):",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        hardest.forEach { stat ->
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "No. ${stat.questionNumber} (${stat.correct}/${stat.total} benar)",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = "${stat.accuracyPercent}%",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                        color = if (stat.accuracyPercent >= 70) StatusReadyGreen else MaterialTheme.colorScheme.error
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = { (stat.accuracyPercent / 100f).coerceIn(0f, 1f) },
+                                    color = if (stat.accuracyPercent >= 70) StatusReadyGreen else MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = onOpenAnalysisTab,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("ljk_open_full_analysis_button")
+                        ) {
+                            Icon(Icons.Rounded.BarChart, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Buka Tabel Analisis, Remedial & Pengayaan")
+                        }
                     }
                 }
             }
@@ -386,4 +599,16 @@ fun LjkGraderPane(
             }
         }
     }
+}
+
+private fun decodeScaledBitmap(context: Context, uri: Uri, maxDim: Int): Bitmap? {
+    val raw = context.contentResolver.openInputStream(uri)?.use { stream ->
+        BitmapFactory.decodeStream(stream)
+    } ?: return null
+    val scale = minOf(1f, maxDim.toFloat() / maxOf(raw.width, raw.height).coerceAtLeast(1))
+    val w = (raw.width * scale).toInt().coerceAtLeast(1)
+    val h = (raw.height * scale).toInt().coerceAtLeast(1)
+    val scaled = Bitmap.createScaledBitmap(raw, w, h, true)
+    if (scaled !== raw) raw.recycle()
+    return scaled
 }

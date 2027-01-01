@@ -67,6 +67,31 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "1.3.0",
+            buildNumber = 6,
+            releaseDate = "01 Jan 2027",
+            headline = "Analisis Butir Soal PG, Program Remedial & Pengayaan (PDF 4 Bagian)",
+            highlights = listOf(
+                "Tab baru Analisis di menu Nilai sesuai format Kurikulum Merdeka: 1. Identitas & Ringkasan, 2. Analisis PG (Indeks Kesukaran P = B/JS & Rekomendasi Butir), 3. Program Remedial (Nilai Akhir MAX), dan 4. Program Pengayaan.",
+                "Terhubung otomatis dengan Scan LJK AI: setiap hasil koreksi LJK langsung masuk ke tabel analisis, daftar remedial, dan daftar pengayaan.",
+                "Cetak PDF A4 lengkap 4 bagian (Portrait + Landscape agar tidak terpotong) lengkap dengan Logo Kop, tanggal Indonesia asli, tanda tangan, dan footer standar PAKETAPLIKASI.MD.",
+                "Ekspor CSV menyeluruh untuk seluruh tabel Analisis PG, tingkat kesukaran, remedial, dan pengayaan."
+            )
+        ),
+        ReleaseNote(
+            versionName = "1.2.0",
+            buildNumber = 5,
+            releaseDate = "01 Jan 2027",
+            headline = "Asisten AI, Deskripsi Rapor, Logo Kop PDF, Jadwal & Scan LJK AI",
+            highlights = listOf(
+                "Asisten AI Bahasa Indonesia (Gemini via Firebase AI Logic) untuk membuat contoh teks, soal PG/uraian, LKPD/rubrik, dan pemantik langsung simpan ke Perangkat.",
+                "Tab Rapor baru di menu Nilai: draf deskripsi capaian e-Rapor otomatis dari nilai siswa dengan tombol Haluskan AI.",
+                "Unggah Logo Pemda (kiri) & Logo Sekolah (kanan) di menu Lainnya untuk tampil otomatis di semua kop surat PDF.",
+                "Jadwal mengajar mingguan & pengingat jurnal harian di menu Jurnal dengan tombol cepat Isi Jurnal.",
+                "Scan Foto LJK Otomatis (Gemini Vision) dan statistik Analisis Butir Soal untuk tindak lanjut remedial."
+            )
+        ),
+        ReleaseNote(
             versionName = "1.1.1",
             buildNumber = 4,
             releaseDate = "01 Jan 2027",
@@ -119,24 +144,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v1.2",
-            title = "Asisten Modul Ajar & Rubrik AI",
-            description = "Menyusun pemantik, diferensiasi belajar, LKPD, dan soal asesmen otomatis sesuai topik teks Kelas 7, 8, dan 9."
-        ),
-        RoadmapSuggestion(
-            targetVersion = "v1.3",
-            title = "Deteksi Gelembung LJK Otomatis (OMR)",
-            description = "Pengenalan otomatis lingkaran hitam lembar jawaban menggunakan ML Kit / OpenCV dari kamera langsung."
-        ),
-        RoadmapSuggestion(
             targetVersion = "v1.4",
-            title = "Jadwal Mengajar & Pengingat Jurnal",
-            description = "Tampilan jadwal mingguan interaktif lengkap dengan pengingat mengisi jurnal dan target Prota/Promes."
+            title = "Koreksi Esai & Karya Tulis Siswa via Foto",
+            description = "Foto karangan/teks siswa lalu beri masukan EYD V, kohesi paragraf, dan skor rubrik Bahasa Indonesia secara otomatis."
         ),
         RoadmapSuggestion(
             targetVersion = "v1.5",
-            title = "Logo Kop Surat Sekolah & Berbagi Paket MGMP",
-            description = "Unggah logo resmi sekolah/pemda ke kop surat PDF serta berbagi paket perangkat antar-rekan MGMP."
+            title = "Rekap Kehadiran Bulanan & Grafik Progres",
+            description = "Grafik ketuntasan klasikal per bab/semester dan rekap hadir/sakit/izin/alpha per rombel Kelas 7–9."
+        ),
+        RoadmapSuggestion(
+            targetVersion = "v1.6",
+            title = "Kalender Pendidikan & Hitung Pekan Efektif",
+            description = "Atur hari libur untuk menghitung pekan efektif & JP otomatis ke Prota dan Promes."
+        ),
+        RoadmapSuggestion(
+            targetVersion = "v1.7",
+            title = "Daya Pembeda (DP), Efektivitas Pengecoh & Bank Soal",
+            description = "Tambahkan analisis Daya Pembeda (kelompok atas vs bawah), sebaran opsi pengecoh A/B/C/D, dan simpan soal kategori Dipakai ke Bank Soal."
         )
     )
 }

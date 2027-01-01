@@ -408,7 +408,7 @@
           <div class="brand-sub">Administrasi Guru Bahasa Indonesia • Kurikulum Merdeka</div>
         </div>
       </div>
-      <div class="pill-version">v1.1.1 (Build 4)</div>
+      <div class="pill-version">v1.3.0 (Build 6)</div>
     </div>
   </header>
 
@@ -431,6 +431,7 @@
         <div class="hero-stat"><span>Platform Utama</span><strong>Android (Kotlin/Compose)</strong></div>
         <div class="hero-stat"><span>Navigasi</span><strong>Pill-Style Multi-Device</strong></div>
         <div class="hero-stat"><span>Sinkronisasi Cloud</span><strong>Firebase + Google</strong></div>
+        <div class="hero-stat"><span>Asisten Cerdas</span><strong>Firebase AI Logic</strong></div>
         <div class="hero-stat"><span>Standar Paket</span><strong>PAKETAPLIKASI.MD</strong></div>
       </div>
     </section>
@@ -468,6 +469,10 @@
           <h3>Presensi &amp; Refleksi</h3>
           <p>Lengkapi catatan ketidakhadiran siswa dan refleksi tindak lanjut untuk laporan supervisi.</p>
         </div>
+        <div class="feature-tile">
+          <h3>Jadwal Mengajar &amp; Pengingat</h3>
+          <p>Kelola jadwal mingguan dan terima kartu pengingat harian dengan tombol cepat <strong>Isi Jurnal</strong>.</p>
+        </div>
       </div>
     </section>
 
@@ -485,8 +490,16 @@
           <p>Input nilai 0–100, kehadiran (H/S/I/A), dan ekspor rekap nilai ke CSV siap olah untuk e-Rapor.</p>
         </div>
         <div class="feature-tile">
-          <h3>Koreksi LJK Foto</h3>
-          <p>Pilih foto lembar jawaban via Photo Picker, atur kunci A/B/C/D, hitung skor otomatis &amp; simpan ke Cloud.</p>
+          <h3>Scan LJK AI &amp; Sinkron Otomatis</h3>
+          <p>Deteksi jawaban dari foto LJK secara otomatis (Gemini Vision) dan kirim langsung ke tabel analisis.</p>
+        </div>
+        <div class="feature-tile">
+          <h3>Analisis Soal, Remedial &amp; Pengayaan</h3>
+          <p>Format 4 bagian (Identitas, Analisis PG dengan Indeks Kesukaran P, Remedial MAX, Pengayaan) + cetak PDF Portrait/Landscape.</p>
+        </div>
+        <div class="feature-tile">
+          <h3>Deskripsi Rapor (e-Rapor)</h3>
+          <p>Susun draf deskripsi capaian otomatis dari nilai siswa dan haluskan kalimatnya dengan bantuan AI.</p>
         </div>
       </div>
     </section>
@@ -503,7 +516,7 @@
         </div>
         <p style="font-size:13px; margin-bottom:10px;">
           Seluruh dokumen yang dicetak dari aplikasi <strong>SiAdmin BI SMP</strong> dilengkapi kop
-          sekolah, blok tanda tangan Kepala Sekolah &amp; Guru Bahasa Indonesia, serta footer wajib
+          sekolah (mendukung unggah <strong>Logo Pemda &amp; Logo Sekolah</strong> kiri–kanan), blok tanda tangan Kepala Sekolah &amp; Guru Bahasa Indonesia, serta footer wajib
           di setiap halaman sesuai standar <strong>PAKETAPLIKASI.MD</strong>.
         </p>
         <div class="print-footer-preview">
@@ -553,7 +566,7 @@
     </nav>
     <div class="app-build-strip" id="build-strip" role="button" tabindex="0" aria-label="Lihat catatan pembaruan dan tutup notifikasi">
       <div class="app-build-strip-inner">
-        <span>Build #4 • v1.1.1 — Footer rata tengah + Cek Update, notifikasi hilang saat diklik &amp; footer cetak rapi</span>
+        <span>Build #6 • v1.3.0 — Analisis Butir Soal PG, Remedial (MAX), Pengayaan &amp; Cetak PDF 4 Bagian</span>
         <span>Ketuk untuk tutup</span>
       </div>
     </div>
@@ -561,7 +574,7 @@
       <div class="app-footer-inner">
         <span class="footer-title-line" id="footer-copyright"></span>
         <span class="footer-meta-line">Administrasi Guru Bahasa Indonesia SMP • Kurikulum Merdeka Fase D</span>
-        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v1.1.1 • Build 4 • Cek Update</button>
+        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v1.3.0 • Build 6 • Cek Update</button>
       </div>
     </footer>
   </div>
@@ -569,12 +582,12 @@
   <div class="release-modal-backdrop no-print" id="release-modal" role="dialog" aria-modal="true" aria-labelledby="release-modal-title">
     <div class="release-modal">
       <h3 id="release-modal-title">Riwayat Versi &amp; Build</h3>
-      <p style="font-size:12px; color:var(--text-secondary);">Anda menggunakan versi terbaru <strong>v1.1.1 (Build 4)</strong></p>
+      <p style="font-size:12px; color:var(--text-secondary);">Anda menggunakan versi terbaru <strong>v1.3.0 (Build 6)</strong></p>
       <ul>
-        <li>Notifikasi pembaruan otomatis hilang setelah diklik dan muncul lagi pada build berikutnya.</li>
-        <li>Footer aplikasi rata tengah dilengkapi tombol pill <strong>Cek Update</strong>.</li>
-        <li>Footer cetak dokumen PDF kembali rapi kiri-kanan: nama aplikasi @tahun di kiri, tanggal &amp; waktu cetak di kanan.</li>
-        <li>Tautan share langsung dihapus dari aplikasi dan halaman web.</li>
+        <li><strong>Analisis Butir Soal (Tab Analisis):</strong> Format 4 bagian lengkap — Identitas, Analisis PG (Indeks Kesukaran P &amp; Rekomendasi Butir), Remedial, dan Pengayaan.</li>
+        <li><strong>Terhubung Otomatis dengan LJK AI:</strong> Setiap hasil koreksi LJK langsung masuk ke tabel analisis, daftar remedial (&lt; KKTP), dan pengayaan (≥ batas).</li>
+        <li><strong>Nilai Akhir Remedial Otomatis:</strong> Menghitung <code>MAX(Nilai Awal, Nilai Remedial)</code> serta status <em>TUNTAS / BELUM TUNTAS</em>.</li>
+        <li><strong>Cetak PDF A4 Lengkap:</strong> Halaman Portrait &amp; Landscape otomatis agar tabel lebar tetap rapi tanpa teks terpotong, lengkap dengan footer standar.</li>
       </ul>
       <button type="button" class="btn btn-primary" id="btn-close-modal" style="width:100%;">Mengerti</button>
     </div>
@@ -584,7 +597,7 @@
     (function () {
       const APP_NAME = "SiAdmin BI SMP";
       const DEVELOPER = "Ilyas Auliya Alqarany";
-      const BUILD_NUMBER = "4";
+      const BUILD_NUMBER = "6";
       const DISMISS_KEY = "siadmin_dismissed_build";
       const year = new Date().getFullYear();
       const copyrightText = APP_NAME + " by " + DEVELOPER + " @" + year;

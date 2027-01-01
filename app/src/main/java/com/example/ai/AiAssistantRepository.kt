@@ -1,0 +1,250 @@
+package com.example.ai
+
+import android.graphics.Bitmap
+import android.util.Log
+import com.google.firebase.Firebase
+import com.google.firebase.ai.GenerativeModel
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.QuotaExceededException
+import com.google.firebase.ai.type.RequestTimeoutException
+import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ServerException
+import com.google.firebase.ai.type.ThinkingLevel
+import com.google.firebase.ai.type.content
+import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
+
+private const val TAG = "AiAssistantRepo"
+private const val PRIMARY_TIMEOUT_MS = 25_000L
+private const val FALLBACK_TIMEOUT_MS = 35_000L
+
+private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
+private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
+private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
+    "unavailable",
+    "overloaded",
+    "high demand",
+    "resource exhausted",
+    "resource_exhausted",
+    "quota",
+    "rate limit",
+    "too many requests",
+    "deadline exceeded",
+)
+
+enum class AiContentMode(val label: String, val hint: String) {
+    CONTOH_TEKS("Contoh Teks", "Mis. Teks Deskripsi Pantai/Gunung atau LHO Kantin Sekolah"),
+    SOAL_PG("Soal PG & Uraian", "Mis. Teks Eksplanasi Bencana Alam atau Berita"),
+    LKPD_RUBRIK("LKPD & Rubrik", "Mis. Menulis Pidato Persuasif atau Surat Pribadi"),
+    PEMANTIK_MODUL("Pemantik & Langkah", "Mis. Cerita Fantasi atau Artikel Ilmiah Populer")
+}
+
+data class LjkScanResult(
+    val detectedAnswers: Map<Int, String>,
+    val note: String
+)
+
+/**
+ * Repositori Gemini via Firebase AI Logic (tanpa API key).
+ * Menggunakan gemini-4-hydrogen (LOW) dengan fallback otomatis ke gemini-3.5-flash-lite (MINIMAL).
+ */
+class AiAssistantRepository {
+
+    private val systemPrompt = content {
+        text(
+            "Anda adalah asisten pendamping guru Bahasa Indonesia SMP di Indonesia (Kurikulum Merdeka Fase D: Kelas 7, 8, dan 9). " +
+                "Gunakan bahasa Indonesia baku sesuai EYD V yang rapi, terstruktur, praktis, dan siap disalin ke perangkat ajar atau dokumen cetak."
+        )
+    }
+
+    private fun createTextModel(modelName: String, level: ThinkingLevel): GenerativeModel =
+        Firebase.ai.generativeModel(
+            modelName = modelName,
+            systemInstruction = systemPrompt,
+            generationConfig = generationConfig {
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = level
+                }
+            }
+        )
+
+    private val primaryTextModel by lazy {
+        createTextModel("gemini-4-hydrogen", ThinkingLevel.LOW)
+    }
+
+    private val fallbackTextModel by lazy {
+        createTextModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
+    }
+
+    private val ljkSchema = Schema.obj(
+        properties = mapOf(
+            "answers" to Schema.array(
+                items = Schema.obj(
+                    properties = mapOf(
+                        "number" to Schema.integer(description = "Nomor soal dimulai dari 1"),
+                        "choice" to Schema.string(description = "Pilihan A, B, C, D, atau kosong jika tidak terbaca")
+                    )
+                ),
+                description = "Daftar jawaban siswa yang terdeteksi dari foto LJK"
+            ),
+            "note" to Schema.string(description = "Catatan singkat keterbacaan foto dalam bahasa Indonesia")
+        )
+    )
+
+    private fun createLjkModel(modelName: String, level: ThinkingLevel): GenerativeModel =
+        Firebase.ai.generativeModel(
+            modelName = modelName,
+            generationConfig = generationConfig {
+                responseMimeType = "application/json"
+                responseSchema = ljkSchema
+                maxOutputTokens = 4096
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = level
+                }
+            }
+        )
+
+    private val primaryLjkModel by lazy {
+        createLjkModel("gemini-4-hydrogen", ThinkingLevel.LOW)
+    }
+
+    private val fallbackLjkModel by lazy {
+        createLjkModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
+    }
+
+    private fun isTransientAiFailure(e: Exception): Boolean {
+        if (e is RequestTimeoutException || e is QuotaExceededException) return true
+        if (e is ServerException) {
+            val message = e.message.orEmpty().lowercase()
+            if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
+                return false
+            }
+            return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
+                TRANSIENT_SERVER_ERROR_PHRASES.any { phrase -> phrase in message }
+        }
+        return false
+    }
+
+    private suspend fun <T> runWithFallback(
+        primary: GenerativeModel,
+        fallback: GenerativeModel,
+        block: suspend (GenerativeModel) -> T
+    ): T {
+        try {
+            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!isTransientAiFailure(e)) throw e
+            Log.w(TAG, "Primary model hit transient error; falling back", e)
+        }
+        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
+    }
+
+    suspend fun streamTeachingContent(
+        grade: Int,
+        mode: AiContentMode,
+        topic: String,
+        onChunk: (String) -> Unit
+    ): String {
+        val prompt = when (mode) {
+            AiContentMode.CONTOH_TEKS ->
+                "Buatkan 1 contoh teks Bahasa Indonesia SMP Kelas $grade bertopik \"$topic\" lengkap dengan judul, identifikasi struktur teks, dan 3 catatan kebahasaan (EYD V / diksi) yang mudah dijelaskan kepada siswa."
+            AiContentMode.SOAL_PG ->
+                "Buatkan 5 soal pilihan ganda (A, B, C, D) dan 2 soal uraian HOTS untuk Bahasa Indonesia SMP Kelas $grade bertopik \"$topic\", lengkap dengan kunci jawaban di bagian akhir."
+            AiContentMode.LKPD_RUBRIK ->
+                "Buatkan draf LKPD (Lembar Kerja Peserta Didik) ringkas untuk Bahasa Indonesia SMP Kelas $grade bertopik \"$topic\" beserta rubrik penilaian skala 1–4 (sangat baik hingga perlu bimbingan)."
+            AiContentMode.PEMANTIK_MODUL ->
+                "Buatkan 3 pertanyaan pemantik, tujuan pembelajaran (TP), langkah inti pembelajaran berdiferensiasi (1–2 JP), dan kalimat refleksi siswa untuk Bahasa Indonesia SMP Kelas $grade bertopik \"$topic\"."
+        }
+
+        return runWithFallback(primaryTextModel, fallbackTextModel) { model ->
+            val accumulated = StringBuilder()
+            model.generateContentStream(prompt).collect { chunk ->
+                val delta = chunk.text
+                if (!delta.isNullOrEmpty()) {
+                    accumulated.append(delta)
+                    onChunk(accumulated.toString())
+                }
+            }
+            accumulated.toString()
+        }
+    }
+
+    suspend fun streamRaporDescription(
+        studentName: String,
+        grade: Int,
+        semester: String,
+        averageScore: Double,
+        strongestTitle: String?,
+        weakestTitle: String?,
+        onChunk: (String) -> Unit
+    ): String {
+        val strengthPart = strongestTitle?.let { "Capaian tertinggi pada \"$it\"." }.orEmpty()
+        val growthPart = weakestTitle?.let { "Perlu penguatan lebih lanjut pada \"$it\"." }.orEmpty()
+        val prompt = "Tuliskan 1 paragraf deskripsi capaian kompetensi rapor Kurikulum Merdeka (maksimal 2 kalimat, langsung siap tempel ke e-Rapor, tanpa pembuka/penutup) untuk mata pelajaran Bahasa Indonesia SMP Kelas $grade Semester $semester atas nama $studentName dengan nilai rata-rata ${"%.0f".format(averageScore)}. $strengthPart $growthPart"
+
+        return runWithFallback(primaryTextModel, fallbackTextModel) { model ->
+            val accumulated = StringBuilder()
+            model.generateContentStream(prompt).collect { chunk ->
+                val delta = chunk.text
+                if (!delta.isNullOrEmpty()) {
+                    accumulated.append(delta)
+                    onChunk(accumulated.toString())
+                }
+            }
+            accumulated.toString()
+        }
+    }
+
+    suspend fun scanLjkPhoto(
+        bitmap: Bitmap,
+        questionCount: Int
+    ): LjkScanResult {
+        val promptContent = content {
+            image(bitmap)
+            text(
+                "Analisis foto Lembar Jawaban Komputer (LJK) atau lembar jawaban pilihan ganda ini untuk nomor 1 sampai $questionCount. " +
+                    "Deteksi jawaban siswa yang paling jelas dihitamkan/disilang/dilingkari (A, B, C, atau D). " +
+                    "Jika nomor tidak terlihat atau kosong, isi choice dengan string kosong \"\"."
+            )
+        }
+
+        val jsonText = runWithFallback(primaryLjkModel, fallbackLjkModel) { model ->
+            val buffer = StringBuilder()
+            model.generateContentStream(promptContent).collect { chunk ->
+                buffer.append(chunk.text.orEmpty())
+            }
+            buffer.toString()
+        }
+
+        if (jsonText.isBlank()) {
+            throw IllegalStateException("Respons deteksi LJK kosong dari model AI.")
+        }
+
+        val json = JSONObject(jsonText)
+        val answersArray = json.optJSONArray("answers")
+        val map = mutableMapOf<Int, String>()
+        if (answersArray != null) {
+            for (i in 0 until answersArray.length()) {
+                val obj = answersArray.optJSONObject(i) ?: continue
+                val num = obj.optInt("number", -1)
+                val choice = obj.optString("choice", "").trim().uppercase()
+                if (num in 1..questionCount && choice in listOf("A", "B", "C", "D")) {
+                    map[num] = choice
+                }
+            }
+        }
+        val note = json.optString("note", "Pemindaian selesai.")
+        return LjkScanResult(detectedAnswers = map, note = note)
+    }
+}

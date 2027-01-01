@@ -3,7 +3,11 @@ package com.example.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,7 +27,9 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.School
@@ -33,6 +39,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -41,16 +48,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.core.AppMetadata
+import com.example.print.SchoolLogoStore
 import com.example.data.ActiveSemesterOptions
 import com.example.data.AssessmentRecord
 import com.example.data.GradeLevels
@@ -73,6 +84,22 @@ fun LainnyaScreen(
     onNotify: (String) -> Unit
 ) {
     val context = LocalContext.current
+    var logoRevision by remember { mutableIntStateOf(0) }
+    val leftLogoBmp = remember(logoRevision) { SchoolLogoStore.loadLogoBitmap(context, isLeft = true) }
+    val rightLogoBmp = remember(logoRevision) { SchoolLogoStore.loadLogoBitmap(context, isLeft = false) }
+
+    val leftLogoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null && SchoolLogoStore.saveLogoFromUri(context, uri, isLeft = true)) {
+            logoRevision += 1
+            onNotify("Logo kiri (Pemda/Dinas) berhasil disimpan untuk kop PDF.")
+        }
+    }
+    val rightLogoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null && SchoolLogoStore.saveLogoFromUri(context, uri, isLeft = false)) {
+            logoRevision += 1
+            onNotify("Logo kanan (Sekolah) berhasil disimpan untuk kop PDF.")
+        }
+    }
 
     var teacherName by remember { mutableStateOf(profile?.teacherName.orEmpty()) }
     var teacherNip by remember { mutableStateOf(profile?.teacherNip.orEmpty()) }
@@ -293,6 +320,67 @@ fun LainnyaScreen(
                             .testTag("save_profile_button")
                     ) {
                         Text("Simpan Identitas ke Cloud")
+                    }
+                }
+            }
+        }
+
+        // Logo Kop Surat PDF (Kiri Pemda & Kanan Sekolah)
+        item {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Image, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column {
+                            Text("Logo Kop Surat PDF", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Pilih logo dari galeri (tanpa izin penyimpanan luas) untuk tampil di kop semua dokumen cetak.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        LogoSlotCard(
+                            label = "Logo Kiri (Pemda)",
+                            bitmap = leftLogoBmp,
+                            onPick = {
+                                leftLogoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                            onClear = {
+                                SchoolLogoStore.clearLogo(context, isLeft = true)
+                                logoRevision += 1
+                                onNotify("Logo kiri dihapus.")
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        LogoSlotCard(
+                            label = "Logo Kanan (Sekolah)",
+                            bitmap = rightLogoBmp,
+                            onPick = {
+                                rightLogoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                            onClear = {
+                                SchoolLogoStore.clearLogo(context, isLeft = false)
+                                logoRevision += 1
+                                onNotify("Logo kanan dihapus.")
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
@@ -554,4 +642,60 @@ fun LainnyaScreen(
 private fun copyLinkToClipboard(context: Context, label: String, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
+}
+
+@Composable
+private fun LogoSlotCard(
+    label: String,
+    bitmap: android.graphics.Bitmap?,
+    onPick: () -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = label,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(52.dp)
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Image,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+            Text(label, style = MaterialTheme.typography.labelSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(
+                    onClick = onPick,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(if (bitmap == null) "Pilih" else "Ganti", style = MaterialTheme.typography.labelSmall)
+                }
+                if (bitmap != null) {
+                    IconButton(onClick = onClear) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = "Hapus $label",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

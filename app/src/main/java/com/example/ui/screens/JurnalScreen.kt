@@ -52,6 +52,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.core.DateTimeUtil
+import com.example.core.ScheduleEntry
+import com.example.core.ScheduleStore
 import com.example.data.GradeLevels
 import com.example.data.TeacherProfile
 import com.example.data.TeachingJournal
@@ -73,6 +75,8 @@ fun JurnalScreen(
     var gradeFilter by remember { mutableIntStateOf(0) } // 0 = Semua
     var editingJournal by remember { mutableStateOf<TeachingJournal?>(null) }
     var pendingDelete by remember { mutableStateOf<TeachingJournal?>(null) }
+    var showScheduleSheet by remember { mutableStateOf(false) }
+    var schedules by remember(context) { mutableStateOf(ScheduleStore.loadAll(context)) }
 
     val filtered = remember(journals, gradeFilter) {
         if (gradeFilter == 0) journals else journals.filter { it.grade == gradeFilter }
@@ -150,6 +154,22 @@ fun JurnalScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                item {
+                    TodayScheduleReminderCard(
+                        schedules = schedules,
+                        journals = journals,
+                        onQuickFillJournal = { entry ->
+                            editingJournal = TeachingJournal(
+                                dateIso = DateTimeUtil.todayIso(),
+                                grade = entry.grade,
+                                classGroup = entry.classGroup,
+                                lessonPeriod = entry.lessonPeriod
+                            )
+                        },
+                        onManageSchedule = { showScheduleSheet = true }
+                    )
+                }
+
                 if (filtered.isEmpty()) {
                     item {
                         EmptyStateView(
@@ -267,6 +287,17 @@ fun JurnalScreen(
                 pendingDelete = null
             },
             onDismiss = { pendingDelete = null }
+        )
+    }
+
+    if (showScheduleSheet) {
+        ManageScheduleSheet(
+            schedules = schedules,
+            onSaveAll = { updated ->
+                schedules = updated
+                ScheduleStore.saveAll(context, updated)
+            },
+            onDismiss = { showScheduleSheet = false }
         )
     }
 }

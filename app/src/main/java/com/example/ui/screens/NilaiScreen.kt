@@ -91,8 +91,9 @@ fun NilaiScreen(
     onNotify: (String) -> Unit
 ) {
     val context = LocalContext.current
-    var activeTab by remember { mutableIntStateOf(0) } // 0 = Rekap Nilai, 1 = Daftar Siswa, 2 = Koreksi LJK
+    var activeTab by remember { mutableIntStateOf(0) } // 0 = Nilai, 1 = Siswa, 2 = LJK, 3 = Analisis, 4 = Rapor
     var gradeFilter by remember { mutableIntStateOf(0) }
+    var analysisRefreshKey by remember { mutableIntStateOf(0) }
 
     var editingStudent by remember { mutableStateOf<StudentRecord?>(null) }
     var editingAssessment by remember { mutableStateOf<AssessmentRecord?>(null) }
@@ -143,7 +144,7 @@ fun NilaiScreen(
     Scaffold(
         containerColor = Color.Transparent,
         floatingActionButton = {
-            if (activeTab != 2) {
+            if (activeTab == 0 || activeTab == 1) {
                 FloatingActionButton(
                     onClick = {
                         val g = if (gradeFilter in GradeLevels) gradeFilter else 7
@@ -192,24 +193,39 @@ fun NilaiScreen(
                 Tab(
                     selected = activeTab == 0,
                     onClick = { activeTab = 0 },
-                    text = { Text("Nilai (${assessments.size})", maxLines = 1, fontWeight = if (activeTab == 0) FontWeight.Bold else FontWeight.Medium) },
+                    text = { Text("Nilai", maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = if (activeTab == 0) FontWeight.Bold else FontWeight.Medium) },
                     modifier = Modifier.testTag("nilai_tab_rekap")
                 )
                 Tab(
                     selected = activeTab == 1,
                     onClick = { activeTab = 1 },
-                    text = { Text("Siswa (${students.size})", maxLines = 1, fontWeight = if (activeTab == 1) FontWeight.Bold else FontWeight.Medium) },
+                    text = { Text("Siswa", maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = if (activeTab == 1) FontWeight.Bold else FontWeight.Medium) },
                     modifier = Modifier.testTag("nilai_tab_siswa")
                 )
                 Tab(
                     selected = activeTab == 2,
                     onClick = { activeTab = 2 },
-                    text = { Text("Koreksi LJK", maxLines = 1, fontWeight = if (activeTab == 2) FontWeight.Bold else FontWeight.Medium) },
+                    text = { Text("LJK", maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = if (activeTab == 2) FontWeight.Bold else FontWeight.Medium) },
                     modifier = Modifier.testTag("nilai_tab_ljk")
+                )
+                Tab(
+                    selected = activeTab == 3,
+                    onClick = {
+                        analysisRefreshKey += 1
+                        activeTab = 3
+                    },
+                    text = { Text("Analisis", maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(11.5f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = if (activeTab == 3) FontWeight.Bold else FontWeight.Medium) },
+                    modifier = Modifier.testTag("nilai_tab_analisis")
+                )
+                Tab(
+                    selected = activeTab == 4,
+                    onClick = { activeTab = 4 },
+                    text = { Text("Rapor", maxLines = 1, softWrap = false, fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = if (activeTab == 4) FontWeight.Bold else FontWeight.Medium) },
+                    modifier = Modifier.testTag("nilai_tab_rapor")
                 )
             }
 
-            if (activeTab != 2) {
+            if (activeTab == 0 || activeTab == 1) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -489,6 +505,29 @@ fun NilaiScreen(
                             activeTab = 1
                             editingStudent = StudentRecord(grade = 7, classGroup = "VII-A")
                         },
+                        onOpenAnalysisTab = {
+                            analysisRefreshKey += 1
+                            activeTab = 3
+                        },
+                        onNotify = onNotify
+                    )
+                }
+
+                3 -> {
+                    ExamAnalysisPane(
+                        profile = profile,
+                        students = students,
+                        refreshKey = analysisRefreshKey,
+                        onNotify = onNotify
+                    )
+                }
+
+                4 -> {
+                    RaporDeskripsiPane(
+                        profile = profile,
+                        students = students,
+                        assessments = assessments,
+                        onOpenNilaiTab = { activeTab = 0 },
                         onNotify = onNotify
                     )
                 }

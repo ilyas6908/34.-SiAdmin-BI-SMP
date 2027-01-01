@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.os.Bundle
@@ -51,7 +52,7 @@ object PrintDocumentGenerator {
         val jobName = "${AppMetadata.APP_NAME} - ${device.title.take(40)}"
         val timestamp = DateTimeUtil.nowDownloadTimestamp()
         launchPrint(context, jobName) { pdf ->
-            val writer = PdfPageWriter(pdf, profile, timestamp)
+            val writer = PdfPageWriter(context, pdf, profile, timestamp)
             writer.drawLetterhead()
             writer.drawSectionTitle(
                 "${DeviceCategory.fromRaw(device.category).label.uppercase(Locale("id", "ID"))} • KELAS ${gradeRoman(device.grade)}"
@@ -84,7 +85,7 @@ object PrintDocumentGenerator {
         val jobName = "${AppMetadata.APP_NAME} - Bundel Perangkat Kelas $grade"
         val timestamp = DateTimeUtil.nowDownloadTimestamp()
         launchPrint(context, jobName) { pdf ->
-            val writer = PdfPageWriter(pdf, profile, timestamp)
+            val writer = PdfPageWriter(context, pdf, profile, timestamp)
             writer.drawLetterhead()
             writer.drawSectionTitle("BUNDEL PERANGKAT AJAR BAHASA INDONESIA — KELAS ${gradeRoman(grade)} ($grade)")
             writer.drawKeyValue("Jumlah Dokumen", "${devices.size} perangkat terdaftar")
@@ -124,7 +125,7 @@ object PrintDocumentGenerator {
         val jobName = "${AppMetadata.APP_NAME} - Jurnal Mengajar"
         val timestamp = DateTimeUtil.nowDownloadTimestamp()
         launchPrint(context, jobName) { pdf ->
-            val writer = PdfPageWriter(pdf, profile, timestamp)
+            val writer = PdfPageWriter(context, pdf, profile, timestamp)
             writer.drawLetterhead()
             writer.drawSectionTitle("JURNAL MENGAJAR HARIAN — $gradeFilterLabel")
             writer.drawKeyValue("Total Entri", "${journals.size} pertemuan")
@@ -165,7 +166,7 @@ object PrintDocumentGenerator {
         val jobName = "${AppMetadata.APP_NAME} - Rekap Nilai"
         val timestamp = DateTimeUtil.nowDownloadTimestamp()
         launchPrint(context, jobName) { pdf ->
-            val writer = PdfPageWriter(pdf, profile, timestamp)
+            val writer = PdfPageWriter(context, pdf, profile, timestamp)
             writer.drawLetterhead()
             writer.drawSectionTitle("REKAP NILAI & KEHADIRAN SISWA — $gradeFilterLabel")
 
@@ -274,6 +275,7 @@ object PrintDocumentGenerator {
     }
 
     private class PdfPageWriter(
+        private val context: Context,
         private val pdf: PdfDocument,
         private val profile: TeacherProfile?,
         private val downloadTimestamp: String
@@ -350,6 +352,19 @@ object PrintDocumentGenerator {
             val address = profile?.schoolAddress?.takeIf { it.isNotBlank() } ?: "Alamat Sekolah"
             val year = profile?.academicYear?.takeIf { it.isNotBlank() } ?: "2026/2027"
             val semester = profile?.semester?.takeIf { it.isNotBlank() } ?: "Genap"
+
+            val logoLeft = SchoolLogoStore.loadLogoBitmap(context, isLeft = true)
+            val logoRight = SchoolLogoStore.loadLogoBitmap(context, isLeft = false)
+            val logoSize = 42f
+            logoLeft?.let { bmp ->
+                canvas.drawBitmap(bmp, null, RectF(MARGIN_X, y - 2f, MARGIN_X + logoSize, y - 2f + logoSize), paint)
+                bmp.recycle()
+            }
+            logoRight?.let { bmp ->
+                val rightX = PAGE_WIDTH - MARGIN_X - logoSize
+                canvas.drawBitmap(bmp, null, RectF(rightX, y - 2f, rightX + logoSize, y - 2f + logoSize), paint)
+                bmp.recycle()
+            }
 
             paint.color = inkColor
             paint.textAlign = Paint.Align.CENTER
