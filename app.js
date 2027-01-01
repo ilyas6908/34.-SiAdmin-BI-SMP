@@ -7,8 +7,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "2.5.0";
-  const BUILD_NUMBER = "18";
+  const VERSION = "2.6.0";
+  const BUILD_NUMBER = "19";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
 
@@ -209,10 +209,10 @@
       <h3>Riwayat Versi &amp; Build</h3>
       <p style="font-size:0.8rem;color:var(--text-muted);">Anda menggunakan versi terbaru <strong>v${VERSION} (Build ${BUILD_NUMBER})</strong></p>
       <ul class="modal-list">
+        <li><strong>Koreksi LJK Presisi (by Ilyas) Tertanam Penuh:</strong> Mesin optik LJK ditanam langsung di Android &amp; Web GitHub Pages lengkap pindai foto/kamera, kunci PG/Kompleks/B-S/Isian, sinkron identitas SMPN 1 Gondang &amp; ekspor PDF/Word/Excel/CSV/JSON.</li>
         <li><strong>Tampilan Seragam Semua Device:</strong> Mode Gelap (Biru Tinta Akademik) baku selaras foto aplikasi dengan kontras tinggi.</li>
         <li><strong>Web GitHub Interaktif Penuh:</strong> Seluruh 5 menu pill-style (Beranda, Perangkat, Jurnal, Nilai, Lainnya) aktif penuh dengan <code>localStorage</code>, CSV, JSON &amp; PDF.</li>
-        <li><strong>Bank Majas, Idiom &amp; Peribahasa + Kuis Kilat:</strong> Lengkap arti, contoh &amp; cetak lembar kerja PDF.</li>
-        <li><strong>Ekstrakurikuler, Peer Assessment &amp; Surat Resmi PDF:</strong> Keterangan Aktif, Tugas Lomba &amp; Dispensasi berkop resmi SMPN 1 Gondang.</li>
+        <li><strong>Bank Majas, Ekstrakurikuler &amp; Surat Resmi PDF:</strong> Lengkap kuis kilat, peer assessment &amp; surat Keterangan Aktif/Lomba/Dispensasi.</li>
       </ul>
       <button type="button" class="btn btn-primary" id="modal-close-ok">Mengerti</button>
     `, (box) => box.querySelector("#modal-close-ok").addEventListener("click", closeModal));
@@ -319,6 +319,7 @@
         </div>
 
         <div class="h-scroll">
+          <button type="button" class="chip active" data-tool="ljk">LJK Presisi</button>
           <button type="button" class="chip" data-tool="spinner">Spinner Kelompok</button>
           <button type="button" class="chip" data-tool="timer">Timer Kelas</button>
           <button type="button" class="chip" data-tool="kbbi">KBBI / EYD V</button>
@@ -381,7 +382,8 @@
     }));
     el.querySelectorAll("[data-tool]").forEach((btn) => btn.addEventListener("click", () => {
       const t = btn.dataset.tool;
-      if (t === "spinner") openSpinnerModal();
+      if (t === "ljk") openLjkOverlay();
+      else if (t === "spinner") openSpinnerModal();
       else if (t === "timer") openTimerModal();
       else if (t === "kbbi") openKbbiModal();
       else if (t === "majas") { state.activeTab = "nilai"; state.nilaiSubTab = "majas"; saveState(); setActiveView(); }
@@ -589,8 +591,18 @@
         <div class="h-scroll">
           ${subs.map(([k, lbl]) => `<button type="button" class="chip ${state.nilaiSubTab === k ? "active" : ""}" data-sub="${k}">${lbl}</button>`).join("")}
         </div>
+        <div class="card" style="background:#12243F;border-color:#8C7743;">
+          <div class="card-row">
+            <div>
+              <strong style="color:#FAF6EE;">Koreksi LJK Presisi (by Ilyas)</strong>
+              <p style="font-size:0.76rem;color:#F6EBD0;">Pindai optik kamera/foto, kunci PG/Kompleks/B-S/Isian, analisis butir &amp; ekspor PDF/Word/Excel.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-nilai-open-ljk">Buka LJK</button>
+          </div>
+        </div>
         <div id="nilai-sub-body"></div>
       </div>`;
+    el.querySelector("#btn-nilai-open-ljk").addEventListener("click", openLjkOverlay);
     el.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => {
       state.nilaiSubTab = b.dataset.sub; saveState(); renderNilai(el);
     }));
@@ -964,6 +976,7 @@
 
         <div class="card">
           <h3>Administrasi &amp; Cadangan Data</h3>
+          <button type="button" class="btn btn-primary" id="btn-lainnya-open-ljk">Mesin Koreksi LJK Presisi (by Ilyas)</button>
           <button type="button" class="btn btn-outline" id="btn-open-letter">Generator Surat Aktif, Lomba &amp; Dispensasi (PDF)</button>
           <div class="form-grid cols-2">
             <button type="button" class="btn btn-outline" id="btn-export-json">Ekspor Cadangan JSON</button>
@@ -1000,6 +1013,7 @@
       });
       saveState(); showToast("Identitas sekolah tersimpan."); renderLainnya(el);
     });
+    el.querySelector("#btn-lainnya-open-ljk").addEventListener("click", openLjkOverlay);
     el.querySelector("#btn-open-letter").addEventListener("click", openLetterModal);
     el.querySelector("#btn-export-json").addEventListener("click", () => {
       downloadText(`Cadangan_SiAdmin_BI_SMP_${todayIso()}.json`, JSON.stringify(state, null, 2), "application/json");
@@ -1189,6 +1203,44 @@
   document.getElementById("app-modal").addEventListener("click", (ev) => {
     if (ev.target.id === "app-modal") closeModal();
   });
+
+  function openLjkOverlay() {
+    const overlay = document.getElementById("ljk-overlay");
+    const iframe = document.getElementById("ljk-iframe");
+    if (!iframe.src || !iframe.src.includes("koreksi-ljk.html")) {
+      iframe.src = "koreksi-ljk.html";
+    }
+    overlay.classList.remove("hidden");
+  }
+
+  function closeLjkOverlay() {
+    document.getElementById("ljk-overlay").classList.add("hidden");
+  }
+
+  function syncLjkIdentity() {
+    try {
+      const p = state.profile;
+      const raw = localStorage.getItem("ljk1");
+      const s = raw ? JSON.parse(raw) : {};
+      s.cfg = s.cfg || {};
+      s.cfg.sekolah = p.schoolName;
+      s.cfg.tp = p.academicYear;
+      s.cfg.sem = p.semester;
+      s.cfg.guru = p.teacherName;
+      s.cfg.nipG = p.teacherNip;
+      s.cfg.kepsek = p.principalName;
+      s.cfg.nipK = p.principalNip;
+      localStorage.setItem("ljk1", JSON.stringify(s));
+      const iframe = document.getElementById("ljk-iframe");
+      if (iframe && iframe.contentWindow) iframe.contentWindow.location.reload();
+      showToast(`Identitas ${p.schoolName} disinkronkan ke Koreksi LJK.`);
+    } catch (e) {
+      showToast("Gagal menyinkronkan identitas ke Koreksi LJK.");
+    }
+  }
+
+  document.getElementById("btn-close-ljk").addEventListener("click", closeLjkOverlay);
+  document.getElementById("btn-sync-ljk-id").addEventListener("click", syncLjkIdentity);
 
   try {
     if (localStorage.getItem(DISMISS_KEY) === BUILD_NUMBER) {

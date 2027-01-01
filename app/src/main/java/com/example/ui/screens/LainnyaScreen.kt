@@ -36,6 +36,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Insights
@@ -147,6 +148,7 @@ fun LainnyaScreen(
     var showQrSheet by remember { mutableStateOf(false) }
     var showJpProgressSheet by remember { mutableStateOf(false) }
     var showLetterSheet by remember { mutableStateOf(false) }
+    var showKoreksiLjkEmbedded by remember { mutableStateOf(false) }
     val displaySettings by DisplayPreferencesStore.state.collectAsState()
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
@@ -810,6 +812,16 @@ fun LainnyaScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Surat Keterangan Aktif, Lomba & Dispensasi (PDF)")
                     }
+                    OutlinedButton(
+                        onClick = { showKoreksiLjkEmbedded = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("lainnya_open_ljk_presisi_button")
+                    ) {
+                        Icon(Icons.Rounded.DocumentScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Mesin Koreksi LJK Presisi (by Ilyas)")
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1243,6 +1255,14 @@ fun LainnyaScreen(
             profile = profile,
             students = students,
             onDismiss = { showLetterSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showKoreksiLjkEmbedded) {
+        KoreksiLjkEmbeddedSheet(
+            profile = profile,
+            onDismiss = { showKoreksiLjkEmbedded = false },
             onNotify = onNotify
         )
     }

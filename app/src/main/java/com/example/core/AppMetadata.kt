@@ -67,6 +67,19 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "2.6.0",
+            buildNumber = 19,
+            releaseDate = "01 Jan 2027",
+            headline = "Penanaman Presisi Aplikasi Koreksi LJK (by Ilyas) di Android & GitHub Pages + Bridge Unduhan & Sinkron Identitas",
+            highlights = listOf(
+                "Mesin Koreksi LJK Presisi (koreksi-ljk.html) ditanam utuh tanpa mengubah logika optik, koordinat bulatan, homografi kamera/foto, kunci PG/Kompleks/B-S/Isian, maupun analisis butir soal.",
+                "Tersedia langsung di Android melalui layar penuh WebView (chip Beranda 'LJK Presisi', tab Nilai → Koreksi LJK, Semua Alat Nilai, serta menu Lainnya) lengkap dengan pemilih berkas/foto ganda, izin kamera runtime & cetak PDF langsung.",
+                "Jembatan unduhan native (window.claude → MediaStore Downloads / CreateDocument SAF tanpa izin penyimpanan luas) sehingga seluruh ekspor PDF, Word (DOCX), Excel (XLSX), CSV & JSON dari Koreksi LJK berfungsi mulus di ponsel.",
+                "Tombol Sinkron Identitas 1-klik mengisi nama sekolah SMPN 1 Gondang, TP, Semester, Guru & Kepala Sekolah langsung ke konfigurasi LJK tanpa menghapus kunci jawaban atau hasil yang sudah tersimpan.",
+                "Versi Web GitHub Pages ikut menyertakan koreksi-ljk.html dengan overlay layar penuh, tautan Tab Baru, tombol Sinkron ID, dan fallback unduhan Blob otomatis di browser."
+            )
+        ),
+        ReleaseNote(
             versionName = "2.5.0",
             buildNumber = 18,
             releaseDate = "01 Jan 2027",
@@ -295,24 +308,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v2.12",
-            title = "Sinkronisasi Cloud Langsung dari Web GitHub (Opsional)",
-            description = "Panduan tautan ekspor/impor 1 file JSON antara Android & Web GitHub Pages agar data guru tetap menyatu lintas laptop dan ponsel tanpa ribet."
+            targetVersion = "v2.16",
+            title = "Impor Hasil Koreksi LJK Presisi Langsung ke Rekap Nilai Cloud",
+            description = "Satu tombol menarik hasil koreksi dari mesin LJK tertanam (localStorage) masuk otomatis ke Rekap Nilai & Analisis Butir Firebase Firestore."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.13",
-            title = "Kalender Agenda Kelas & Pengingat Tugas Siswa (PDF)",
-            description = "Jadwal tenggat proyek Bahasa Indonesia per rombel (puisi, cerpen, debat, observasi) lengkap papan pengumuman kelas siap cetak."
+            targetVersion = "v2.17",
+            title = "Template Kartu & Lembar LJK Khusus Bahasa Indonesia (PG + Esai)",
+            description = "Preset cepat LJK 20/30/40 soal Fase D lengkap identitas rombel VII–IX dan kolom skor uraian siap cetak A4/F4."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.14",
-            title = "Bank Soal Teks Multigenre Kelas 7 & 8 (Format AKM)",
-            description = "Perluasan paket tryout literasi membaca model ANBK khusus Kelas 7 dan Kelas 8 melengkapi paket Kelas 9."
+            targetVersion = "v2.18",
+            title = "Kalender Agenda Proyek & Tenggat Tugas Siswa per Rombel (PDF)",
+            description = "Jadwal tenggat proyek puisi, cerpen, debat, dan laporan observasi lengkap papan pengumuman kelas siap cetak."
         ),
         RoadmapSuggestion(
-            targetVersion = "v2.15",
-            title = "Rekap Portofolio Digital Siswa Per Semester (PDF Bundel)",
-            description = "Satu tombol menggabungkan nilai rapor, GLS, karya mading, ekstrakurikuler, 8 Dimensi Lulusan & catatan wali murid per siswa menjadi satu berkas PDF."
+            targetVersion = "v2.19",
+            title = "Rekap Portofolio Digital Siswa Per Semester (1-Klik PDF Bundel)",
+            description = "Menggabungkan nilai rapor, GLS, karya mading, ekskul, 8 Dimensi Lulusan & catatan wali murid per siswa menjadi satu berkas PDF."
         )
     )
 }

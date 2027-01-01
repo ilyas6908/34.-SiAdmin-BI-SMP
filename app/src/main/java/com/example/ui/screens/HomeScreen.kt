@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.EventAvailable
@@ -136,6 +137,7 @@ fun HomeScreen(
     var showLiterarySheet by remember { mutableStateOf(false) }
     var showExtraPeerSheet by remember { mutableStateOf(false) }
     var showLetterSheet by remember { mutableStateOf(false) }
+    var showKoreksiLjkEmbedded by remember { mutableStateOf(false) }
     val allImportedPdfs = remember(devices.size) { ImportedPdfStore.loadAll(context) }
     var countdownRev by remember { mutableIntStateOf(0) }
     val upcomingMilestone = remember(countdownRev) {
@@ -324,6 +326,15 @@ fun HomeScreen(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    OutlinedButton(
+                        onClick = { showKoreksiLjkEmbedded = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_ljk_presisi_button")
+                    ) {
+                        Icon(Icons.Rounded.DocumentScanner, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("LJK Presisi", maxLines = 1)
+                    }
                     OutlinedButton(
                         onClick = { showSpinnerSheet = true },
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
@@ -916,6 +927,14 @@ fun HomeScreen(
             profile = profile,
             students = students,
             onDismiss = { showLetterSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showKoreksiLjkEmbedded) {
+        KoreksiLjkEmbeddedSheet(
+            profile = profile,
+            onDismiss = { showKoreksiLjkEmbedded = false },
             onNotify = onNotify
         )
     }

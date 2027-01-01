@@ -91,15 +91,22 @@ fun LjkGraderPane(
     onSaveAssessment: (AssessmentRecord, () -> Unit) -> Unit,
     onAddFirstStudent: () -> Unit,
     onOpenAnalysisTab: () -> Unit,
-    onNotify: (String) -> Unit
+    onNotify: (String) -> Unit,
+    onOpenPrecisionLjk: () -> Unit = {}
 ) {
     if (students.isEmpty()) {
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                PrecisionLjkBannerCard(onOpenPrecisionLjk = onOpenPrecisionLjk)
+            }
             item {
                 EmptyStateView(
                     icon = Icons.Rounded.DocumentScanner,
                     title = "Tambahkan Siswa Terlebih Dahulu",
-                    description = "Agar hasil koreksi LJK langsung tersimpan ke Rekap Nilai siswa, tambahkan minimal 1 siswa (atau impor dari CSV).",
+                    description = "Agar hasil koreksi LJK AI tersimpan langsung ke Rekap Nilai siswa, tambahkan minimal 1 siswa (atau gunakan Koreksi LJK Presisi di atas secara mandiri).",
                     primaryActionLabel = "Tambah Siswa",
                     onPrimaryAction = onAddFirstStudent
                 )
@@ -157,6 +164,9 @@ fun LjkGraderPane(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item {
+            PrecisionLjkBannerCard(onOpenPrecisionLjk = onOpenPrecisionLjk)
+        }
         // Photo Reference Card (Zero-Permission Android Photo Picker)
         item {
             Surface(
@@ -612,3 +622,53 @@ private fun decodeScaledBitmap(context: Context, uri: Uri, maxDim: Int): Bitmap?
     if (scaled !== raw) raw.recycle()
     return scaled
 }
+
+@Composable
+private fun PrecisionLjkBannerCard(onOpenPrecisionLjk: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = com.example.ui.theme.InkBlueDeep,
+        border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFF8C7743)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.DocumentScanner,
+                    contentDescription = null,
+                    tint = androidx.compose.ui.graphics.Color(0xFFE6C875),
+                    modifier = Modifier.size(26.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Koreksi LJK Presisi (by Ilyas)",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = androidx.compose.ui.graphics.Color(0xFFFAF6EE)
+                    )
+                    Text(
+                        text = "Mesin LJK optik tertanam penuh: pindai kamera/foto, kunci PG/Kompleks/B-S/Isian, analisis butir & ekspor PDF/Word/Excel.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = androidx.compose.ui.graphics.Color(0xFFF6EBD0).copy(alpha = 0.88f)
+                    )
+                }
+            }
+            Button(
+                onClick = onOpenPrecisionLjk,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ljk_tab_open_precision_button")
+            ) {
+                Icon(Icons.Rounded.DocumentScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Buka Koreksi LJK Presisi")
+            }
+        }
+    }
+}
+

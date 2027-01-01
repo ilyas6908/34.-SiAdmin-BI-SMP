@@ -152,6 +152,7 @@ fun NilaiScreen(
     var showLiterarySheet by remember { mutableStateOf(false) }
     var showExtraPeerSheet by remember { mutableStateOf(false) }
     var showLetterSheet by remember { mutableStateOf(false) }
+    var showKoreksiLjkEmbedded by remember { mutableStateOf(false) }
     var showAllToolsSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(pendingSubTab, pendingAction) {
@@ -784,7 +785,8 @@ fun NilaiScreen(
                             analysisRefreshKey += 1
                             activeTab = 3
                         },
-                        onNotify = onNotify
+                        onNotify = onNotify,
+                        onOpenPrecisionLjk = { showKoreksiLjkEmbedded = true }
                     )
                 }
 
@@ -1087,12 +1089,21 @@ fun NilaiScreen(
         )
     }
 
+    if (showKoreksiLjkEmbedded) {
+        KoreksiLjkEmbeddedSheet(
+            profile = profile,
+            onDismiss = { showKoreksiLjkEmbedded = false },
+            onNotify = onNotify
+        )
+    }
+
     if (showAllToolsSheet) {
         NilaiAllToolsSheet(
             onDismiss = { showAllToolsSheet = false },
             onSelectTool = { key ->
                 showAllToolsSheet = false
                 when (key) {
+                    "ljk_presisi" -> showKoreksiLjkEmbedded = true
                     "heatmap" -> showHeatmapSheet = true
                     "jp_progress" -> showJpProgressSheet = true
                     "anbk" -> showAnbkSheet = true
@@ -1134,6 +1145,7 @@ private fun NilaiAllToolsSheet(
     val sections = remember {
         listOf(
             "Penilaian & Rapor" to listOf(
+                Triple("ljk_presisi", "Koreksi LJK Presisi", "Mesin LJK by Ilyas (PDF/Word/Excel)"),
                 Triple("heatmap", "Heatmap TP / Rombel", "Peta panas ketuntasan per materi"),
                 Triple("jp_progress", "Progres Prota/Promes", "Realisasi JP jurnal vs target"),
                 Triple("anbk", "Tryout ANBK HOTS", "Stimulus panjang, timer & PDF"),

@@ -556,6 +556,54 @@
       box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
     }
 
+    /* ================= EMBEDDED KOREKSI LJK OVERLAY ================= */
+    .ljk-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #07111F;
+      display: flex;
+      flex-direction: column;
+    }
+    .ljk-overlay-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #12243F;
+      border-bottom: 1px solid #2D4F7C;
+      color: #FAF6EE;
+    }
+    .ljk-overlay-title {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .ljk-overlay-title strong {
+      font-size: 0.92rem;
+      color: #FAF6EE;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ljk-overlay-title span {
+      font-size: 0.72rem;
+      color: #E0C06E;
+    }
+    .ljk-overlay-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .ljk-overlay-frame {
+      flex: 1;
+      width: 100%;
+      border: 0;
+      background: #FFFFFF;
+    }
+
     /* ================= PRINT DOCUMENT (A4 OFFICIAL PDF) ================= */
     #print-area { display: none; }
     @media print {
@@ -693,7 +741,7 @@
     </nav>
     <div class="app-build-strip" id="build-strip" role="button" tabindex="0">
       <div class="app-build-strip-inner">
-        <span class="strip-text">Build #18 • v2.5.0 — Tampilan Seragam, Web GitHub Aktif Penuh, Majas, Ekskul &amp; Surat Resmi</span>
+        <span class="strip-text">Build #19 • v2.6.0 — Koreksi LJK Presisi (by Ilyas) Tertanam Penuh di Android &amp; Web</span>
         <span>&rsaquo;</span>
       </div>
     </div>
@@ -702,9 +750,25 @@
         <span class="footer-title-line" id="footer-copyright"></span>
         <span class="footer-meta-line" id="footer-school-line"></span>
         <span class="footer-meta-line" id="footer-teacher-line"></span>
-        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v2.5.0 • Build 18 • Cek Update</button>
+        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v2.6.0 • Build 19 • Cek Update</button>
       </div>
     </footer>
+  </div>
+
+  <!-- ================= EMBEDDED KOREKSI LJK OVERLAY ================= -->
+  <div id="ljk-overlay" class="ljk-overlay hidden" role="dialog" aria-modal="true" aria-label="Koreksi LJK Presisi">
+    <div class="ljk-overlay-bar">
+      <div class="ljk-overlay-title">
+        <strong>Koreksi LJK Presisi</strong>
+        <span>by Ilyas • Lokal, Kamera &amp; Ekspor PDF/Word/Excel</span>
+      </div>
+      <div class="ljk-overlay-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-sync-ljk-id" style="color:#E0C06E;border-color:#8C7743;">Sinkron ID</button>
+        <a href="koreksi-ljk.html" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="color:#FAF6EE;border-color:#2D4F7C;text-decoration:none;">Tab Baru</a>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-close-ljk">Tutup</button>
+      </div>
+    </div>
+    <iframe id="ljk-iframe" class="ljk-overlay-frame" title="Mesin Koreksi LJK Presisi" allow="camera; clipboard-write"></iframe>
   </div>
 
   <!-- ================= MODALS & TOAST ================= -->

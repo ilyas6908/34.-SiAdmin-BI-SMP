@@ -30,6 +30,7 @@ jobs:
           cp index.html _site/index.html
           if [ -f app.js ]; then cp app.js _site/app.js; fi
           if [ -d web-assets ]; then cp -r web-assets _site/web-assets; fi
+          if [ -f koreksi-ljk.html ]; then cp koreksi-ljk.html _site/koreksi-ljk.html; fi
           touch _site/.nojekyll
           if [ -f PAKETAPLIKASI.MD ]; then cp PAKETAPLIKASI.MD _site/PAKETAPLIKASI.MD; fi
 
