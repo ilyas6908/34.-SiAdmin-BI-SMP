@@ -17,16 +17,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.EventAvailable
+import androidx.compose.material.icons.rounded.EventSeat
+import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.Grading
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -96,6 +105,13 @@ fun HomeScreen(
     val readyCount = devices.count { it.status == "Siap" }
     val avgScore = if (assessments.isNotEmpty()) assessments.map { it.score }.average() else 0.0
     var showCountdownSheet by remember { mutableStateOf(false) }
+    var showSpinnerSheet by remember { mutableStateOf(false) }
+    var showSeatingSheet by remember { mutableStateOf(false) }
+    var showAttendanceSheet by remember { mutableStateOf(false) }
+    var showCounselingSheet by remember { mutableStateOf(false) }
+    var showTimerDialog by remember { mutableStateOf(false) }
+    var showTaskSheet by remember { mutableStateOf(false) }
+    var showMindMapSheet by remember { mutableStateOf(false) }
     var countdownRev by remember { mutableIntStateOf(0) }
     val upcomingMilestone = remember(countdownRev) {
         ExamCountdownStore.loadAll(context)
@@ -266,6 +282,86 @@ fun HomeScreen(
                         contentDescription = "Buka jadwal ujian",
                         tint = MaterialTheme.colorScheme.primary
                     )
+                }
+            }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Alat Kelas Cepat",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { showSpinnerSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_spinner_button")
+                    ) {
+                        Icon(Icons.Rounded.Casino, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Spinner & Kelompok", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showSeatingSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_seating_button")
+                    ) {
+                        Icon(Icons.Rounded.EventSeat, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Denah Duduk", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showAttendanceSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_attendance_button")
+                    ) {
+                        Icon(Icons.Rounded.Checklist, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Presensi", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showCounselingSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_counseling_button")
+                    ) {
+                        Icon(Icons.Rounded.Psychology, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Konseling", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showTimerDialog = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_timer_button")
+                    ) {
+                        Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Timer", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showTaskSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_tasks_button")
+                    ) {
+                        Icon(Icons.Rounded.FactCheck, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Cek Tugas", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showMindMapSheet = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("home_quick_mindmap_button")
+                    ) {
+                        Icon(Icons.Rounded.AccountTree, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Mind Map", maxLines = 1)
+                    }
                 }
             }
         }
@@ -532,6 +628,66 @@ fun HomeScreen(
         ExamCountdownSheet(
             onDismiss = { showCountdownSheet = false },
             onChanged = { countdownRev += 1 },
+            onNotify = onNotify
+        )
+    }
+
+    if (showSpinnerSheet) {
+        SpinnerGroupSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showSpinnerSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showSeatingSheet) {
+        SeatingChartSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showSeatingSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showAttendanceSheet) {
+        DailyAttendanceSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showAttendanceSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showCounselingSheet) {
+        CounselingLogSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showCounselingSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showTimerDialog) {
+        ClassTimerDialog(
+            onDismiss = { showTimerDialog = false }
+        )
+    }
+
+    if (showTaskSheet) {
+        TaskChecklistSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showTaskSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showMindMapSheet) {
+        MindMapSheet(
+            defaultGrade = 7,
+            profile = profile,
+            onDismiss = { showMindMapSheet = false },
             onNotify = onNotify
         )
     }

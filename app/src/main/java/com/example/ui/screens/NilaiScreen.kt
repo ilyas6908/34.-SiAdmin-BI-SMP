@@ -27,16 +27,22 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.ContactMail
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.EventSeat
+import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.Grading
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.WorkspacePremium
@@ -117,6 +123,12 @@ fun NilaiScreen(
     var showTrendSheet by remember { mutableStateOf(false) }
     var showParentSheet by remember { mutableStateOf(false) }
     var showLiteracySheet by remember { mutableStateOf(false) }
+    var showSpinnerSheet by remember { mutableStateOf(false) }
+    var showSeatingSheet by remember { mutableStateOf(false) }
+    var showAttendanceSheet by remember { mutableStateOf(false) }
+    var showCounselingSheet by remember { mutableStateOf(false) }
+    var showTaskSheet by remember { mutableStateOf(false) }
+    var showTimerDialog by remember { mutableStateOf(false) }
 
     val filteredStudents = remember(students, gradeFilter) {
         if (gradeFilter == 0) students else students.filter { it.grade == gradeFilter }
@@ -364,6 +376,60 @@ fun NilaiScreen(
                             Text("GLS", maxLines = 1)
                         }
                         OutlinedButton(
+                            onClick = { showSpinnerSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_spinner_group_button")
+                        ) {
+                            Icon(Icons.Rounded.Casino, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Spinner", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showSeatingSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_seating_chart_button")
+                        ) {
+                            Icon(Icons.Rounded.EventSeat, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Denah", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showAttendanceSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_daily_attendance_button")
+                        ) {
+                            Icon(Icons.Rounded.Checklist, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Presensi", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showCounselingSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_counseling_log_button")
+                        ) {
+                            Icon(Icons.Rounded.Psychology, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Konseling", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showTaskSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_task_checklist_button")
+                        ) {
+                            Icon(Icons.Rounded.FactCheck, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Cek Tugas", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showTimerDialog = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_class_timer_button")
+                        ) {
+                            Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Timer", maxLines = 1)
+                        }
+                        OutlinedButton(
                             onClick = {
                                 exportCsvLauncher.launch("rekap-nilai-siadmin-bi-smp.csv")
                             },
@@ -515,6 +581,7 @@ fun NilaiScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp, vertical = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -523,13 +590,38 @@ fun NilaiScreen(
                                 importCsvLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain"))
                             },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("import_csv_students_button")
+                            modifier = Modifier.testTag("import_csv_students_button")
                         ) {
                             Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Impor Daftar Siswa dari CSV (Nama, NISN, JK, Kelas, Rombel)")
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Impor CSV", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showSpinnerSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("siswa_spinner_button")
+                        ) {
+                            Icon(Icons.Rounded.Casino, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Spinner & Kelompok", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showSeatingSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("siswa_seating_button")
+                        ) {
+                            Icon(Icons.Rounded.EventSeat, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Denah Duduk", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showAttendanceSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("siswa_attendance_button")
+                        ) {
+                            Icon(Icons.Rounded.Checklist, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Presensi", maxLines = 1)
                         }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -752,6 +844,57 @@ fun NilaiScreen(
             students = filteredStudents.ifEmpty { students },
             onDismiss = { showLiteracySheet = false },
             onNotify = onNotify
+        )
+    }
+
+    if (showSpinnerSheet) {
+        SpinnerGroupSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showSpinnerSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showSeatingSheet) {
+        SeatingChartSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showSeatingSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showAttendanceSheet) {
+        DailyAttendanceSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showAttendanceSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showCounselingSheet) {
+        CounselingLogSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showCounselingSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showTaskSheet) {
+        TaskChecklistSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showTaskSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showTimerDialog) {
+        ClassTimerDialog(
+            onDismiss = { showTimerDialog = false }
         )
     }
 }

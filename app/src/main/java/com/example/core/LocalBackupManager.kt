@@ -42,7 +42,14 @@ object LocalBackupManager {
         PrefSpec(ExamCountdownStore.PREFS_NAME, listOf(ExamCountdownStore.KEY_MILESTONES)),
         PrefSpec(FlashcardStore.PREFS_NAME, listOf(FlashcardStore.KEY_DECKS)),
         PrefSpec(LiteracyLogStore.PREFS_NAME, listOf(LiteracyLogStore.KEY_LOGS)),
-        PrefSpec(BlueprintStore.PREFS_NAME, listOf(BlueprintStore.KEY_DOCS))
+        PrefSpec(BlueprintStore.PREFS_NAME, listOf(BlueprintStore.KEY_DOCS)),
+        PrefSpec(SpinnerHistoryStore.PREFS_NAME, listOf(SpinnerHistoryStore.KEY_GROUPS, SpinnerHistoryStore.KEY_PICKS)),
+        PrefSpec(SeatingChartStore.PREFS_NAME, listOf(SeatingChartStore.KEY_CHARTS)),
+        PrefSpec(DailyAttendanceStore.PREFS_NAME, listOf(DailyAttendanceStore.KEY_ENTRIES)),
+        PrefSpec(ExamAdminStore.PREFS_NAME, listOf(ExamAdminStore.KEY_DOCS)),
+        PrefSpec(CounselingLogStore.PREFS_NAME, listOf(CounselingLogStore.KEY_LOGS)),
+        PrefSpec(TaskChecklistStore.PREFS_NAME, listOf(TaskChecklistStore.KEY_TASKS)),
+        PrefSpec(MindMapStore.PREFS_NAME, listOf(MindMapStore.KEY_DOCS))
     )
 
     fun exportBackupJson(context: Context): String {

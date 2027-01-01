@@ -74,7 +74,10 @@ fun RaporDeskripsiPane(
 
     val studentSummaries = remember(students, assessments) {
         students.mapNotNull { st ->
-            val recs = assessments.filter { it.studentId == st.id }
+            val recs = assessments.filter {
+                it.studentId == st.id ||
+                    (it.studentId.isBlank() && it.studentName.equals(st.fullName, ignoreCase = true))
+            }
             if (recs.isEmpty()) return@mapNotNull null
             val avg = recs.map { it.score }.average()
             val best = recs.maxByOrNull { it.score }

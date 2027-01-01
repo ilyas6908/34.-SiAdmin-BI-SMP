@@ -26,7 +26,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Assignment
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -116,6 +118,8 @@ fun LainnyaScreen(
     var pendingRestoreJson by remember { mutableStateOf<String?>(null) }
     var pendingRestoreSummary by remember { mutableStateOf<BackupSummary?>(null) }
     var showArchiveSheet by remember { mutableStateOf(false) }
+    var showExamAdminSheet by remember { mutableStateOf(false) }
+    var showExamCardsSheet by remember { mutableStateOf(false) }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -485,6 +489,26 @@ fun LainnyaScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Bundel Supervisi Kepsek (1 Klik PDF)")
                     }
+                    OutlinedButton(
+                        onClick = { showExamAdminSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_exam_admin_button")
+                    ) {
+                        Icon(Icons.Rounded.Assignment, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Berita Acara & Surat Tugas Ujian (PDF)")
+                    }
+                    OutlinedButton(
+                        onClick = { showExamCardsSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_exam_cards_button")
+                    ) {
+                        Icon(Icons.Rounded.Badge, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Kartu Peserta Ujian STS/SAS/SAT (PDF)")
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -843,6 +867,24 @@ fun LainnyaScreen(
             onSaveStudent = onSaveStudent,
             onDeleteStudent = onDeleteStudent,
             onDismiss = { showArchiveSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showExamAdminSheet) {
+        ExamAdminSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showExamAdminSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showExamCardsSheet) {
+        ExamCardsSheet(
+            profile = profile,
+            students = students,
+            onDismiss = { showExamCardsSheet = false },
             onNotify = onNotify
         )
     }

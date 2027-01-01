@@ -47,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -84,6 +85,11 @@ fun JurnalScreen(
     var pendingDelete by remember { mutableStateOf<TeachingJournal?>(null) }
     var showScheduleSheet by remember { mutableStateOf(false) }
     var schedules by remember(context) { mutableStateOf(ScheduleStore.loadAll(context)) }
+    LaunchedEffect(showScheduleSheet) {
+        if (!showScheduleSheet) {
+            schedules = ScheduleStore.loadAll(context)
+        }
+    }
 
     val filtered = remember(journals, gradeFilter) {
         if (gradeFilter == 0) journals else journals.filter { it.grade == gradeFilter }
@@ -281,7 +287,8 @@ fun JurnalScreen(
             onDismiss = { editingJournal = null },
             onSave = { updated ->
                 onSaveJournal(updated) { editingJournal = null }
-            }
+            },
+            onNotify = onNotify
         )
     }
 
@@ -314,7 +321,8 @@ fun JurnalScreen(
 private fun JournalEditorSheet(
     initial: TeachingJournal,
     onDismiss: () -> Unit,
-    onSave: (TeachingJournal) -> Unit
+    onSave: (TeachingJournal) -> Unit,
+    onNotify: (String) -> Unit
 ) {
     var dateIso by remember { mutableStateOf(initial.dateIso.ifBlank { DateTimeUtil.todayIso() }) }
     var grade by remember { mutableIntStateOf(initial.grade) }
@@ -411,7 +419,7 @@ private fun JournalEditorSheet(
                 try {
                     speechLauncher.launch(intent)
                 } catch (_: ActivityNotFoundException) {
-                    // Device has no system speech recognizer installed
+                    onNotify("Fitur dikte suara belum tersedia pada perangkat ini.")
                 }
             }
 

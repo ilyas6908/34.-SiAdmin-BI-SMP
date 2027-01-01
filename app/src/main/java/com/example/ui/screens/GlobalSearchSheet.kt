@@ -32,8 +32,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.core.CounselingLogStore
+import com.example.core.ImportedPdfStore
 import com.example.core.LiteracyLogStore
+import com.example.core.MindMapStore
 import com.example.core.QuestionBankStore
+import com.example.core.TaskChecklistStore
 import com.example.data.AssessmentRecord
 import com.example.data.StudentRecord
 import com.example.data.TeachingDevice
@@ -61,8 +65,12 @@ fun GlobalSearchSheet(
     var query by remember { mutableStateOf("") }
     val bankItems = remember { QuestionBankStore.loadAll(context) }
     val glsItems = remember { LiteracyLogStore.loadAll(context) }
+    val counselingItems = remember { CounselingLogStore.loadAll(context) }
+    val importedPdfs = remember { ImportedPdfStore.loadAll(context) }
+    val mindMaps = remember { MindMapStore.loadAll(context) }
+    val taskChecklists = remember { TaskChecklistStore.loadAll(context) }
 
-    val hits = remember(query, devices, journals, students, assessments, bankItems, glsItems) {
+    val hits = remember(query, devices, journals, students, assessments, bankItems, glsItems, counselingItems, importedPdfs, mindMaps, taskChecklists) {
         val q = query.trim().lowercase()
         val out = mutableListOf<SearchHit>()
         if (q.isEmpty()) return@remember emptyList()
@@ -73,17 +81,29 @@ fun GlobalSearchSheet(
         devices.filter { it.title.lowercase().contains(q) || it.category.lowercase().contains(q) }
             .take(5).forEach { out.add(SearchHit("dv_${it.id}", "Perangkat", it.title, "Kelas ${it.grade} • ${it.semester}", "perangkat")) }
 
+        importedPdfs.filter { it.title.lowercase().contains(q) || it.originalFileName.lowercase().contains(q) || it.category.lowercase().contains(q) }
+            .take(4).forEach { out.add(SearchHit("pdf_${it.id}", "PDF Asli", it.title, "Kelas ${it.grade} • ${ImportedPdfStore.formatBytes(it.fileSizeBytes)} • ${it.pageCount} hal.", "perangkat")) }
+
+        mindMaps.filter { it.topic.lowercase().contains(q) || it.textType.lowercase().contains(q) || it.centralIdea.lowercase().contains(q) }
+            .take(4).forEach { out.add(SearchHit("mm_${it.id}", "Mind Map", it.topic, "Kelas ${it.grade} • ${it.textType}", "perangkat")) }
+
         journals.filter { it.topic.lowercase().contains(q) || it.classGroup.lowercase().contains(q) }
             .take(5).forEach { out.add(SearchHit("jr_${it.id}", "Jurnal", it.topic, "${it.classGroup} • ${it.dateIso}", "jurnal")) }
 
         assessments.filter { it.studentName.lowercase().contains(q) || it.title.lowercase().contains(q) }
             .take(5).forEach { out.add(SearchHit("as_${it.id}", "Nilai", "${it.studentName} — ${it.score}", "${it.assessmentType}: ${it.title}", "nilai")) }
 
+        taskChecklists.filter { it.title.lowercase().contains(q) || it.classGroup.lowercase().contains(q) || it.taskType.lowercase().contains(q) }
+            .take(4).forEach { out.add(SearchHit("tk_${it.id}", "Tugas", it.title, "${it.classGroup} • ${it.taskType}", "nilai")) }
+
         bankItems.filter { it.questionText.lowercase().contains(q) || it.topic.lowercase().contains(q) }
             .take(4).forEach { out.add(SearchHit("bk_${it.id}", "Bank Soal", it.topic.ifBlank { "Butir Soal" }, "Kelas ${it.grade} • ${it.difficultyLabel}", "nilai")) }
 
         glsItems.filter { it.bookTitle.lowercase().contains(q) || it.studentName.lowercase().contains(q) }
             .take(4).forEach { out.add(SearchHit("gl_${it.id}", "GLS", it.bookTitle, "${it.studentName} (${it.classGroup})", "nilai")) }
+
+        counselingItems.filter { it.studentName.lowercase().contains(q) || it.description.lowercase().contains(q) || it.category.lowercase().contains(q) }
+            .take(4).forEach { out.add(SearchHit("cs_${it.id}", it.entryType, it.studentName, "${it.classGroup} • ${it.category}", "nilai")) }
 
         out
     }

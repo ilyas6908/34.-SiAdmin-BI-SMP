@@ -80,6 +80,16 @@ data class GeneratedBlueprintRow(
     val answerKey: String
 )
 
+data class GeneratedMindMapBranch(
+    val title: String,
+    val points: List<String>
+)
+
+data class GeneratedMindMapResult(
+    val centralIdea: String,
+    val branches: List<GeneratedMindMapBranch>
+)
+
 /**
  * Repositori Gemini via Firebase AI Logic (tanpa API key).
  * Menggunakan gemini-4-hydrogen (LOW) dengan fallback otomatis ke gemini-3.5-flash-lite (MINIMAL).
@@ -258,6 +268,46 @@ class AiAssistantRepository {
 
     private val fallbackBlueprintModel by lazy {
         createBlueprintModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
+    }
+
+    private val mindMapSchema = Schema.obj(
+        properties = mapOf(
+            "centralIdea" to Schema.string(description = "Gagasan utama atau fokus topik teks dalam 1 kalimat ringkas"),
+            "branches" to Schema.array(
+                items = Schema.obj(
+                    properties = mapOf(
+                        "title" to Schema.string(description = "Nama cabang/bagian struktur teks (mis. Identifikasi, Deskripsi Bagian, Penutup)"),
+                        "points" to Schema.array(
+                            items = Schema.string(description = "Poin rincian atau pertanyaan pemandu singkat"),
+                            description = "3 sampai 4 poin rincian singkat"
+                        )
+                    )
+                ),
+                description = "4 cabang utama peta pikiran dan kerangka teks"
+            )
+        )
+    )
+
+    private fun createMindMapModel(modelName: String, level: ThinkingLevel): GenerativeModel =
+        Firebase.ai.generativeModel(
+            modelName = modelName,
+            systemInstruction = systemPrompt,
+            generationConfig = generationConfig {
+                responseMimeType = "application/json"
+                responseSchema = mindMapSchema
+                maxOutputTokens = 3072
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = level
+                }
+            }
+        )
+
+    private val primaryMindMapModel by lazy {
+        createMindMapModel("gemini-4-hydrogen", ThinkingLevel.LOW)
+    }
+
+    private val fallbackMindMapModel by lazy {
+        createMindMapModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
@@ -497,5 +547,48 @@ class AiAssistantRepository {
             )
         }
         return out
+    }
+
+    suspend fun generateMindMap(
+        grade: Int,
+        textType: String,
+        topic: String
+    ): GeneratedMindMapResult {
+        val prompt = "Susun Peta Pikiran (Mind Map) dan kerangka menulis untuk siswa Bahasa Indonesia SMP Kelas $grade pada jenis teks \"$textType\" dengan topik \"$topic\". " +
+            "Buat 1 gagasan utama dan 4 cabang utama sesuai struktur teks Kurikulum Merdeka (masing-masing berisi 3-4 poin singkat atau pertanyaan pemandu menulis sesuai EYD V)."
+        val jsonText = runWithFallback(primaryMindMapModel, fallbackMindMapModel) { model ->
+            val buffer = StringBuilder()
+            model.generateContentStream(prompt).collect { chunk ->
+                buffer.append(chunk.text.orEmpty())
+            }
+            buffer.toString()
+        }
+        if (jsonText.isBlank()) {
+            throw IllegalStateException("Respons peta pikiran kosong dari model AI.")
+        }
+        val json = JSONObject(jsonText)
+        val brArr = json.optJSONArray("branches")
+        val branches = mutableListOf<GeneratedMindMapBranch>()
+        if (brArr != null) {
+            for (i in 0 until brArr.length()) {
+                val obj = brArr.optJSONObject(i) ?: continue
+                val ptsArr = obj.optJSONArray("points")
+                val pts = mutableListOf<String>()
+                if (ptsArr != null) {
+                    for (pi in 0 until ptsArr.length()) {
+                        val pt = ptsArr.optString(pi).trim()
+                        if (pt.isNotBlank()) pts.add(pt)
+                    }
+                }
+                val title = obj.optString("title").trim()
+                if (title.isNotBlank()) {
+                    branches.add(GeneratedMindMapBranch(title = title, points = pts))
+                }
+            }
+        }
+        return GeneratedMindMapResult(
+            centralIdea = json.optString("centralIdea", "$textType: $topic").trim(),
+            branches = branches
+        )
     }
 }

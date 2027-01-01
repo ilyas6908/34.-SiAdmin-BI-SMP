@@ -67,6 +67,33 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "2.0.0",
+            buildNumber = 13,
+            releaseDate = "01 Jan 2027",
+            headline = "Impor PDF Asli Tanpa Kompresi (+ Viewer), Timer, Cek Tugas, Kartu Ujian & Mind Map AI",
+            highlights = listOf(
+                "Impor File PDF Asli Perangkat Kelas 7, 8 & 9 (menu Perangkat): disalin byte-for-byte tanpa kompresi sehingga kualitas & ukuran berkas 100% utuh, lengkap dengan penampil PDF internal (zoom cubit, geser, navigasi halaman, simpan salinan asli & cetak langsung).",
+                "Perbaikan menyeluruh menu aktif: denah duduk tidak reset saat ubah baris/kolom, clamp tanggal presensi aman, pesan dikte suara jurnal lebih jelas + refresh jadwal otomatis, serta pencocokan nama siswa pada deskripsi rapor.",
+                "Timer Diskusi, Kuis & Ujian Interaktif layar penuh (Beranda & tab Nilai): cincin progres animasi, preset 2–90 menit, peringatan menit akhir & bunyi selesai.",
+                "Daftar Cek Kelengkapan Tugas & Tagihan (LKPD/Proyek/Harian/Remedi) + cetak PDF Portrait A4.",
+                "Kartu Peserta Ujian STS/SAS/SAT (menu Lainnya): cetak kartu siap gunting (8 kartu/halaman A4) otomatis dari daftar siswa.",
+                "Peta Pikiran (Mind Map) & Kerangka Teks AI (menu Perangkat & Beranda): kerangka otomatis 4 cabang berwarna + cetak lembar kerja siswa Landscape A4."
+            )
+        ),
+        ReleaseNote(
+            versionName = "1.9.0",
+            buildNumber = 12,
+            releaseDate = "01 Jan 2027",
+            headline = "Spinner & Kelompok, Denah Duduk, Presensi Bulanan, Berita Acara Ujian & Konseling",
+            highlights = listOf(
+                "Spinner Roda Pengacak Nama & Pembagi Kelompok (Beranda, tab Nilai & tab Siswa): putar roda animasi untuk tugas/tanya jawab, bagi kelompok otomatis (opsi campur L/P merata), simpan riwayat & cetak PDF.",
+                "Pengacak Tempat Duduk & Denah Kelas (tombol Denah): atur baris/kolom, acak bebas / selang-seling L/P / abjad, tukar 2 kursi manual & cetak Landscape A4.",
+                "Daftar Hadir Harian & Rekap Presensi Bulanan (tombol Presensi): input cepat H/S/I/A per pertemuan, tombol Semua Hadir & cetak matriks bulanan PDF Landscape A4.",
+                "Template Surat Tugas & Berita Acara Ujian (menu Lainnya): cetak Berita Acara STS/SAS/SAT + Daftar Hadir Peserta (2 hal.) serta Surat Tugas Pengawas.",
+                "Catatan Konseling & Apresiasi Kedisiplinan (tombol Konseling): log apresiasi positif & pembinaan terhubung 8 Dimensi Lulusan, pencarian global & cetak PDF."
+            )
+        ),
+        ReleaseNote(
             versionName = "1.8.0",
             buildNumber = 11,
             releaseDate = "01 Jan 2027",
@@ -204,24 +231,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v1.9",
-            title = "Pengacak Tempat Duduk & Denah Kelas (PDF)",
-            description = "Susun denah posisi duduk siswa per rombel (bebas atur baris/kolom & acak otomatis) untuk kelancaran ulangan/SAS siap cetak PDF."
-        ),
-        RoadmapSuggestion(
-            targetVersion = "v2.0",
-            title = "Daftar Hadir Harian & Rekap Presensi Bulanan (PDF)",
-            description = "Input presensi H/S/I/A cepat per pertemuan dengan tabel rekap bulanan otomatis siap tanda tangan guru & kepala sekolah."
-        ),
-        RoadmapSuggestion(
             targetVersion = "v2.1",
-            title = "Template Surat Tugas & Berita Acara Ujian (PDF)",
-            description = "Cetak Berita Acara Pelaksanaan STS/SAS/SAT serta daftar hadir pengawas & peserta secara otomatis dari identitas sekolah."
+            title = "Ekspor Template Rekap Nilai e-Rapor (CSV/Excel)",
+            description = "Format ekspor kolom otomatis sesuai struktur unggah nilai akhir e-Rapor SMP Kemendikdasmen lengkap dengan deskripsi capaian kompetensi."
         ),
         RoadmapSuggestion(
             targetVersion = "v2.2",
-            title = "Catatan Konseling & Apresiasi Kedisiplinan Siswa",
-            description = "Log catatan positif maupun pembinaan siswa per rombel sebagai pendamping laporan wali murid & observasi 8 Dimensi Lulusan."
+            title = "Generator Soal Cepat dari Materi PDF/Teks (AI)",
+            description = "Ambil ringkasan dari halaman PDF perangkat ajar atau tempel paragraf bacaan untuk langsung dibuatkan paket soal PG/uraian & kunci jawaban."
+        ),
+        RoadmapSuggestion(
+            targetVersion = "v2.3",
+            title = "Papan Skor Kelompok & Kalkulator Kuis Cepat",
+            description = "Catat poin keaktifan kelompok saat diskusi/game di kelas secara langsung (terhubung dengan hasil Pembagi Kelompok Spinner) + cetak rekap."
+        ),
+        RoadmapSuggestion(
+            targetVersion = "v2.4",
+            title = "Catatan Pertemuan Wali Murid & Tanda Tangan Digital",
+            description = "Dokumentasikan hasil konsultasi/home visit orang tua lengkap dengan tanda tangan langsung di layar HP/tablet dan cetak berita acara PDF."
         )
     )
 }

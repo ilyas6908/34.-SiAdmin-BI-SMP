@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -22,15 +26,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.UploadFile
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -50,8 +60,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +74,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.core.ImportedPdfDevice
+import com.example.core.ImportedPdfStore
 import com.example.data.BahasaIndonesiaElements
 import com.example.data.DeviceCategory
 import com.example.data.DocumentStatus
@@ -74,6 +88,9 @@ import com.example.print.PrintDocumentGenerator
 import com.example.ui.components.ConfirmDeleteDialog
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.StatusPill
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,6 +107,10 @@ fun PerangkatScreen(
     onNotify: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var importedPdfRev by remember { mutableIntStateOf(0) }
+    val allImportedPdfs = remember(importedPdfRev) { ImportedPdfStore.loadAll(context) }
+
     val gradeDevices = remember(devices, selectedGrade) {
         devices.filter { it.grade == selectedGrade }
     }
@@ -97,13 +118,45 @@ fun PerangkatScreen(
         if (selectedCategory == "SEMUA") gradeDevices
         else gradeDevices.filter { it.category == selectedCategory }
     }
+    val gradePdfs = remember(allImportedPdfs, selectedGrade) {
+        allImportedPdfs.filter { it.grade == selectedGrade }
+    }
+    val filteredPdfs = remember(gradePdfs, selectedCategory) {
+        if (selectedCategory == "SEMUA") gradePdfs
+        else gradePdfs.filter { it.category == selectedCategory }
+    }
 
     var editingDevice by remember { mutableStateOf<TeachingDevice?>(null) }
     var viewingDevice by remember { mutableStateOf<TeachingDevice?>(null) }
     var pendingDelete by remember { mutableStateOf<TeachingDevice?>(null) }
+    var viewingPdf by remember { mutableStateOf<ImportedPdfDevice?>(null) }
+    var pendingDeletePdf by remember { mutableStateOf<ImportedPdfDevice?>(null) }
+    var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingImportName by remember { mutableStateOf("") }
+    var isImportingPdf by remember { mutableStateOf(false) }
+
     var showAiSheet by remember { mutableStateOf(false) }
     var showCalendarSheet by remember { mutableStateOf(false) }
     var showFlashcardSheet by remember { mutableStateOf(false) }
+    var showMindMapSheet by remember { mutableStateOf(false) }
+
+    val importPdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val fileName = runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { c ->
+                        if (c.moveToFirst()) {
+                            val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                            if (idx >= 0) c.getString(idx) else null
+                        } else null
+                    }
+            }.getOrNull().orEmpty().ifBlank { "Perangkat_Kelas_${selectedGrade}.pdf" }
+            pendingImportUri = uri
+            pendingImportName = fileName
+        }
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -140,7 +193,7 @@ fun PerangkatScreen(
                     contentColor = MaterialTheme.colorScheme.primary
                 ) {
                     GradeLevels.forEach { grade ->
-                        val count = devices.count { it.grade == grade }
+                        val count = devices.count { it.grade == grade } + allImportedPdfs.count { it.grade == grade }
                         Tab(
                             selected = selectedGrade == grade,
                             onClick = { onSelectGrade(grade) },
@@ -191,6 +244,24 @@ fun PerangkatScreen(
                         .padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    Button(
+                        onClick = { importPdfLauncher.launch(arrayOf("application/pdf")) },
+                        modifier = Modifier.testTag("import_pdf_device_button"),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Impor PDF", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showMindMapSheet = true },
+                        modifier = Modifier.testTag("open_mind_map_ai_button"),
+                        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Rounded.AccountTree, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Mind Map", maxLines = 1)
+                    }
                     OutlinedButton(
                         onClick = { showAiSheet = true },
                         modifier = Modifier.testTag("open_ai_assistant_button"),
@@ -225,7 +296,7 @@ fun PerangkatScreen(
                     ) {
                         Text("Templat", maxLines = 1)
                     }
-                    Button(
+                    OutlinedButton(
                         onClick = {
                             PrintDocumentGenerator.printGradeBundle(
                                 context = context,
@@ -253,29 +324,75 @@ fun PerangkatScreen(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        if (filteredDevices.isEmpty()) {
+                        if (filteredDevices.isEmpty() && filteredPdfs.isEmpty()) {
                             item {
                                 EmptyStateView(
                                     icon = Icons.Rounded.MenuBook,
                                     title = "Perangkat Kelas $selectedGrade Masih Kosong",
-                                    description = "Muat templat awal Kurikulum Merdeka Fase D (CP/ATP, Prota, Promes, Modul Ajar & Asesmen) atau tambah manual dengan tombol +.",
+                                    description = "Muat templat awal Kurikulum Merdeka Fase D, impor file PDF asli (tanpa kompresi), atau tambah manual dengan tombol +.",
                                     primaryActionLabel = "Muat Templat Kelas $selectedGrade",
                                     onPrimaryAction = { onSeedTemplates(selectedGrade) }
                                 )
                             }
                         } else {
-                            items(filteredDevices, key = { it.id }) { device ->
-                                DeviceCard(
-                                    device = device,
-                                    isSelected = viewingDevice?.id == device.id && isWide,
-                                    onOpen = { viewingDevice = device },
-                                    onEdit = { editingDevice = device },
-                                    onPrint = {
-                                        PrintDocumentGenerator.printSingleDevice(context, profile, device)
-                                        onNotify("Menyiapkan cetak PDF: ${device.title}")
-                                    },
-                                    onDelete = { pendingDelete = device }
-                                )
+                            if (filteredPdfs.isNotEmpty()) {
+                                item(key = "imported_pdfs_header") {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 2.dp, bottom = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.PictureAsPdf,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.secondary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = "File PDF Asli Tersimpan (${filteredPdfs.size}) • Tanpa Kompresi",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                                items(filteredPdfs, key = { "pdf_${it.id}" }) { pdf ->
+                                    ImportedPdfCard(
+                                        entry = pdf,
+                                        onOpen = { viewingPdf = pdf },
+                                        onPrint = {
+                                            ImportedPdfStore.printOriginalPdf(context, pdf)
+                                            onNotify("Menyiapkan cetak PDF asli: ${pdf.title}")
+                                        },
+                                        onDelete = { pendingDeletePdf = pdf }
+                                    )
+                                }
+                            }
+                            if (filteredDevices.isNotEmpty()) {
+                                if (filteredPdfs.isNotEmpty()) {
+                                    item(key = "cloud_devices_header") {
+                                        Text(
+                                            text = "Perangkat Terstruktur Cloud (${filteredDevices.size})",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                                        )
+                                    }
+                                }
+                                items(filteredDevices, key = { it.id }) { device ->
+                                    DeviceCard(
+                                        device = device,
+                                        isSelected = viewingDevice?.id == device.id && isWide,
+                                        onOpen = { viewingDevice = device },
+                                        onEdit = { editingDevice = device },
+                                        onPrint = {
+                                            PrintDocumentGenerator.printSingleDevice(context, profile, device)
+                                            onNotify("Menyiapkan cetak PDF: ${device.title}")
+                                        },
+                                        onDelete = { pendingDelete = device }
+                                    )
+                                }
                             }
                         }
                     }
@@ -380,6 +497,295 @@ fun PerangkatScreen(
             onNotify = onNotify
         )
     }
+
+    if (showMindMapSheet) {
+        MindMapSheet(
+            defaultGrade = selectedGrade,
+            profile = profile,
+            onDismiss = { showMindMapSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (viewingPdf != null) {
+        ImportedPdfViewerDialog(
+            entry = viewingPdf!!,
+            onDismiss = { viewingPdf = null },
+            onNotify = onNotify
+        )
+    }
+
+    if (pendingDeletePdf != null) {
+        ConfirmDeleteDialog(
+            title = "Hapus File PDF Asli?",
+            message = "Berkas \"${pendingDeletePdf!!.originalFileName}\" akan dihapus dari penyimpanan perangkat ini.",
+            onConfirm = {
+                val target = pendingDeletePdf!!
+                if (viewingPdf?.id == target.id) viewingPdf = null
+                ImportedPdfStore.delete(context, target)
+                importedPdfRev += 1
+                pendingDeletePdf = null
+                onNotify("File PDF dihapus.")
+            },
+            onDismiss = { pendingDeletePdf = null }
+        )
+    }
+
+    if (pendingImportUri != null) {
+        ImportPdfMetadataDialog(
+            defaultGrade = selectedGrade,
+            defaultCategory = if (selectedCategory == "SEMUA") DeviceCategory.MODUL_AJAR.name else selectedCategory,
+            defaultSemester = profile?.semester ?: "Ganjil",
+            originalFileName = pendingImportName,
+            isImporting = isImportingPdf,
+            onDismiss = {
+                if (!isImportingPdf) {
+                    pendingImportUri = null
+                }
+            },
+            onConfirm = { targetGrade, targetCategory, targetSemester, customTitle ->
+                val uri = pendingImportUri ?: return@ImportPdfMetadataDialog
+                isImportingPdf = true
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        ImportedPdfStore.importOriginalPdf(
+                            context = context,
+                            sourceUri = uri,
+                            grade = targetGrade,
+                            category = targetCategory,
+                            semester = targetSemester,
+                            customTitle = customTitle
+                        )
+                    }
+                    isImportingPdf = false
+                    pendingImportUri = null
+                    result.onSuccess { saved ->
+                        importedPdfRev += 1
+                        onSelectGrade(saved.grade)
+                        onNotify("PDF asli disimpan tanpa kompresi (${ImportedPdfStore.formatBytes(saved.fileSizeBytes)}, ${saved.pageCount} hal.).")
+                        viewingPdf = saved
+                    }.onFailure { err ->
+                        onNotify(err.localizedMessage ?: "Gagal mengimpor file PDF.")
+                    }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ImportedPdfCard(
+    entry: ImportedPdfDevice,
+    onOpen: () -> Unit,
+    onPrint: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val category = DeviceCategory.fromRaw(entry.category)
+    Surface(
+        onClick = onOpen,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.28f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("imported_pdf_card_${entry.id}")
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.secondary
+                ) {
+                    Text(
+                        text = "PDF Asli",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSecondary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Text(
+                        text = category.shortLabel,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = "Tanpa Kompresi",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+            Text(
+                text = entry.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${entry.semester} • ${ImportedPdfStore.formatBytes(entry.fileSizeBytes)} • ${entry.pageCount} halaman • ${entry.originalFileName}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = onOpen,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.testTag("view_imported_pdf_${entry.id}")
+                ) {
+                    Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Lihat PDF")
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+                IconButton(onClick = onPrint) {
+                    Icon(
+                        imageVector = Icons.Rounded.Print,
+                        contentDescription = "Cetak PDF asli ${entry.title}",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = "Hapus PDF ${entry.title}",
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportPdfMetadataDialog(
+    defaultGrade: Int,
+    defaultCategory: String,
+    defaultSemester: String,
+    originalFileName: String,
+    isImporting: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (grade: Int, category: String, semester: String, customTitle: String) -> Unit
+) {
+    var grade by remember { mutableIntStateOf(defaultGrade.coerceIn(7, 9)) }
+    var category by remember { mutableStateOf(defaultCategory) }
+    var semester by remember { mutableStateOf(defaultSemester) }
+    var customTitle by remember(originalFileName) {
+        mutableStateOf(
+            originalFileName
+                .removeSuffix(".pdf")
+                .removeSuffix(".PDF")
+                .replace('_', ' ')
+                .replace('-', ' ')
+                .trim()
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Impor PDF Asli Perangkat") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Berkas disalin byte-for-byte TANPA kompresi agar kualitas dan ukuran asli tetap 100% utuh.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "File: $originalFileName",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                OutlinedTextField(
+                    value = customTitle,
+                    onValueChange = { customTitle = it },
+                    label = { Text("Judul Tampilan") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("Pilih Jenjang Kelas", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GradeLevels.forEach { g ->
+                        FilterChip(
+                            selected = grade == g,
+                            onClick = { grade = g },
+                            label = { Text("Kelas $g") }
+                        )
+                    }
+                }
+                Text("Kategori", style = MaterialTheme.typography.labelLarge)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    DeviceCategory.entries.forEach { cat ->
+                        FilterChip(
+                            selected = category == cat.name,
+                            onClick = { category = cat.name },
+                            label = { Text(cat.shortLabel) }
+                        )
+                    }
+                }
+                Text("Semester", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SemesterOptions.forEach { sem ->
+                        FilterChip(
+                            selected = semester == sem,
+                            onClick = { semester = sem },
+                            label = { Text(sem) }
+                        )
+                    }
+                }
+                if (isImporting) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                        Text("Menyalin file asli...", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(grade, category, semester, customTitle) },
+                enabled = !isImporting,
+                modifier = Modifier.testTag("confirm_import_pdf_button")
+            ) {
+                Text("Impor & Buka")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isImporting) {
+                Text("Batal")
+            }
+        }
+    )
 }
 
 @Composable
