@@ -408,7 +408,7 @@
           <div class="brand-sub">Administrasi Guru Bahasa Indonesia • Kurikulum Merdeka</div>
         </div>
       </div>
-      <div class="pill-version">v1.6.0 (Build 9)</div>
+      <div class="pill-version">v1.8.0 (Build 11)</div>
     </div>
   </header>
 
@@ -513,6 +513,22 @@
           <h3>Piagam Apresiasi &amp; Cadangan JSON</h3>
           <p>Cetak sertifikat Landscape A4 berbingkai emas bagi siswa Pengayaan/SB serta cadangkan seluruh data lokal ke 1 file JSON.</p>
         </div>
+        <div class="feature-tile">
+          <h3>Pengingat Ujian &amp; Kartu Belajar AI</h3>
+          <p>Hitung mundur STS/SAS/SAT &amp; rapor di Beranda serta buat kartu kilat (flashcard) AI Kelas 7–9 siap gunting PDF.</p>
+        </div>
+        <div class="feature-tile">
+          <h3>Tren Semester &amp; Kenaikan Kelas</h3>
+          <p>Grafik perbandingan Ganjil vs Genap (nilai, kehadiran &amp; 8 Dimensi), arsip tahun ajaran, dan kenaikan kelas otomatis.</p>
+        </div>
+        <div class="feature-tile">
+          <h3>Laporan Ortu &amp; Kisi-Kisi AI</h3>
+          <p>Cetak Surat Undangan/Laporan Perkembangan wali murid serta tabel kisi-kisi CP/TP &amp; C1–C6 otomatis (Landscape A4).</p>
+        </div>
+        <div class="feature-tile">
+          <h3>Jurnal Literasi (GLS) &amp; Cari Cepat</h3>
+          <p>Rekap Bintang Baca siswa beserta satu bilah pencarian global lintas siswa, perangkat, jurnal, nilai &amp; bank soal.</p>
+        </div>
       </div>
     </section>
 
@@ -578,7 +594,7 @@
     </nav>
     <div class="app-build-strip" id="build-strip" role="button" tabindex="0" aria-label="Lihat catatan pembaruan dan tutup notifikasi">
       <div class="app-build-strip-inner">
-        <span>Build #9 • v1.6.0 — Bobot Nilai Rapor, Piagam Apresiasi PDF, Cadangan JSON &amp; Rubrik Unjuk Kerja</span>
+        <span>Build #11 • v1.8.0 — Laporan Ortu, Kisi-Kisi AI, Jurnal Literasi (GLS) &amp; Pencarian Global</span>
         <span>Ketuk untuk tutup</span>
       </div>
     </div>
@@ -586,7 +602,7 @@
       <div class="app-footer-inner">
         <span class="footer-title-line" id="footer-copyright"></span>
         <span class="footer-meta-line">Administrasi Guru Bahasa Indonesia SMP • Kurikulum Merdeka Fase D</span>
-        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v1.6.0 • Build 9 • Cek Update</button>
+        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v1.8.0 • Build 11 • Cek Update</button>
       </div>
     </footer>
   </div>
@@ -594,12 +610,12 @@
   <div class="release-modal-backdrop no-print" id="release-modal" role="dialog" aria-modal="true" aria-labelledby="release-modal-title">
     <div class="release-modal">
       <h3 id="release-modal-title">Riwayat Versi &amp; Build</h3>
-      <p style="font-size:12px; color:var(--text-secondary);">Anda menggunakan versi terbaru <strong>v1.6.0 (Build 9)</strong></p>
+      <p style="font-size:12px; color:var(--text-secondary);">Anda menggunakan versi terbaru <strong>v1.8.0 (Build 11)</strong></p>
       <ul>
-        <li><strong>Bobot Nilai Akhir Rapor:</strong> Hitung otomatis Formatif, Sumatif LM &amp; SAS/SAT dengan predikat, KKTP, tarik nilai, dan Leger PDF.</li>
-        <li><strong>Piagam Apresiasi Siswa (PDF):</strong> Sertifikat Landscape A4 berbingkai emas &amp; kop sekolah bagi siswa Pengayaan dan capaian SB 8 Dimensi Lulusan.</li>
-        <li><strong>Cadangan &amp; Pulihkan JSON:</strong> Ekspor dan impor seluruh data lokal perangkat dalam 1 berkas cadangan JSON.</li>
-        <li><strong>Rubrik Unjuk Kerja (Pidato, Diskusi &amp; Drama):</strong> Template penilaian praktik berbicara &amp; menyimak lengkap dengan skor otomatis dan PDF.</li>
+        <li><strong>Surat Undangan &amp; Laporan Orang Tua (PDF):</strong> Ringkasan nilai, kehadiran, 8 Dimensi Lulusan &amp; GLS per siswa siap cetak.</li>
+        <li><strong>Generator Kisi-Kisi &amp; Kartu Soal AI:</strong> Tabel CP/TP, Materi, Indikator, Level C1–C6, Bentuk, Stem &amp; Kunci (Landscape A4).</li>
+        <li><strong>Jurnal Baca &amp; Literasi (GLS):</strong> Lacak buku, halaman, bintang baca &amp; peringkat bulanan + cetak PDF.</li>
+        <li><strong>Pencarian Cepat Lintas Modul:</strong> Satu bilah pencarian global untuk langsung melompat ke data yang dicari.</li>
       </ul>
       <button type="button" class="btn btn-primary" id="btn-close-modal" style="width:100%;">Mengerti</button>
     </div>
@@ -609,7 +625,7 @@
     (function () {
       const APP_NAME = "SiAdmin BI SMP";
       const DEVELOPER = "Ilyas Auliya Alqarany";
-      const BUILD_NUMBER = "9";
+      const BUILD_NUMBER = "11";
       const DISMISS_KEY = "siadmin_dismissed_build";
       const year = new Date().getFullYear();
       const copyrightText = APP_NAME + " by " + DEVELOPER + " @" + year;

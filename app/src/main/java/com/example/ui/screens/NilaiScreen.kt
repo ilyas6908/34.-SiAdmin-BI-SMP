@@ -24,8 +24,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.ContactMail
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
@@ -111,6 +114,9 @@ fun NilaiScreen(
     var showReportWeightSheet by remember { mutableStateOf(false) }
     var showRubricSheet by remember { mutableStateOf(false) }
     var showCertificateSheet by remember { mutableStateOf(false) }
+    var showTrendSheet by remember { mutableStateOf(false) }
+    var showParentSheet by remember { mutableStateOf(false) }
+    var showLiteracySheet by remember { mutableStateOf(false) }
 
     val filteredStudents = remember(students, gradeFilter) {
         if (gradeFilter == 0) students else students.filter { it.grade == gradeFilter }
@@ -329,6 +335,33 @@ fun NilaiScreen(
                             Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(5.dp))
                             Text("Piagam", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showTrendSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_semester_trend_button")
+                        ) {
+                            Icon(Icons.Rounded.TrendingUp, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Tren", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showParentSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_parent_report_button")
+                        ) {
+                            Icon(Icons.Rounded.ContactMail, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Ortu", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showLiteracySheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_gls_literacy_button")
+                        ) {
+                            Icon(Icons.Rounded.AutoStories, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("GLS", maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = {
@@ -690,6 +723,34 @@ fun NilaiScreen(
             profile = profile,
             students = filteredStudents.ifEmpty { students },
             onDismiss = { showCertificateSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showTrendSheet) {
+        SemesterTrendSheet(
+            profile = profile,
+            assessments = assessments,
+            onDismiss = { showTrendSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showParentSheet) {
+        ParentReportSheet(
+            profile = profile,
+            students = filteredStudents.ifEmpty { students },
+            assessments = assessments,
+            onDismiss = { showParentSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showLiteracySheet) {
+        LiteracyLogSheet(
+            profile = profile,
+            students = filteredStudents.ifEmpty { students },
+            onDismiss = { showLiteracySheet = false },
             onNotify = onNotify
         )
     }

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.Grading
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Lightbulb
@@ -34,6 +35,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -51,6 +57,7 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.core.AppMetadata
 import com.example.core.DateTimeUtil
+import com.example.core.ExamCountdownStore
 import com.example.data.AssessmentRecord
 import com.example.data.GradeLevels
 import com.example.data.StudentRecord
@@ -88,6 +95,14 @@ fun HomeScreen(
 
     val readyCount = devices.count { it.status == "Siap" }
     val avgScore = if (assessments.isNotEmpty()) assessments.map { it.score }.average() else 0.0
+    var showCountdownSheet by remember { mutableStateOf(false) }
+    var countdownRev by remember { mutableIntStateOf(0) }
+    val upcomingMilestone = remember(countdownRev) {
+        ExamCountdownStore.loadAll(context)
+            .sortedBy { it.targetDateIso }
+            .firstOrNull { it.daysRemaining() >= 0 }
+            ?: ExamCountdownStore.loadAll(context).firstOrNull()
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
@@ -201,6 +216,56 @@ fun HomeScreen(
                             Text("Atur")
                         }
                     }
+                }
+            }
+        }
+
+        item {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showCountdownSheet = true }
+                    .testTag("home_exam_countdown_card")
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Text(
+                            text = upcomingMilestone?.countdownBadge() ?: "Jadwal",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = upcomingMilestone?.let { "${it.category} • ${it.title}" } ?: "Jadwal Ujian & Tenggat Rapor",
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = upcomingMilestone?.let {
+                                "${DateTimeUtil.formatIsoToDisplay(it.targetDateIso)} • Kesiapan ${it.readinessPercent()}%"
+                            } ?: "Ketuk untuk mengatur hitung mundur ujian & rapor",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.EventAvailable,
+                        contentDescription = "Buka jadwal ujian",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         }
@@ -461,5 +526,13 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    if (showCountdownSheet) {
+        ExamCountdownSheet(
+            onDismiss = { showCountdownSheet = false },
+            onChanged = { countdownRev += 1 },
+            onNotify = onNotify
+        )
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -67,6 +68,7 @@ import com.example.ui.components.PillBottomNavigationBar
 import com.example.ui.components.PillNavItem
 import com.example.ui.components.PillNavigationRail
 import com.example.ui.components.ReleaseHistoryDialog
+import com.example.ui.screens.GlobalSearchSheet
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.JurnalScreen
 import com.example.ui.screens.LainnyaScreen
@@ -113,6 +115,7 @@ fun SiAdminApp(
 
     var currentTab by remember { mutableStateOf(AppTab.HOME) }
     var showReleaseDialog by remember { mutableStateOf(false) }
+    var showSearchSheet by remember { mutableStateOf(false) }
     var isNotificationDismissed by remember(context) {
         mutableStateOf(AppMetadata.isBuildNotificationDismissed(context))
     }
@@ -200,6 +203,16 @@ fun SiAdminApp(
                         }
                     },
                     actions = {
+                        IconButton(
+                            onClick = { showSearchSheet = true },
+                            modifier = Modifier.testTag("topbar_search_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = "Pencarian cepat lintas modul",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         IconButton(
                             onClick = { showReleaseDialog = true },
                             modifier = Modifier.testTag("topbar_release_button")
@@ -361,7 +374,10 @@ fun SiAdminApp(
                                 profile = profile,
                                 devices = devices,
                                 journals = journals,
+                                students = students,
                                 assessments = assessments,
+                                onSaveStudent = vm::saveStudent,
+                                onDeleteStudent = vm::deleteStudent,
                                 onSaveProfile = { p, exists -> vm.saveProfile(p, exists) },
                                 onShowReleaseHistory = { showReleaseDialog = true },
                                 onSignOut = {
@@ -382,5 +398,23 @@ fun SiAdminApp(
 
     if (showReleaseDialog) {
         ReleaseHistoryDialog(onDismiss = { showReleaseDialog = false })
+    }
+
+    if (showSearchSheet) {
+        GlobalSearchSheet(
+            devices = devices,
+            journals = journals,
+            students = students,
+            assessments = assessments,
+            onNavigate = { target ->
+                currentTab = when (target) {
+                    "perangkat" -> AppTab.PERANGKAT
+                    "jurnal" -> AppTab.JURNAL
+                    "nilai" -> AppTab.NILAI
+                    else -> AppTab.HOME
+                }
+            },
+            onDismiss = { showSearchSheet = false }
+        )
     }
 }

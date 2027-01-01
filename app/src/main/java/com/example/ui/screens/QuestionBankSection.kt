@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -65,6 +66,7 @@ fun QuestionBankSection(
     var items by remember(refreshKey) { mutableStateOf(QuestionBankStore.loadAll(context)) }
     var gradeFilter by remember { mutableIntStateOf(0) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var showBlueprintSheet by remember { mutableStateOf(false) }
 
     val filtered = remember(items, gradeFilter) {
         if (gradeFilter == 0) items else items.filter { it.grade == gradeFilter }
@@ -88,17 +90,29 @@ fun QuestionBankSection(
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+            ) {
                 OutlinedButton(
                     onClick = { showAddDialog = true },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("bank_soal_add_button")
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier.testTag("bank_soal_add_button")
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Tambah", maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = { showBlueprintSheet = true },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier.testTag("bank_soal_blueprint_ai_button")
+                ) {
+                    Icon(Icons.Rounded.TableChart, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Kisi-Kisi", maxLines = 1)
                 }
                 OutlinedButton(
                     onClick = {
@@ -107,10 +121,8 @@ fun QuestionBankSection(
                         onNotify("Menyiapkan PDF Paket A, Paket B, LJK Kosong & Kunci...")
                     },
                     enabled = filtered.isNotEmpty(),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                    modifier = Modifier
-                        .weight(1.25f)
-                        .testTag("bank_soal_shuffle_ab_button")
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier.testTag("bank_soal_shuffle_ab_button")
                 ) {
                     Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -123,10 +135,8 @@ fun QuestionBankSection(
                         onNotify("Menyiapkan cetak PDF Bank Soal & Kisi-Kisi...")
                     },
                     enabled = filtered.isNotEmpty(),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                    modifier = Modifier
-                        .weight(0.95f)
-                        .testTag("bank_soal_print_button")
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier.testTag("bank_soal_print_button")
                 ) {
                     Icon(Icons.Rounded.Print, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -256,6 +266,15 @@ fun QuestionBankSection(
                 ) { Text("Simpan") }
             },
             dismissButton = { TextButton(onClick = { showAddDialog = false }) { Text("Batal") } }
+        )
+    }
+
+    if (showBlueprintSheet) {
+        BlueprintSheet(
+            defaultGrade = if (gradeFilter in GradeLevels) gradeFilter else defaultGrade,
+            profile = profile,
+            onDismiss = { showBlueprintSheet = false },
+            onNotify = onNotify
         )
     }
 }

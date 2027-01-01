@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -71,6 +72,7 @@ import com.example.print.SchoolLogoStore
 import com.example.data.ActiveSemesterOptions
 import com.example.data.AssessmentRecord
 import com.example.data.GradeLevels
+import com.example.data.StudentRecord
 import com.example.data.TeacherProfile
 import com.example.data.TeachingDevice
 import com.example.data.TeachingJournal
@@ -84,7 +86,10 @@ fun LainnyaScreen(
     profile: TeacherProfile?,
     devices: List<TeachingDevice>,
     journals: List<TeachingJournal>,
+    students: List<StudentRecord>,
     assessments: List<AssessmentRecord>,
+    onSaveStudent: (StudentRecord, () -> Unit) -> Unit,
+    onDeleteStudent: (String) -> Unit,
     onSaveProfile: (TeacherProfile, Boolean) -> Unit,
     onShowReleaseHistory: () -> Unit,
     onSignOut: () -> Unit,
@@ -110,6 +115,7 @@ fun LainnyaScreen(
 
     var pendingRestoreJson by remember { mutableStateOf<String?>(null) }
     var pendingRestoreSummary by remember { mutableStateOf<BackupSummary?>(null) }
+    var showArchiveSheet by remember { mutableStateOf(false) }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -586,6 +592,17 @@ fun LainnyaScreen(
                             Text("Pulihkan")
                         }
                     }
+                    HorizontalDivider()
+                    OutlinedButton(
+                        onClick = { showArchiveSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_archive_promote_button")
+                    ) {
+                        Icon(Icons.Rounded.Archive, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Arsip Tahun Pelajaran & Kenaikan Kelas")
+                    }
                 }
             }
         }
@@ -813,6 +830,20 @@ fun LainnyaScreen(
                     Text("Batal")
                 }
             }
+        )
+    }
+
+    if (showArchiveSheet) {
+        ArchivePromoteSheet(
+            profile = profile,
+            devices = devices,
+            journals = journals,
+            students = students,
+            assessments = assessments,
+            onSaveStudent = onSaveStudent,
+            onDeleteStudent = onDeleteStudent,
+            onDismiss = { showArchiveSheet = false },
+            onNotify = onNotify
         )
     }
 }

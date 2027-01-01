@@ -67,6 +67,30 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "1.8.0",
+            buildNumber = 11,
+            releaseDate = "01 Jan 2027",
+            headline = "Surat & Laporan Ortu, Kisi-Kisi AI, Jurnal Literasi (GLS) & Pencarian Global",
+            highlights = listOf(
+                "Surat Undangan & Laporan Perkembangan Orang Tua (tombol Ortu di menu Nilai): ringkasan otomatis nilai, kehadiran, 8 Dimensi Lulusan & GLS siap cetak PDF.",
+                "Generator Kisi-Kisi & Kartu Soal Otomatis AI (tombol Kisi-Kisi di Bank Soal): susun tabel CP/TP, Materi, Indikator, Level C1–C6, Bentuk, Stem & Kunci cetak Landscape A4.",
+                "Catatan Literasi & Jurnal Baca Siswa (tombol GLS di menu Nilai): lacak judul buku, halaman, bintang baca & peringkat teraktif lengkap dengan cetak PDF.",
+                "Pencarian Cepat Lintas Modul (ikon Cari di bilah atas): temukan siswa, perangkat ajar, jurnal mengajar, nilai, bank soal, dan GLS dalam satu ketukan."
+            )
+        ),
+        ReleaseNote(
+            versionName = "1.7.0",
+            buildNumber = 10,
+            releaseDate = "01 Jan 2027",
+            headline = "Pengingat Ujian & Rapor, Kartu Belajar AI, Tren Semester & Arsip Kenaikan Kelas",
+            highlights = listOf(
+                "Kartu Pengingat Jadwal Ujian & Tenggat Rapor langsung di Beranda: hitung mundur otomatis STS/SAS/SAT/Rapor beserta checklist kesiapan soal & koreksi.",
+                "Kartu Belajar (Flashcard) & Ringkasan Materi AI di menu Perangkat (tombol Kartu): susun 6 kartu kilat dua sisi sesuai topik Kelas 7–9 + cetak PDF siap gunting.",
+                "Statistik Tren Lintas Semester di menu Nilai (tombol Tren): grafik perbandingan rata-rata nilai, kehadiran %, dan sebaran capaian 8 Dimensi Lulusan (Ganjil vs Genap) + cetak PDF.",
+                "Arsip Tahun Pelajaran & Kenaikan Kelas Otomatis (1 Klik) di menu Lainnya: simpan snapshot lokal sebelum menaikkan rombel siswa (7→8, 8→9, 9→Lulus)."
+            )
+        ),
+        ReleaseNote(
             versionName = "1.6.0",
             buildNumber = 9,
             releaseDate = "01 Jan 2027",
@@ -180,24 +204,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v1.7",
-            title = "Pengingat Jadwal Ujian & Rekap Nilai Ujian Harian",
-            description = "Kalender hitung mundur STS/SAS/SAT & notifikasi persiapan soal/naskah serta pengingat koreksi otomatis sebelum tenggat rapor."
-        ),
-        RoadmapSuggestion(
-            targetVersion = "v1.8",
-            title = "Peta Konsep & Kartu Belajar Bahasa Indonesia (AI)",
-            description = "Ubah ringkasan materi Kelas 7–9 menjadi kartu kilat (flashcard) & lembar pengayaan mandiri siap cetak PDF untuk siswa."
-        ),
-        RoadmapSuggestion(
             targetVersion = "v1.9",
-            title = "Statistik Ketuntasan Lintas Semester & Rapor Kelas",
-            description = "Bandingkan tren rata-rata nilai, kehadiran, dan sebaran capaian 8 Dimensi Lulusan antar semester dalam satu grafik laporan."
+            title = "Pengacak Tempat Duduk & Denah Kelas (PDF)",
+            description = "Susun denah posisi duduk siswa per rombel (bebas atur baris/kolom & acak otomatis) untuk kelancaran ulangan/SAS siap cetak PDF."
         ),
         RoadmapSuggestion(
             targetVersion = "v2.0",
-            title = "Arsip Tahun Pelajaran & Kenaikan Kelas Otomatis",
-            description = "Simpan arsip tahun pelajaran lama secara aman dan naikkan rombel siswa (7→8, 8→9) dalam sekali klik saat tahun ajaran baru."
+            title = "Daftar Hadir Harian & Rekap Presensi Bulanan (PDF)",
+            description = "Input presensi H/S/I/A cepat per pertemuan dengan tabel rekap bulanan otomatis siap tanda tangan guru & kepala sekolah."
+        ),
+        RoadmapSuggestion(
+            targetVersion = "v2.1",
+            title = "Template Surat Tugas & Berita Acara Ujian (PDF)",
+            description = "Cetak Berita Acara Pelaksanaan STS/SAS/SAT serta daftar hadir pengawas & peserta secara otomatis dari identitas sekolah."
+        ),
+        RoadmapSuggestion(
+            targetVersion = "v2.2",
+            title = "Catatan Konseling & Apresiasi Kedisiplinan Siswa",
+            description = "Log catatan positif maupun pembinaan siswa per rombel sebagai pendamping laporan wali murid & observasi 8 Dimensi Lulusan."
         )
     )
 }

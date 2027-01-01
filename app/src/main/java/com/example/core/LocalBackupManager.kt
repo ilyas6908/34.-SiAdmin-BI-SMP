@@ -38,7 +38,11 @@ object LocalBackupManager {
         PrefSpec("siadmin_schedule_prefs", listOf("weekly_schedule_json")),
         PrefSpec("siadmin_item_analysis_prefs", listOf("analysis_json")),
         PrefSpec(ReportWeightStore.PREFS_NAME, listOf(ReportWeightStore.KEY_WEIGHTS, ReportWeightStore.KEY_ENTRIES)),
-        PrefSpec(PerformanceRubricStore.PREFS_NAME, listOf(PerformanceRubricStore.KEY_RECORDS))
+        PrefSpec(PerformanceRubricStore.PREFS_NAME, listOf(PerformanceRubricStore.KEY_RECORDS)),
+        PrefSpec(ExamCountdownStore.PREFS_NAME, listOf(ExamCountdownStore.KEY_MILESTONES)),
+        PrefSpec(FlashcardStore.PREFS_NAME, listOf(FlashcardStore.KEY_DECKS)),
+        PrefSpec(LiteracyLogStore.PREFS_NAME, listOf(LiteracyLogStore.KEY_LOGS)),
+        PrefSpec(BlueprintStore.PREFS_NAME, listOf(BlueprintStore.KEY_DOCS))
     )
 
     fun exportBackupJson(context: Context): String {

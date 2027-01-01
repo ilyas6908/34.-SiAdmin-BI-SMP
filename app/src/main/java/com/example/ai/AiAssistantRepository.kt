@@ -59,6 +59,27 @@ data class EssayGradeResult(
     val improvementTips: String
 )
 
+data class GeneratedFlashcardItem(
+    val front: String,
+    val back: String
+)
+
+data class FlashcardDeckResult(
+    val summary: String,
+    val cards: List<GeneratedFlashcardItem>
+)
+
+data class GeneratedBlueprintRow(
+    val number: Int,
+    val cpTp: String,
+    val material: String,
+    val indicator: String,
+    val cognitiveLevel: String,
+    val questionType: String,
+    val stem: String,
+    val answerKey: String
+)
+
 /**
  * Repositori Gemini via Firebase AI Logic (tanpa API key).
  * Menggunakan gemini-4-hydrogen (LOW) dengan fallback otomatis ke gemini-3.5-flash-lite (MINIMAL).
@@ -158,6 +179,85 @@ class AiAssistantRepository {
 
     private val fallbackEssayModel by lazy {
         createEssayModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
+    }
+
+    private val flashcardSchema = Schema.obj(
+        properties = mapOf(
+            "summary" to Schema.string(description = "Ringkasan materi inti 2-3 kalimat padat sesuai EYD V"),
+            "cards" to Schema.array(
+                items = Schema.obj(
+                    properties = mapOf(
+                        "front" to Schema.string(description = "Sisi depan kartu: istilah, konsep, atau pertanyaan singkat"),
+                        "back" to Schema.string(description = "Sisi belakang kartu: penjelasan ringkas atau contoh kalimat")
+                    )
+                ),
+                description = "Daftar 6 kartu belajar (flashcard) Bahasa Indonesia"
+            )
+        )
+    )
+
+    private fun createFlashcardModel(modelName: String, level: ThinkingLevel): GenerativeModel =
+        Firebase.ai.generativeModel(
+            modelName = modelName,
+            systemInstruction = systemPrompt,
+            generationConfig = generationConfig {
+                responseMimeType = "application/json"
+                responseSchema = flashcardSchema
+                maxOutputTokens = 3072
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = level
+                }
+            }
+        )
+
+    private val primaryFlashcardModel by lazy {
+        createFlashcardModel("gemini-4-hydrogen", ThinkingLevel.LOW)
+    }
+
+    private val fallbackFlashcardModel by lazy {
+        createFlashcardModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
+    }
+
+    private val blueprintSchema = Schema.obj(
+        properties = mapOf(
+            "rows" to Schema.array(
+                items = Schema.obj(
+                    properties = mapOf(
+                        "number" to Schema.integer(description = "Nomor soal dimulai dari 1"),
+                        "cpTp" to Schema.string(description = "Rumusan singkat CP atau TP Kurikulum Merdeka Fase D"),
+                        "material" to Schema.string(description = "Topik atau materi pokok Bahasa Indonesia"),
+                        "indicator" to Schema.string(description = "Indikator soal operasional"),
+                        "cognitiveLevel" to Schema.string(description = "Level kognitif Taksonomi Bloom C1 sampai C6"),
+                        "questionType" to Schema.string(description = "Bentuk soal: PG atau Uraian"),
+                        "stem" to Schema.string(description = "Rumusan singkat butir/stem soal lengkap"),
+                        "answerKey" to Schema.string(description = "Kunci jawaban ringkas")
+                    )
+                ),
+                description = "Daftar baris kisi-kisi & kartu soal resmi"
+            )
+        )
+    )
+
+    private fun createBlueprintModel(modelName: String, level: ThinkingLevel): GenerativeModel =
+        Firebase.ai.generativeModel(
+            modelName = modelName,
+            systemInstruction = systemPrompt,
+            generationConfig = generationConfig {
+                responseMimeType = "application/json"
+                responseSchema = blueprintSchema
+                maxOutputTokens = 4096
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = level
+                }
+            }
+        )
+
+    private val primaryBlueprintModel by lazy {
+        createBlueprintModel("gemini-4-hydrogen", ThinkingLevel.LOW)
+    }
+
+    private val fallbackBlueprintModel by lazy {
+        createBlueprintModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
     }
 
     private fun isTransientAiFailure(e: Exception): Boolean {
@@ -325,5 +425,77 @@ class AiAssistantRepository {
             strengths = json.optString("strengths", "-"),
             improvementTips = json.optString("improvementTips", "-")
         )
+    }
+
+    suspend fun generateFlashcards(
+        grade: Int,
+        topic: String,
+        cardCount: Int = 6
+    ): FlashcardDeckResult {
+        val prompt = "Buatkan ringkasan materi inti (2-3 kalimat) serta $cardCount kartu belajar (flashcard) dua sisi untuk siswa Bahasa Indonesia SMP Kelas $grade bertopik \"$topic\". Sisi depan berisi istilah/pertanyaan pemantik, sisi belakang berisi jawaban ringkas beserta contoh konkret sesuai EYD V."
+        val jsonText = runWithFallback(primaryFlashcardModel, fallbackFlashcardModel) { model ->
+            val buffer = StringBuilder()
+            model.generateContentStream(prompt).collect { chunk ->
+                buffer.append(chunk.text.orEmpty())
+            }
+            buffer.toString()
+        }
+        if (jsonText.isBlank()) {
+            throw IllegalStateException("Respons kartu belajar kosong dari model AI.")
+        }
+        val json = JSONObject(jsonText)
+        val arr = json.optJSONArray("cards")
+        val list = mutableListOf<GeneratedFlashcardItem>()
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val f = obj.optString("front").trim()
+                val b = obj.optString("back").trim()
+                if (f.isNotBlank() && b.isNotBlank()) {
+                    list.add(GeneratedFlashcardItem(front = f, back = b))
+                }
+            }
+        }
+        return FlashcardDeckResult(
+            summary = json.optString("summary", "Ringkasan materi $topic Kelas $grade."),
+            cards = list
+        )
+    }
+
+    suspend fun generateQuestionBlueprint(
+        grade: Int,
+        topic: String,
+        questionCount: Int = 5
+    ): List<GeneratedBlueprintRow> {
+        val prompt = "Susun $questionCount baris Kisi-Kisi & Kartu Soal resmi Bahasa Indonesia SMP Kelas $grade (Kurikulum Merdeka Fase D) bertopik \"$topic\". Variasikan level kognitif dari C2 hingga C5/C6, sertakan CP/TP ringkas, materi, indikator soal, bentuk soal (PG/Uraian), rumusan soal, dan kunci jawaban sesuai EYD V."
+        val jsonText = runWithFallback(primaryBlueprintModel, fallbackBlueprintModel) { model ->
+            val buffer = StringBuilder()
+            model.generateContentStream(prompt).collect { chunk ->
+                buffer.append(chunk.text.orEmpty())
+            }
+            buffer.toString()
+        }
+        if (jsonText.isBlank()) {
+            throw IllegalStateException("Respons kisi-kisi kosong dari model AI.")
+        }
+        val json = JSONObject(jsonText)
+        val arr = json.optJSONArray("rows") ?: return emptyList()
+        val out = mutableListOf<GeneratedBlueprintRow>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            out.add(
+                GeneratedBlueprintRow(
+                    number = o.optInt("number", i + 1),
+                    cpTp = o.optString("cpTp", "-"),
+                    material = o.optString("material", topic),
+                    indicator = o.optString("indicator", "-"),
+                    cognitiveLevel = o.optString("cognitiveLevel", "C3"),
+                    questionType = o.optString("questionType", "PG"),
+                    stem = o.optString("stem", "-"),
+                    answerKey = o.optString("answerKey", "-")
+                )
+            )
+        }
+        return out
     }
 }

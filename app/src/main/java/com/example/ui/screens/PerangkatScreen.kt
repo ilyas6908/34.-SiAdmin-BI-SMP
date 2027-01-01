@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -102,6 +103,7 @@ fun PerangkatScreen(
     var pendingDelete by remember { mutableStateOf<TeachingDevice?>(null) }
     var showAiSheet by remember { mutableStateOf(false) }
     var showCalendarSheet by remember { mutableStateOf(false) }
+    var showFlashcardSheet by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -185,15 +187,14 @@ fun PerangkatScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
                         onClick = { showAiSheet = true },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("open_ai_assistant_button"),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                        modifier = Modifier.testTag("open_ai_assistant_button"),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                     ) {
                         Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
@@ -207,6 +208,15 @@ fun PerangkatScreen(
                         Icon(Icons.Rounded.CalendarMonth, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(modifier = Modifier.width(3.dp))
                         Text("JP", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { showFlashcardSheet = true },
+                        modifier = Modifier.testTag("open_flashcard_ai_button"),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Style, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text("Kartu", maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { onSeedTemplates(selectedGrade) },
@@ -358,6 +368,15 @@ fun PerangkatScreen(
         CalendarJpSheet(
             profile = profile,
             onDismiss = { showCalendarSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showFlashcardSheet) {
+        FlashcardSheet(
+            defaultGrade = selectedGrade,
+            profile = profile,
+            onDismiss = { showFlashcardSheet = false },
             onNotify = onNotify
         )
     }
