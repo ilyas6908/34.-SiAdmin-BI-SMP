@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -49,6 +50,7 @@ import com.example.core.QuestionBankStore
 import com.example.data.GradeLevels
 import com.example.data.TeacherProfile
 import com.example.print.PrintDocumentGenerator
+import com.example.print.SupervisionAndExamPdfExporter
 import com.example.ui.theme.StatusReadyContainer
 import com.example.ui.theme.StatusReadyGreen
 
@@ -89,13 +91,30 @@ fun QuestionBankSection(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(
                     onClick = { showAddDialog = true },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("bank_soal_add_button")
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Tambah Soal")
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Tambah", maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = {
+                        val label = if (gradeFilter == 0) "Bahasa Indonesia SMP" else "Bahasa Indonesia Kelas $gradeFilter"
+                        SupervisionAndExamPdfExporter.printRandomizedExamPackages(context, profile, filtered, label)
+                        onNotify("Menyiapkan PDF Paket A, Paket B, LJK Kosong & Kunci...")
+                    },
+                    enabled = filtered.isNotEmpty(),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .weight(1.25f)
+                        .testTag("bank_soal_shuffle_ab_button")
+                ) {
+                    Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Paket A/B", maxLines = 1)
                 }
                 Button(
                     onClick = {
@@ -104,13 +123,14 @@ fun QuestionBankSection(
                         onNotify("Menyiapkan cetak PDF Bank Soal & Kisi-Kisi...")
                     },
                     enabled = filtered.isNotEmpty(),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(0.95f)
                         .testTag("bank_soal_print_button")
                 ) {
                     Icon(Icons.Rounded.Print, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Cetak PDF")
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("PDF", maxLines = 1)
                 }
             }
         }

@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -32,8 +33,10 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -45,6 +48,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +65,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.core.AppMetadata
+import com.example.core.BackupSummary
+import com.example.core.LocalBackupManager
 import com.example.print.SchoolLogoStore
 import com.example.data.ActiveSemesterOptions
 import com.example.data.AssessmentRecord
@@ -69,6 +75,7 @@ import com.example.data.TeacherProfile
 import com.example.data.TeachingDevice
 import com.example.data.TeachingJournal
 import com.example.print.PrintDocumentGenerator
+import com.example.print.SupervisionAndExamPdfExporter
 
 @Composable
 fun LainnyaScreen(
@@ -98,6 +105,43 @@ fun LainnyaScreen(
         if (uri != null && SchoolLogoStore.saveLogoFromUri(context, uri, isLeft = false)) {
             logoRevision += 1
             onNotify("Logo kanan (Sekolah) berhasil disimpan untuk kop PDF.")
+        }
+    }
+
+    var pendingRestoreJson by remember { mutableStateOf<String?>(null) }
+    var pendingRestoreSummary by remember { mutableStateOf<BackupSummary?>(null) }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val json = LocalBackupManager.exportBackupJson(context)
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(json.toByteArray(Charsets.UTF_8))
+                }
+            }.onSuccess {
+                onNotify("Cadangan lokal berhasil diekspor ke file JSON.")
+            }.onFailure { e ->
+                onNotify("Gagal mengekspor cadangan: ${e.localizedMessage ?: "kesalahan"}")
+            }
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val content = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            }.getOrDefault("")
+            val summary = LocalBackupManager.inspectBackup(content)
+            if (summary == null) {
+                onNotify("Berkas JSON tidak valid atau bukan cadangan SiAdmin BI SMP.")
+            } else {
+                pendingRestoreJson = content
+                pendingRestoreSummary = summary
+            }
         }
     }
 
@@ -416,6 +460,25 @@ fun LainnyaScreen(
                             )
                         }
                     }
+                    Button(
+                        onClick = {
+                            SupervisionAndExamPdfExporter.printSupervisionBundle(
+                                context = context,
+                                profile = profile,
+                                devices = devices,
+                                journals = journals,
+                                assessments = assessments
+                            )
+                            onNotify("Menyiapkan Bundel Supervisi Kepala Sekolah (1 Klik PDF)...")
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("print_supervision_bundle_button")
+                    ) {
+                        Icon(Icons.Rounded.Print, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Bundel Supervisi Kepsek (1 Klik PDF)")
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -458,6 +521,69 @@ fun LainnyaScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text("Cetak Nilai")
+                        }
+                    }
+                }
+            }
+        }
+
+        // Cadangan & Pulihkan Data Lokal (1 File JSON)
+        item {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Backup,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column {
+                            Text("Cadangan Data Lokal (JSON)", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Simpan atau pulihkan Jadwal, Logo Kop, Kalender JP, Analisis Soal, Bank Soal, 8 Dimensi, Bobot Rapor & Rubrik.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                exportBackupLauncher.launch("cadangan-siadmin-bi-smp-v${AppMetadata.versionName}.json")
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("export_local_backup_button")
+                        ) {
+                            Icon(Icons.Rounded.Backup, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Ekspor JSON")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                importBackupLauncher.launch(arrayOf("application/json", "text/plain"))
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("import_local_backup_button")
+                        ) {
+                            Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Pulihkan")
                         }
                     }
                 }
@@ -636,6 +762,58 @@ fun LainnyaScreen(
             }
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+
+    if (pendingRestoreJson != null && pendingRestoreSummary != null) {
+        val sum = pendingRestoreSummary!!
+        AlertDialog(
+            onDismissRequest = {
+                pendingRestoreJson = null
+                pendingRestoreSummary = null
+            },
+            title = { Text("Pulihkan Cadangan Data?") },
+            text = {
+                Text(
+                    "Versi berkas: v${sum.appVersion} (Build ${sum.buildNumber})\n" +
+                        "Tanggal ekspor: ${sum.exportedAt}\n\n" +
+                        "• Jadwal mengajar: ${sum.scheduleCount}\n" +
+                        "• Sesi analisis soal: ${sum.examSessionCount}\n" +
+                        "• Bank soal: ${sum.questionBankCount}\n" +
+                        "• Observasi 8 Dimensi: ${sum.graduateObsCount}\n" +
+                        "• Nilai akhir rapor: ${sum.reportEntryCount}\n" +
+                        "• Rubrik unjuk kerja: ${sum.rubricCount}\n" +
+                        "• Kalender JP: ${if (sum.hasCalendar) "Ada" else "Kosong"}\n" +
+                        "• Logo Kop PDF: ${(if (sum.hasLeftLogo) 1 else 0) + (if (sum.hasRightLogo) 1 else 0)} file"
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val ok = LocalBackupManager.restoreBackupJson(context, pendingRestoreJson!!)
+                        if (ok) {
+                            logoRevision += 1
+                            onNotify("Data cadangan berhasil dipulihkan ke perangkat ini.")
+                        } else {
+                            onNotify("Gagal memulihkan berkas cadangan.")
+                        }
+                        pendingRestoreJson = null
+                        pendingRestoreSummary = null
+                    }
+                ) {
+                    Text("Pulihkan")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        pendingRestoreJson = null
+                        pendingRestoreSummary = null
+                    }
+                ) {
+                    Text("Batal")
+                }
+            }
+        )
     }
 }
 

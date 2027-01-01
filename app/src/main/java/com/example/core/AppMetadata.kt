@@ -67,6 +67,30 @@ object AppMetadata {
 
     val releaseHistory: List<ReleaseNote> = listOf(
         ReleaseNote(
+            versionName = "1.6.0",
+            buildNumber = 9,
+            releaseDate = "01 Jan 2027",
+            headline = "Bobot Nilai Akhir Rapor, Piagam Apresiasi PDF, Cadangan JSON & Rubrik Unjuk Kerja",
+            highlights = listOf(
+                "Perhitungan Bobot Nilai Akhir Rapor otomatis (tombol Bobot Rapor di menu Nilai): atur persentase Formatif, Sumatif LM, SAS/SAT & KKTP, tarik nilai otomatis, dan cetak Leger PDF.",
+                "Cetak Piagam / Sertifikat Apresiasi Landscape A4 berbingkai emas & kop sekolah (tombol Piagam di menu Nilai) otomatis bagi siswa Pengayaan & capaian SB pada 8 Dimensi Lulusan.",
+                "Ekspor & Pulihkan Cadangan Data Lokal 1 File JSON di menu Lainnya (Jadwal, Logo Kop, Kalender JP, Analisis Soal, Bank Soal, 8 Dimensi, Bobot Rapor & Rubrik) tanpa izin penyimpanan luas.",
+                "Template Rubrik Unjuk Kerja Pidato, Diskusi Kelompok & Drama (tombol Rubrik di menu Nilai) lengkap dengan perhitungan skor otomatis skala 100, umpan balik, dan cetak PDF."
+            )
+        ),
+        ReleaseNote(
+            versionName = "1.5.0",
+            buildNumber = 8,
+            releaseDate = "01 Jan 2027",
+            headline = "Paket Soal A/B, 8 Dimensi Profil Lulusan (Kemendikdasmen), Bundel Supervisi & Dikte Jurnal",
+            highlights = listOf(
+                "Pengacakan Paket Soal A/B di sub-tab 5. Bank Soal: acak nomor & opsi otomatis beserta Lembar LJK Kosong dan Kunci Jawaban Guru dalam satu PDF.",
+                "Portofolio & Observasi 8 Dimensi Profil Lulusan resmi Kemendikdasmen (Keimanan & Ketakwaan, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Kesehatan, Komunikasi) dengan skala BB/MB/BSH/SB, foto karya, dan cetak PDF.",
+                "Bundel Supervisi Kepala Sekolah (1 Klik PDF di menu Lainnya): Sampul, Daftar Isi, Pekan Efektif/JP, Perangkat Ajar, Jurnal, Nilai, Analisis Soal & 8 Dimensi Lulusan siap tanda tangan.",
+                "Dikte Jurnal Mengajar (Voice-to-Journal) berbahasa Indonesia di form Jurnal untuk mengisi materi, kegiatan, dan refleksi langsung lewat suara."
+            )
+        ),
+        ReleaseNote(
             versionName = "1.4.0",
             buildNumber = 7,
             releaseDate = "01 Jan 2027",
@@ -156,24 +180,24 @@ object AppMetadata {
 
     val developmentSuggestions: List<RoadmapSuggestion> = listOf(
         RoadmapSuggestion(
-            targetVersion = "v1.5",
-            title = "Pengacakan Paket Soal (A/B) & Lembar Ujian PDF",
-            description = "Ambil soal dari Bank Soal lalu acak urutan nomor/opsi otomatis menjadi Paket A & Paket B lengkap dengan lembar LJK dan kunci."
-        ),
-        RoadmapSuggestion(
-            targetVersion = "v1.6",
-            title = "Portofolio & Catatan Sikap Profil Pelajar Pancasila",
-            description = "Catat observasi P5/karakter dan unggah bukti karya terbaik siswa sebagai lampiran laporan supervisi & rapor."
-        ),
-        RoadmapSuggestion(
             targetVersion = "v1.7",
-            title = "Paket Supervisi Kepala Sekolah (1 Klik Bundel PDF)",
-            description = "Gabungkan Cover, Profil, Pekan Efektif, Prota/Promes, Jurnal, Rekap Nilai & Analisis Soal dalam satu berkas PDF siap tanda tangan."
+            title = "Pengingat Jadwal Ujian & Rekap Nilai Ujian Harian",
+            description = "Kalender hitung mundur STS/SAS/SAT & notifikasi persiapan soal/naskah serta pengingat koreksi otomatis sebelum tenggat rapor."
         ),
         RoadmapSuggestion(
             targetVersion = "v1.8",
-            title = "Asisten Voice-to-Journal (Dikte Jurnal Mengajar)",
-            description = "Rekam suara singkat usai mengajar untuk mengisi ringkasan materi, catatan siswa, dan refleksi jurnal otomatis."
+            title = "Peta Konsep & Kartu Belajar Bahasa Indonesia (AI)",
+            description = "Ubah ringkasan materi Kelas 7–9 menjadi kartu kilat (flashcard) & lembar pengayaan mandiri siap cetak PDF untuk siswa."
+        ),
+        RoadmapSuggestion(
+            targetVersion = "v1.9",
+            title = "Statistik Ketuntasan Lintas Semester & Rapor Kelas",
+            description = "Bandingkan tren rata-rata nilai, kehadiran, dan sebaran capaian 8 Dimensi Lulusan antar semester dalam satu grafik laporan."
+        ),
+        RoadmapSuggestion(
+            targetVersion = "v2.0",
+            title = "Arsip Tahun Pelajaran & Kenaikan Kelas Otomatis",
+            description = "Simpan arsip tahun pelajaran lama secara aman dan naikkan rombel siswa (7→8, 8→9) dalam sekali klik saat tahun ajaran baru."
         )
     )
 }

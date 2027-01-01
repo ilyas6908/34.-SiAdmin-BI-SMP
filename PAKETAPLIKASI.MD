@@ -44,11 +44,13 @@ Setiap dokumen yang diekspor, diunduh, atau dicetak (CP/ATP, Prota, Promes, Modu
 
 ## 6. Standar Khusus Domain SiAdmin BI SMP & Deploy Web
 - **Pengelompokan Perangkat Ajar:** Dikelompokkan per jenjang **Kelas 7**, **Kelas 8**, dan **Kelas 9** (Kurikulum Merdeka Fase D — Bahasa Indonesia).
-- **Fitur Lanjutan:** Asisten AI teks/soal/LKPD, **Koreksi Esai via Foto (AI)**, Deskripsi Capaian Rapor (e-Rapor), Logo Kop PDF, Jadwal Mengajar, **Kalender Pekan Efektif & JP**, **Grafik Progres & Rekap Kehadiran**, Scan LJK AI, **Analisis Butir Soal (Indeks P, Daya Pembeda DP & Pengecoh A/B/C/D), Remedial (MAX), Pengayaan & Bank Soal** + cetak PDF resmi, CSV, serta auto-deploy **GitHub Pages** & **Vercel**.
+- **Fitur Lanjutan:** Asisten AI teks/soal/LKPD, Koreksi Esai via Foto (AI), Deskripsi Rapor (e-Rapor), Logo Kop PDF, Jadwal Mengajar, Dikte Suara Jurnal, Kalender Pekan Efektif & JP, Grafik Progres & Kehadiran, Scan LJK AI, Analisis Butir Soal (Indeks P, Daya Pembeda DP & Pengecoh), Remedial (MAX), Pengayaan, Bank Soal + Acak Paket A/B & LJK PDF, 8 Dimensi Profil Lulusan (Kemendikdasmen), Bundel Supervisi Kepsek (1 Klik PDF), **Bobot Nilai Akhir Rapor**, **Piagam Apresiasi PDF**, **Cadangan & Pulihkan JSON**, serta **Rubrik Unjuk Kerja (Pidato/Diskusi/Drama)**.
 
 ## 7. Riwayat Build Standar (SiAdmin BI SMP)
 | Build | Versi | Tanggal | Ringkasan Pembaruan |
 | :---: | :---: | :---: | :--- |
+| Build 9 | v1.6.0 | 2027-01-01 | Perhitungan **Bobot Nilai Akhir Rapor** (+ Leger PDF), cetak **Piagam Apresiasi Landscape A4** (Pengayaan & SB 8 Dimensi), **Cadangan & Pulihkan Data Lokal (1 File JSON)**, serta **Rubrik Unjuk Kerja (Pidato, Diskusi & Drama)**. |
+| Build 8 | v1.5.0 | 2027-01-01 | Pengacakan Paket Soal A/B + LJK Kosong PDF, Portofolio **8 Dimensi Profil Lulusan (Kemendikdasmen)** + foto karya, **Bundel Supervisi Kepsek (1 Klik PDF)**, dan **Dikte Jurnal Mengajar (Voice-to-Journal)**. |
 | Build 7 | v1.4.0 | 2027-01-01 | Koreksi Esai via Foto (EYD V & rubrik AI), Grafik Progres & Rekap Kehadiran, Kalender Pendidikan & Pekan Efektif/JP, Daya Pembeda (DP), Efektivitas Pengecoh A/B/C/D, dan Bank Soal PDF. |
 | Build 6 | v1.3.0 | 2027-01-01 | Modul lengkap Analisis Butir Soal PG (Indeks Kesukaran P & Rekomendasi Butir), Program Remedial (Nilai Akhir MAX), dan Program Pengayaan sesuai format Kurikulum Merdeka — terhubung otomatis dengan LJK AI & cetak PDF 4 bagian (Portrait + Landscape). |
 | Build 5 | v1.2.0 | 2027-01-01 | Asisten AI teks/soal/LKPD, Deskripsi Rapor otomatis (e-Rapor), Logo Pemda & Sekolah di kop surat PDF, Jadwal Mengajar & pengingat jurnal, serta Scan LJK otomatis (AI) & Analisis Butir Soal. |

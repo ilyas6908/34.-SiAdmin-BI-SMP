@@ -1,5 +1,11 @@
 package com.example.ui.screens
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +29,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -372,6 +379,77 @@ private fun JournalEditorSheet(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+            val voiceTarget = remember { mutableStateOf("summary") }
+            val speechLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.StartActivityForResult()
+            ) { res ->
+                if (res.resultCode == Activity.RESULT_OK) {
+                    val spoken = res.data
+                        ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                        ?.firstOrNull()
+                        ?.trim()
+                        .orEmpty()
+                    if (spoken.isNotEmpty()) {
+                        when (voiceTarget.value) {
+                            "topic" -> {
+                                topic = if (topic.isBlank()) spoken else "$topic $spoken"
+                                topicError = false
+                            }
+                            "reflection" -> reflection = if (reflection.isBlank()) spoken else "$reflection $spoken"
+                            else -> summary = if (summary.isBlank()) spoken else "$summary $spoken"
+                        }
+                    }
+                }
+            }
+            fun launchDictation(targetField: String, promptText: String) {
+                voiceTarget.value = targetField
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, promptText)
+                }
+                try {
+                    speechLauncher.launch(intent)
+                } catch (_: ActivityNotFoundException) {
+                    // Device has no system speech recognizer installed
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { launchDictation("topic", "Sebutkan materi pokok / TP hari ini...") },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.testTag("journal_voice_topic_button")
+                ) {
+                    Icon(Icons.Rounded.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Dikte Materi")
+                }
+                OutlinedButton(
+                    onClick = { launchDictation("summary", "Ceritakan ringkasan kegiatan belajar...") },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.testTag("journal_voice_summary_button")
+                ) {
+                    Icon(Icons.Rounded.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Dikte Kegiatan")
+                }
+                OutlinedButton(
+                    onClick = { launchDictation("reflection", "Sebutkan refleksi & tindak lanjut...") },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.testTag("journal_voice_reflection_button")
+                ) {
+                    Icon(Icons.Rounded.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Dikte Refleksi")
+                }
+            }
+
             OutlinedTextField(
                 value = topic,
                 onValueChange = {

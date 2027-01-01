@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
@@ -32,7 +33,10 @@ import androidx.compose.material.icons.rounded.Grading
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.UploadFile
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -103,6 +107,10 @@ fun NilaiScreen(
     var pendingDeleteAssessment by remember { mutableStateOf<AssessmentRecord?>(null) }
     var showEssaySheet by remember { mutableStateOf(false) }
     var showAnalyticsSheet by remember { mutableStateOf(false) }
+    var showGraduateSheet by remember { mutableStateOf(false) }
+    var showReportWeightSheet by remember { mutableStateOf(false) }
+    var showRubricSheet by remember { mutableStateOf(false) }
+    var showCertificateSheet by remember { mutableStateOf(false) }
 
     val filteredStudents = remember(students, gradeFilter) {
         if (gradeFilter == 0) students else students.filter { it.grade == gradeFilter }
@@ -285,6 +293,42 @@ fun NilaiScreen(
                             Icon(Icons.Rounded.BarChart, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(5.dp))
                             Text("Grafik", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showGraduateSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_8_dimensi_button")
+                        ) {
+                            Icon(Icons.Rounded.School, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("8 Dimensi", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showReportWeightSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_report_weight_button")
+                        ) {
+                            Icon(Icons.Rounded.Calculate, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Bobot Rapor", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showRubricSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_rubric_button")
+                        ) {
+                            Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Rubrik", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { showCertificateSheet = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.testTag("open_certificate_button")
+                        ) {
+                            Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text("Piagam", maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = {
@@ -610,6 +654,43 @@ fun NilaiScreen(
             assessments = filteredAssessments,
             kktp = 75,
             onDismiss = { showAnalyticsSheet = false }
+        )
+    }
+
+    if (showGraduateSheet) {
+        GraduateProfileSheet(
+            profile = profile,
+            students = filteredStudents.ifEmpty { students },
+            onDismiss = { showGraduateSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showReportWeightSheet) {
+        ReportWeightSheet(
+            profile = profile,
+            students = filteredStudents.ifEmpty { students },
+            assessments = filteredAssessments.ifEmpty { assessments },
+            onDismiss = { showReportWeightSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showRubricSheet) {
+        PerformanceRubricSheet(
+            profile = profile,
+            students = filteredStudents.ifEmpty { students },
+            onDismiss = { showRubricSheet = false },
+            onNotify = onNotify
+        )
+    }
+
+    if (showCertificateSheet) {
+        CertificateSheet(
+            profile = profile,
+            students = filteredStudents.ifEmpty { students },
+            onDismiss = { showCertificateSheet = false },
+            onNotify = onNotify
         )
     }
 }
