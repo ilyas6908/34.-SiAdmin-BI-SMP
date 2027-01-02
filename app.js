@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.15.0";
-  const BUILD_NUMBER = "38";
+  const VERSION = "3.16.0";
+  const BUILD_NUMBER = "39";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -421,8 +421,8 @@
           <p>Di <strong>Modul Ajar</strong>, klik <em>Mode Presentasi LCD</em> untuk proyektor kelas. Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), buka <em>Uraian HOTS + Rubrik</em>, jalankan kuis ber-<em>Timer Proktor</em>, cetak <em>Paket A/B</em>, unduh <em>Word (.doc)</em>, <em>Kisi-Kisi</em>, <em>Kartu Soal ANBK</em>, atau <em>Kirim Kunci ke LJK</em>.</p>
         </div>
         <div class="item-card">
-          <strong>3. Koneksi Bolak-Balik SIM Sekolah Pro, Kaldik Jatim &amp; LKPD QR</strong>
-          <p>Klik ikon <strong>SIM Sekolah Pro</strong> di bilah atas atau menu <em>Lainnya</em> untuk membuka portal induk secara langsung (atau dari SIM Sekolah Pro kembali ke sini). Gunakan <em>Sync 2-Arah</em> untuk login PIN/Akun GAS, menarik daftar siswa, mengirim Jurnal &amp; LJK, serta <em>Impor Kaldik Jatim 2026/2027</em> di Kalender Beranda.</p>
+          <strong>3. Koneksi Bolak-Balik Auto-Connect, Nilai SAS &amp; Jadwal SIM Sekolah Pro</strong>
+          <p>Klik ikon <strong>SIM Sekolah Pro</strong> di bilah atas atau menu <em>Lainnya</em>. Tautan <code>?gas=&amp;sync=</code> terhubung otomatis ke kedua arah. Di <em>Sync 2-Arah GAS</em> &amp; <em>Jadwal Mengajar</em>, Anda bisa menarik Daftar Siswa, Jadwal Mengajar Otomatis (<code>scheduleGet</code>), Nilai Kolektif LJK/SAS, mendorong Nilai (<code>gradeSave</code>) &amp; Jurnal/LJK, serta mengimpor <em>Kaldik Jatim 2026/2027</em>.</p>
         </div>
         <div class="item-card">
           <strong>4. Pengingat JadwalPro Harian, Jurnal → Promes &amp; Snapshot `.zip`</strong>
@@ -2931,6 +2931,26 @@
     return base;
   }
 
+  function absorbGasParamsFromUrl() {
+    try {
+      const qs = new URLSearchParams(window.location.search || "");
+      const gas = (qs.get("gas") || "").trim();
+      const sync = (qs.get("sync") || qs.get("synckey") || "").trim();
+      let changed = false;
+      if (gas) { localStorage.setItem("se26_gas_url", gas); changed = true; }
+      if (sync) { localStorage.setItem("se26_sync_key", sync); changed = true; }
+      if (changed && window.history && typeof window.history.replaceState === "function" && /^https?:/i.test(window.location.protocol || "")) {
+        qs.delete("gas"); qs.delete("sync"); qs.delete("synckey");
+        const qRest = qs.toString();
+        const nextUrl = window.location.pathname + (qRest ? ("?" + qRest) : "") + (window.location.hash || "");
+        window.history.replaceState(null, "", nextUrl);
+      }
+      if (changed) {
+        setTimeout(() => showToast("Endpoint Cloud GAS SIM Sekolah Pro terhubung otomatis!"), 250);
+      }
+    } catch (e) {}
+  }
+
   function openSimProOverlay() {
     const overlay = document.getElementById("simpro-overlay");
     const iframe = document.getElementById("simpro-iframe");
@@ -2982,6 +3002,7 @@
     print: triggerOfficialPrint,
     openLjk: openLjkOverlay,
     openSimPro: openSimProOverlay,
+    getSimProUrl: buildSimProTargetUrl,
     openGuide: openGuideModal,
     openQrPublic: openQrPublicModal,
     openDevice: (d) => openDeviceDetailModal(d),
@@ -3017,6 +3038,7 @@
   } catch (e) {}
 
   initTooltipEngine();
+  absorbGasParamsFromUrl();
   startHeroTyping();
   setActiveView();
   try {

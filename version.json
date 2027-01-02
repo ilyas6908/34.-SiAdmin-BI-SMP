@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.15.0",
-  "build": 38,
-  "swVersion": "siadmin-bi-smp-v38",
+  "version": "3.16.0",
+  "build": 39,
+  "swVersion": "siadmin-bi-smp-v39",
   "releasedAt": "2027-01-02",
-  "notes": "Portal Terpadu Bolak-Balik dengan SIM Sekolah Pro (Overlay & Link Nav), Sync 2-Arah GAS (Login PIN/Akun, Tarik Daftar Siswa Resmi crudList/simSnapshotGet, Dorong Jurnal & Kunci LJK), serta Impor 1-Klik Kaldik Jawa Timur 2026/2027 (25 tanggal + 23/25 pekan efektif).",
+  "notes": "Auto-Connect Link (?gas=&sync=) Bolak-Balik dengan SIM Sekolah Pro, Impor Nilai Kolektif LJK/SAS & Dorong Nilai (gradeSheet/gradeSave) 2-Arah GAS, serta Tarik Otomatis Jadwal Mengajar Guru Bahasa Indonesia (scheduleGet / simSnapshotGet).",
   "history": [
+    {
+      "version": "3.16.0",
+      "build": 39,
+      "date": "2027-01-02",
+      "notes": "Build 39: Impor 1-klik Nilai Kolektif LJK/SAS & dorong ke gradeSave SIM Sekolah Pro, Auto-Connect ?gas=&sync= otomatis saat membuka/menyalin tautan bolak-balik, dan tarik jadwal mengajar otomatis dari GAS scheduleGet/simSnapshotGet."
+    },
     {
       "version": "3.15.0",
       "build": 38,

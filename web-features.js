@@ -1315,6 +1315,90 @@
     return parsed.data !== undefined ? parsed.data : parsed;
   }
 
+  function buildSiAdminToSimProUrl() {
+    const b = B();
+    if (b && typeof b.getSimProUrl === "function") return b.getSimProUrl();
+    let base = "https://sim-sekolah-pro.vercel.app/";
+    try {
+      const gas = (localStorage.getItem("se26_gas_url") || "").trim();
+      const syncKey = (localStorage.getItem("se26_sync_key") || "").trim();
+      const qs = new URLSearchParams();
+      if (gas) qs.set("gas", gas);
+      if (syncKey) qs.set("sync", syncKey);
+      const s = qs.toString();
+      if (s) base += "?" + s;
+    } catch (e) {}
+    return base;
+  }
+
+  async function pullScheduleFromSimProGas(gasUrl, syncKey, token) {
+    const bridge = B();
+    const st = bridge.getState();
+    let entries = [];
+    if (token) {
+      const sch = await callSimProGas(gasUrl, "scheduleGet", { mode: "teacher", academic_year: st.profile.academicYear, semester: st.profile.semester }, token);
+      entries = (sch && Array.isArray(sch.entries)) ? sch.entries : [];
+    } else if (syncKey) {
+      const snap = await callSimProGas(gasUrl, "simSnapshotGet", { scope: "simpro_default", syncKey });
+      const parsed = snap && snap.snapshotJson ? JSON.parse(snap.snapshotJson) : null;
+      const d = (parsed && parsed.data) || {};
+      const clsMap = {};
+      const subMap = {};
+      (d.classes || []).forEach((c) => { clsMap[c.id] = c.name || c.className || c.id; });
+      (d.subjects || []).forEach((s) => { subMap[s.id] = s.name || s.subjectName || s.id; });
+      entries = (d.scheduleEntries || d.schedules || []).map((e) => ({
+        day_of_week: e.day_of_week || e.dayIdx || e.day || 1,
+        jp_no: e.jp_no || e.slot_no || e.jam || 1,
+        class_name: e.class_name || clsMap[e.class_id] || e.classGroup || "VII-A",
+        subject_name: e.subject_name || subMap[e.subject_id] || e.subject || "Bahasa Indonesia",
+        note: e.note || ""
+      }));
+    } else {
+      throw new Error("Login PIN/Akun GAS atau isi Kunci Sinkron untuk menarik jadwal.");
+    }
+
+    const dayToIdx = (v) => {
+      if (typeof v === "number" && v >= 1 && v <= 6) return v;
+      const s = String(v || "").toLowerCase();
+      if (s.includes("sen")) return 1;
+      if (s.includes("sel")) return 2;
+      if (s.includes("rab")) return 3;
+      if (s.includes("kam")) return 4;
+      if (s.includes("jum")) return 5;
+      if (s.includes("sab")) return 6;
+      const n = Number(v);
+      return (!isNaN(n) && n >= 1 && n <= 6) ? n : 1;
+    };
+
+    extra.teachingSchedule = Array.isArray(extra.teachingSchedule) ? extra.teachingSchedule : [];
+    const seen = new Set(extra.teachingSchedule.map((x) => `${x.dayIdx}::${x.classGroup}::${x.period}`));
+    let added = 0;
+    entries.forEach((e) => {
+      const sub = String(e.subject_name || "Bahasa Indonesia").trim();
+      if (entries.length > 8 && !/indonesia/i.test(sub)) return;
+      const dayIdx = dayToIdx(e.day_of_week || e.day);
+      const classGroup = String(e.class_name || "VII-A").trim();
+      const jpNo = Number(e.jp_no || 1);
+      const period = `Jam ${jpNo} (${e.jp_count || 1} JP)`;
+      const key = `${dayIdx}::${classGroup}::${period}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      extra.teachingSchedule.push({
+        id: uid("js"),
+        dayIdx,
+        dayName: DAY_NAMES_ID[dayIdx] || "Senin",
+        period,
+        classGroup,
+        jp: Number(e.jp_count || 1) || 1,
+        babHint: e.note || sub || "Bahasa Indonesia"
+      });
+      added++;
+    });
+    saveExtra(extra);
+    bridge.saveAndRefresh();
+    return { total: entries.length, added };
+  }
+
   function openSimProTwoWaySyncModal() {
     const bridge = B();
     const st = bridge.getState();
@@ -1347,7 +1431,8 @@
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" id="sp2-open-overlay">Buka Portal Di Sini</button>
-            <a href="https://sim-sekolah-pro.vercel.app/" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none;">Tab Baru ↗</a>
+            <button type="button" class="btn btn-outline btn-sm" id="sp2-copy-link">Salin Auto-Connect</button>
+            <a href="${esc(buildSiAdminToSimProUrl())}" id="sp2-newtab" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none;">Tab Baru ↗</a>
           </div>
         </div>
 
@@ -1380,15 +1465,17 @@
 
         <div class="item-card" style="margin-bottom:8px;">
           <strong>2. Tarik Data Sekolah → SiAdmin BI SMP</strong>
-          <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 8px;">Tarik daftar siswa resmi dari <em>SIM Sekolah Pro</em> atau impor 25 tanggal Kaldik Jawa Timur 2026/2027 ke kalender.</p>
+          <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 8px;">Tarik daftar siswa resmi, jadwal mengajar Bahasa Indonesia (<code>scheduleGet</code>), nilai kolektif LJK/SAS, atau 25 tanggal Kaldik Jatim 2026/2027.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm" id="sp2-pull-students">Tarik Daftar Siswa Resmi (${st.students.length} tersimpan)</button>
-            <button type="button" class="btn btn-outline btn-sm" id="sp2-import-kaldik">Impor Kaldik Jatim 2026/2027 (25 Tanggal)</button>
+            <button type="button" class="btn btn-primary btn-sm" id="sp2-pull-students">Tarik Daftar Siswa (${st.students.length})</button>
+            <button type="button" class="btn btn-outline btn-sm" id="sp2-pull-schedule">Tarik Jadwal Mengajar (${(extra.teachingSchedule || []).length})</button>
+            <button type="button" class="btn btn-outline btn-sm" id="sp2-pull-grades">Tarik Nilai LJK / SAS (${st.assessments.length})</button>
+            <button type="button" class="btn btn-outline btn-sm" id="sp2-import-kaldik">Impor Kaldik Jatim 2026/2027</button>
           </div>
         </div>
 
         <div class="item-card" style="margin-bottom:8px;">
-          <strong>3. Dorong Jurnal &amp; LJK SiAdmin BI → SIM Sekolah Pro</strong>
+          <strong>3. Dorong Jurnal, Nilai &amp; LJK SiAdmin BI → SIM Sekolah Pro</strong>
           <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 8px;">Jurnal terbaru: <strong>${esc(latestJournal.date)}</strong> — ${esc(latestJournal.topic)} (${latestJournal.jp || 2} JP).</p>
           ${gasClasses.length && gasSubjects.length ? `
           <div class="form-grid cols-2" style="margin-bottom:8px;">
@@ -1398,6 +1485,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn btn-outline btn-sm" id="sp2-load-meta">Muat Kelas &amp; Mapel GAS</button>
             <button type="button" class="btn btn-primary btn-sm" id="sp2-push-journal">Dorong Jurnal Terbaru</button>
+            <button type="button" class="btn btn-primary btn-sm" id="sp2-push-grades">Dorong Nilai → gradeSave</button>
             <button type="button" class="btn btn-outline btn-sm" id="sp2-push-ljk">Sinkron Kunci &amp; Hasil LJK</button>
           </div>
         </div>
@@ -1421,6 +1509,19 @@
       };
 
       m.querySelector("#sp2-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#sp2-copy-link").addEventListener("click", async () => {
+        saveCredInputs();
+        const url = buildSiAdminToSimProUrl();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(url);
+            bridge.toast("Link Auto-Connect SIM Sekolah Pro disalin!");
+            setLog("Link Auto-Connect (?gas=&sync=) disalin: " + url);
+          } else {
+            setLog("Salin manual tautan Auto-Connect: " + url);
+          }
+        } catch (e) { setLog("Tautan Auto-Connect: " + url); }
+      });
       m.querySelector("#sp2-open-overlay").addEventListener("click", () => {
         saveCredInputs();
         bridge.closeModal();
@@ -1486,6 +1587,85 @@
       m.querySelector("#sp2-import-kaldik").addEventListener("click", async () => {
         const res = await importKaldikJatimPreset();
         setLog(`Kaldik Jatim (${res.sourceLabel}): ${res.added} tanggal baru ditambahkan (${res.total} total preset).`);
+      });
+
+      m.querySelector("#sp2-pull-schedule").addEventListener("click", async () => {
+        saveCredInputs();
+        if (!gasUrl) return setLog("Masukkan URL GAS terlebih dahulu.");
+        setLog("Menarik jadwal mengajar guru dari SIM Sekolah Pro...");
+        try {
+          const res = await pullScheduleFromSimProGas(gasUrl, syncKey, token);
+          statusMsg = `Tarik Jadwal selesai: ${res.total} entri diperiksa, ${res.added} slot jadwal baru ditambahkan ke Beranda!`;
+          bridge.toast(`${res.added} jadwal mengajar ditarik dari SIM Sekolah Pro!`);
+          render(m);
+        } catch (err) { setLog("Gagal tarik jadwal: " + err.message); }
+      });
+
+      m.querySelector("#sp2-pull-grades").addEventListener("click", async () => {
+        saveCredInputs();
+        if (!gasUrl) return setLog("Masukkan URL GAS terlebih dahulu.");
+        setLog("Menarik nilai LJK / SAS dari SIM Sekolah Pro...");
+        try {
+          let pulledRows = [];
+          let clsLabel = "VII-A";
+          if (token) {
+            if (!gasClasses.length || !gasSubjects.length) await loadClassesSubjects();
+            const clsSel = m.querySelector("#sp2-cls");
+            const subjSel = m.querySelector("#sp2-subj");
+            const clsId = clsSel ? clsSel.value : (gasClasses[0] && gasClasses[0].id);
+            const subId = subjSel ? subjSel.value : ((gasSubjects.find((x) => /indonesia/i.test(x.name || "")) || gasSubjects[0] || {}).id);
+            if (!clsId || !subId) throw new Error("Kelas & Mapel GAS tidak ditemukan.");
+            const foundCls = gasClasses.find((x) => x.id === clsId);
+            clsLabel = (foundCls && (foundCls.name || foundCls.class_name)) || clsLabel;
+            const sheetData = await callSimProGas(gasUrl, "gradeSheet", { class_id: clsId, subject_id: subId, academic_year: st.profile.academicYear, semester: st.profile.semester }, token);
+            pulledRows = (sheetData && Array.isArray(sheetData.students)) ? sheetData.students : [];
+          } else if (syncKey) {
+            const snap = await callSimProGas(gasUrl, "simSnapshotGet", { scope: "simpro_default", syncKey });
+            const parsed = snap && snap.snapshotJson ? JSON.parse(snap.snapshotJson) : null;
+            const d = (parsed && parsed.data) || {};
+            pulledRows = Array.isArray(d.grades) ? d.grades.map((g) => ({
+              name: g.name,
+              classGroup: g.className || g.class_name || "VII-A",
+              scores: { SAS: g.curved != null ? g.curved : (g.sas != null ? g.sas : (g.s1 != null ? g.s1 : g.f1)) }
+            })) : [];
+          } else {
+            return setLog("Login PIN/Akun GAS atau isi Kunci Sinkron untuk menarik nilai.");
+          }
+
+          let added = 0;
+          let updated = 0;
+          const today = new Date().toISOString().slice(0, 10);
+          pulledRows.forEach((stu) => {
+            const name = String(stu.name || "").trim();
+            const scObj = stu.scores || {};
+            const candidate = scObj.SAS != null ? scObj.SAS : (scObj.S1 != null ? scObj.S1 : scObj.F1);
+            const vals = Object.values(scObj).map(Number).filter((n) => !isNaN(n) && n > 0);
+            const score = (candidate !== undefined && candidate !== null && candidate !== "") ? Number(candidate) : (vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null);
+            if (!name || score === null || isNaN(score)) return;
+            const classGroup = String(stu.classGroup || clsLabel).trim();
+            const exist = st.assessments.find((a) => a.studentName.trim().toLowerCase() === name.toLowerCase() && a.classGroup === classGroup && a.title === "SAS / Sync SIM Pro");
+            if (exist) {
+              exist.score = Math.round(score);
+              exist.date = today;
+              updated++;
+            } else {
+              st.assessments.unshift({
+                id: uid("sc"),
+                studentName: name,
+                classGroup,
+                type: "SAS",
+                title: "SAS / Sync SIM Pro",
+                score: Math.round(score),
+                date: today
+              });
+              added++;
+            }
+          });
+          bridge.saveAndRefresh();
+          statusMsg = `Tarik Nilai selesai: ${added} nilai baru ditambahkan, ${updated} diperbarui!`;
+          bridge.toast(`Nilai SIM Sekolah Pro tersinkron (${added} baru, ${updated} diperbarui)!`);
+          render(m);
+        } catch (err) { setLog("Gagal tarik nilai: " + err.message); }
       });
 
       const loadClassesSubjects = async () => {
@@ -1597,6 +1777,37 @@
           setLog("Kunci & hasil koreksi LJK berhasil disinkronkan ke GAS SIM Sekolah Pro!");
           bridge.toast("Sync LJK → SIM Sekolah Pro berhasil!");
         } catch (err) { setLog("Gagal sync LJK: " + err.message); }
+      });
+
+      m.querySelector("#sp2-push-grades").addEventListener("click", async () => {
+        saveCredInputs();
+        const clsEl = m.querySelector("#sp2-cls");
+        const subjEl = m.querySelector("#sp2-subj");
+        if (!token || !clsEl || !subjEl) return setLog("Login & klik 'Muat Kelas & Mapel GAS' terlebih dahulu.");
+        setLog("Mencocokkan siswa & mendorong Rekap Nilai ke gradeSave SIM Sekolah Pro...");
+        try {
+          const sheetData = await callSimProGas(gasUrl, "gradeSheet", { class_id: clsEl.value, subject_id: subjEl.value, academic_year: st.profile.academicYear, semester: st.profile.semester }, token);
+          const sheetId = sheetData && sheetData.sheet && sheetData.sheet.id;
+          if (!sheetId) throw new Error("Lembar nilai GAS belum tersedia atau periode terkunci.");
+          const byStu = {};
+          (st.assessments || []).forEach((a) => {
+            const key = String(a.studentName || "").trim().toLowerCase();
+            if (!key) return;
+            byStu[key] = byStu[key] || [];
+            byStu[key].push(Number(a.score || 0));
+          });
+          const payloadStudents = [];
+          (sheetData.students || []).forEach((s) => {
+            const scoresArr = byStu[String(s.name || "").trim().toLowerCase()];
+            if (!scoresArr || !scoresArr.length) return;
+            const avg = Math.round(scoresArr.reduce((acc, v) => acc + v, 0) / scoresArr.length);
+            payloadStudents.push({ student_id: s.id, scores: Object.assign({}, s.scores || {}, { SAS: avg }) });
+          });
+          if (!payloadStudents.length) throw new Error("Tidak ada nama siswa Rekap Nilai yang cocok dengan kelas GAS tersebut.");
+          await callSimProGas(gasUrl, "gradeSave", { sheet_id: sheetId, students: payloadStudents }, token);
+          setLog(`${payloadStudents.length} nilai siswa berhasil didorong ke gradeSave SIM Sekolah Pro!`);
+          bridge.toast(`${payloadStudents.length} nilai siswa tersimpan di SIM Sekolah Pro!`);
+        } catch (err) { setLog("Gagal dorong nilai: " + err.message); }
       });
     };
     bridge.openModal(`<div></div>`, render, { wide: true });
@@ -3334,6 +3545,7 @@
         <p style="font-size:0.76rem;color:var(--text-muted);">Kelola jadwal Bahasa Indonesia mingguan atau impor file <code>.ics</code> / <code>.json</code> dari <strong>JadwalPro Anti-Bentrok</strong> agar jadwal hari ini &amp; tombol isi jurnal muncul otomatis di Beranda.</p>
         <div class="card-row" style="flex-wrap:wrap;">
           <label class="btn btn-primary btn-sm" style="cursor:pointer;">Impor File JadwalPro (.ics / .json)<input type="file" accept=".ics,.json,text/calendar,application/json" id="sched-import-file" class="hidden" /></label>
+          <button type="button" class="btn btn-outline btn-sm" id="sched-pull-gas">Tarik dari SIM Sekolah Pro (GAS)</button>
           <a href="https://jadwalpro-anti-bentrok.vercel.app" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none;">Buka JadwalPro Web ↗</a>
         </div>
         <form id="f-add-slot" class="item-card" style="display:grid;gap:8px;">
@@ -3360,6 +3572,22 @@
         <button type="button" class="btn btn-outline btn-sm" id="sched-close">Tutup</button>`;
 
       m.querySelector("#sched-close").addEventListener("click", () => { bridge.closeModal(); bridge.saveAndRefresh(); });
+      const pullGasBtn = m.querySelector("#sched-pull-gas");
+      if (pullGasBtn) pullGasBtn.addEventListener("click", async () => {
+        try {
+          const gasUrl = (localStorage.getItem("se26_gas_url") || "").trim();
+          const syncKey = (localStorage.getItem("se26_sync_key") || "").trim();
+          const token = (localStorage.getItem("se26_api_token") || "").trim();
+          if (!gasUrl || (!token && !syncKey)) {
+            bridge.closeModal();
+            openSimProTwoWaySyncModal();
+            return;
+          }
+          const res = await pullScheduleFromSimProGas(gasUrl, syncKey, token);
+          bridge.toast(`${res.added} slot jadwal ditarik dari SIM Sekolah Pro!`);
+          render(m);
+        } catch (err) { bridge.toast("Gagal tarik jadwal: " + err.message); }
+      });
       m.querySelectorAll("[data-del-slot]").forEach((b) => b.addEventListener("click", () => {
         extra.teachingSchedule = extra.teachingSchedule.filter((x) => x.id !== b.dataset.delSlot);
         saveExtra(extra); render(m);
