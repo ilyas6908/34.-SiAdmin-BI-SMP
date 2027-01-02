@@ -28,7 +28,8 @@
     gls: [],
     mading: [],
     graduate: [],
-    meetings: []
+    meetings: [],
+    moduleProgress: {}
   };
 
   function addDaysIso(days) {
@@ -877,37 +878,6 @@
     let selGrp = "SEMUA";
     let kktp = 75;
     let draft = "";
-
-    const syncKeysToLjk = (pgList, paketLabel) => {
-      try {
-        const raw = localStorage.getItem("ljk1");
-        const S = raw ? JSON.parse(raw) : { cfg: { sekolah: "SMPN 1 GONDANG", tp: "2026/2027", sem: "Ganjil", kelas: "", tgl: "", guru: "ILYAS, S.Pd.", nipG: "196908052007011026", kepsek: "SUBAI, S.Pd.", nipK: "196812071997031003", mapel: "Bahasa Indonesia", kkm: 75 }, keys: {}, hasil: [], thr: 0.3, tv: 140, fm: "all" };
-        S.cfg = S.cfg || {};
-        S.cfg.mapel = "Bahasa Indonesia";
-        S.keys = S.keys || {};
-        const letters = ["A", "B", "C", "D", "E"];
-        const pgArr = Array(60).fill("");
-        pgList.slice(0, 60).forEach((q, idx) => {
-          const ansIdx = Number(q.ans || 0);
-          pgArr[idx] = letters[Math.min(3, Math.max(0, ansIdx))] || "A";
-        });
-        const suffix = paketLabel === "B" ? "|B" : "";
-        const ids = [`Bahasa Indonesia#${grade}${suffix}`, `Bahasa Indonesia${suffix}`];
-        ids.forEach((kid) => {
-          const existing = S.keys[kid] || { nIS: 5, isk: Array(20).fill(""), iss: Array(20).fill(2), bl: Array(5).fill("BS"), pg: Array(60).fill(""), kk: [[], [], [], [], []], bs: Array(5).fill().map(() => Array(5).fill("")), nPG: 30, nKK: 5, nBS: 5, mu: 20, w: { pg: 50, kk: 15, bs: 15, ur: 20 } };
-          existing.pg = pgArr.slice();
-          existing.nPG = Math.min(60, Math.max(1, pgList.length));
-          existing.on = true;
-          S.keys[kid] = existing;
-        });
-        localStorage.setItem("ljk1", JSON.stringify(S));
-        const iframe = document.getElementById("ljk-iframe");
-        if (iframe && iframe.contentWindow) iframe.contentWindow.location.reload();
-        bridge.toast(`Kunci ${pgList.length} PG (${modCode} • Kelas ${grade} • Paket ${paketLabel}) dikirim ke Scan LJK!`);
-      } catch (e) {
-        bridge.toast("Gagal mengirim kunci ke Scan LJK.");
-      }
-    };
 
     const render = (m) => {
       const filtered = selGrp === "SEMUA" ? st.assessments : st.assessments.filter((a) => a.classGroup === selGrp);
@@ -1895,7 +1865,10 @@
         <h3>Analisis Butir Soal PG (Indeks P, DP &amp; Pengecoh)</h3>
         <p style="font-size:0.76rem;color:var(--text-muted);">Sumber: <strong>${esc(ds.label)}</strong> • Diterima: <strong>${accepted}</strong> • Revisi: <strong>${revised}</strong> • Dibuang: <strong>${dropped}</strong></p>
         <div class="card-row">
-          <button type="button" class="btn btn-outline btn-sm" id="ia-toggle-demo">${ds.isDemo ? "Coba Muat Ulang Scan LJK Nyata" : "Lihat Contoh Simulasi"}</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="ia-toggle-demo">${ds.isDemo ? "Coba Muat Ulang Scan LJK Nyata" : "Lihat Contoh Simulasi"}</button>
+            <button type="button" class="btn btn-primary btn-sm" id="ia-to-remedial">Program Remedial &amp; Soal Ulang</button>
+          </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn btn-outline btn-sm" id="ia-xlsx">Ekspor Excel (.xlsx)</button>
             <button type="button" class="btn btn-primary btn-sm" id="ia-print">Cetak PDF Resmi</button>
@@ -1922,6 +1895,7 @@
 
       m.querySelector("#ia-close").addEventListener("click", bridge.closeModal);
       m.querySelector("#ia-toggle-demo").addEventListener("click", () => { useDemo = !useDemo; render(m); });
+      m.querySelector("#ia-to-remedial").addEventListener("click", () => openRemedialEnrichmentModal(items, ds));
       m.querySelector("#ia-print").addEventListener("click", () => {
         const trs = items.map((x) => `<tr><td>${x.no}</td><td>${x.key}</td><td>${x.dist.A}/${x.dist.B}/${x.dist.C}/${x.dist.D}</td><td>${x.P} (${x.pCat})</td><td>${x.DP} (${x.dpCat})</td><td>${x.distractorOk}/3</td><td><strong>${x.rec}</strong></td></tr>`).join("");
         bridge.print(
@@ -1954,9 +1928,352 @@
     bridge.openModal(`<div></div>`, render, { wide: true });
   }
 
+  /* ==================== 8E. RAPOR P5 & ASESMEN AUTENTIK + GENERATOR NARASI ==================== */
+  function openP5NarrativeModal() {
+    const bridge = B();
+    const st = bridge.getState();
+    const groups = ["SEMUA", ...new Set((st.students || []).map((s) => s.classGroup).filter(Boolean)).values()];
+    const p5Themes = [
+      { id: "kearifan", label: "Kearifan Lokal: Antologi Puisi & Cerita Rakyat", dim: "Berkebinekaan Global & Kreatif", tp: "mengapresiasi serta menulis karya sastra bermuatan nilai budaya lokal" },
+      { id: "demokrasi", label: "Suara Demokrasi: Teks Tanggapan & Diskusi Santun", dim: "Bernalar Kritis & Mandiri", tp: "menyampaikan argumen berbasis data dengan bahasa santun dan objektif" },
+      { id: "teknologi", label: "Berekayasa & Berteknologi: Teks Prosedur Digital", dim: "Gotong Royong & Kreatif", tp: "merancang teks prosedur multimoda yang runtut dan aplikatif" },
+      { id: "lestari", label: "Gaya Hidup Berkelanjutan: Laporan Hasil Observasi", dim: "Beriman & Peduli Lingkungan", tp: "menyusun laporan observasi faktual tentang ekosistem sekolah" }
+    ];
+    let selGrp = "SEMUA";
+    let selThemeId = p5Themes[0].id;
+
+    const getPredicate = (avg) => {
+      if (avg >= 88) return { code: "SB", label: "Sangat Berkembang", desc: "menunjukkan penguasaan sangat baik dan konsisten dalam" };
+      if (avg >= 78) return { code: "BSH", label: "Berkembang Sesuai Harapan", desc: "mampu dengan baik dalam" };
+      if (avg >= 75) return { code: "MB", label: "Mulai Berkembang", desc: "mulai menunjukkan kemajuan namun masih perlu penguatan terarah dalam" };
+      return { code: "BB", label: "Belum Berkembang", desc: "memerlukan pendampingan intensif serta latihan bertahap untuk" };
+    };
+
+    const buildRows = () => {
+      const theme = p5Themes.find((t) => t.id === selThemeId) || p5Themes[0];
+      const students = (st.students || []).filter((s) => selGrp === "SEMUA" || s.classGroup === selGrp);
+      return students.map((stu) => {
+        const scList = (st.assessments || []).filter((a) => a.studentName === stu.name);
+        const avg = scList.length ? Math.round(scList.reduce((acc, x) => acc + Number(x.score || 0), 0) / scList.length) : 80;
+        const pred = getPredicate(avg);
+        const weakest = scList.slice().sort((a, b) => Number(a.score) - Number(b.score))[0];
+        const strongest = scList.slice().sort((a, b) => Number(b.score) - Number(a.score))[0];
+        const followUp = avg >= 80
+          ? `Terus kembangkan kreativitas literasi serta peran aktif pada proyek ${theme.label.split(":")[0]}.`
+          : `Perlu bimbingan lanjutan pada materi ${weakest ? weakest.title : "pemahaman teks"} agar mencapai ketuntasan KKTP.`;
+        const narrative = `Ananda ${stu.name} ${pred.desc} ${theme.tp} (nilai rerata ${avg} • ${pred.code}). Kekuatan utama tampak pada ${strongest ? strongest.title : "asesmen formatif Bahasa Indonesia"} berdimensi ${theme.dim}. ${followUp}`;
+        return { stu, avg, pred, narrative, theme };
+      });
+    };
+
+    const render = (m) => {
+      const rows = buildRows();
+      m.innerHTML = `
+        <h3>Rapor Proyek P5 &amp; Generator Narasi e-Rapor</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Otomatis merangkai narasi deskripsi capaian TP Bahasa Indonesia &amp; Proyek P5 dari Rekap Nilai.</p>
+        <div class="form-grid cols-2">
+          <label class="field">Filter Rombel
+            <select id="p5-grp">${groups.map((g) => `<option value="${esc(g)}" ${selGrp === g ? "selected" : ""}>${esc(g)}</option>`).join("")}</select>
+          </label>
+          <label class="field">Tema Proyek P5 &amp; Fokus TP
+            <select id="p5-theme">${p5Themes.map((t) => `<option value="${t.id}" ${selThemeId === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>
+          </label>
+        </div>
+        <div class="card-row">
+          <button type="button" class="btn btn-primary btn-sm" id="p5-copy-all">Salin Semua Narasi e-Rapor (${rows.length})</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="p5-xlsx">Ekspor Excel (.xlsx)</button>
+            <button type="button" class="btn btn-primary btn-sm" id="p5-print">Cetak Lembar Kemajuan PDF</button>
+          </div>
+        </div>
+        <div class="item-list" style="max-height:44vh;">
+          ${rows.length ? rows.map((r, idx) => `
+            <div class="item-card">
+              <div class="card-row">
+                <strong>${esc(r.stu.name)} (${esc(r.stu.classGroup)})</strong>
+                <span class="badge ${r.avg >= 75 ? "badge-ready" : "badge-danger"}">Rerata ${r.avg} • ${r.pred.code}</span>
+              </div>
+              <p style="font-size:0.78rem;line-height:1.45;">${esc(r.narrative)}</p>
+              <button type="button" class="btn btn-outline btn-sm" data-copy-nar="${idx}">Salin Narasi</button>
+            </div>`).join("") : `<div class="empty-state"><p>Belum ada siswa pada filter rombel ini.</p></div>`}
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="p5-close">Tutup</button>`;
+
+      m.querySelector("#p5-grp").addEventListener("change", (ev) => { selGrp = ev.target.value; render(m); });
+      m.querySelector("#p5-theme").addEventListener("change", (ev) => { selThemeId = ev.target.value; render(m); });
+      m.querySelector("#p5-close").addEventListener("click", bridge.closeModal);
+      m.querySelectorAll("[data-copy-nar]").forEach((btn) => btn.addEventListener("click", () => {
+        const row = rows[Number(btn.dataset.copyNar)];
+        if (row && navigator.clipboard) {
+          navigator.clipboard.writeText(row.narrative).then(() => bridge.toast(`Narasi ${row.stu.name} disalin.`));
+        }
+      }));
+      m.querySelector("#p5-copy-all").addEventListener("click", () => {
+        const text = rows.map((r) => `${r.stu.name} (${r.stu.classGroup}) [${r.pred.code}]:\n${r.narrative}`).join("\n\n");
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => bridge.toast(`${rows.length} narasi e-Rapor berhasil disalin!`));
+      });
+      m.querySelector("#p5-xlsx").addEventListener("click", async () => {
+        await bridge.loadScriptOnce("lib/xlsx.full.min.js");
+        const XLSX = window.XLSX;
+        if (!XLSX) return;
+        const p = st.profile;
+        const aoa = [
+          ["LEMBAR KEMAJUAN P5 & NARASI ASESMEN AUTENTIK BAHASA INDONESIA"],
+          [`${p.schoolName} • TP ${p.academicYear} (${p.semester}) • Rombel: ${selGrp}`],
+          [],
+          ["No", "Nama Siswa", "Rombel", "Rerata", "Predikat P5", "Dimensi Profil", "Narasi Deskripsi e-Rapor"],
+          ...rows.map((r, i) => [i + 1, r.stu.name, r.stu.classGroup, r.avg, `${r.pred.code} (${r.pred.label})`, r.theme.dim, r.narrative]),
+          [],
+          [`SiAdmin BI SMP by Ilyas Auliya Alqarany @${new Date().getFullYear()} • v${bridge.version}`, "", "", "", "", "", `Waktu Unduh: ${bridge.nowStampId()}`]
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "Narasi P5 e-Rapor");
+        XLSX.writeFile(wb, `Narasi_P5_Rapor_${selGrp}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        bridge.toast("Excel Narasi P5 diunduh.");
+      });
+      m.querySelector("#p5-print").addEventListener("click", () => {
+        const trs = rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.stu.name)}</td><td>${esc(r.stu.classGroup)}</td><td><strong>${r.avg}</strong> (${r.pred.code})</td><td>${esc(r.narrative)}</td></tr>`).join("");
+        bridge.print(
+          `LEMBAR KEMAJUAN PROYEK P5 & ASESMEN AUTENTIK — ROMBEL ${selGrp}`,
+          `<p style="font-size:11px;margin-bottom:6px;">Tema: <strong>${esc(rows[0] ? rows[0].theme.label : p5Themes[0].label)}</strong></p>
+           <table class="print-table"><thead><tr><th>No</th><th>Nama Siswa</th><th>Rombel</th><th>Nilai</th><th>Deskripsi Narasi e-Rapor</th></tr></thead><tbody>${trs}</tbody></table>`
+        );
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
+  /* ==================== 8F. PROGRAM REMEDIAL & PENGAYAAN OTOMATIS (DARI LJK) ==================== */
+  function openRemedialEnrichmentModal(preItems, preDs) {
+    const bridge = B();
+    const st = bridge.getState();
+    const qbPg = (window.SIADMIN_DEEP_LEARNING && window.SIADMIN_DEEP_LEARNING.questionBank && window.SIADMIN_DEEP_LEARNING.questionBank.pg) || [];
+    let kktp = 75;
+    let grade = Number(st.selectedGrade || 7);
+
+    const getStudentScores = () => {
+      try {
+        const raw = localStorage.getItem("ljk1");
+        const S = raw ? JSON.parse(raw) : null;
+        const hasil = S && Array.isArray(S.hasil) ? S.hasil : [];
+        if (hasil.length) {
+          return {
+            source: `Hasil Scan LJK (${hasil.length} siswa)`,
+            rows: hasil.map((h) => ({
+              nama: h.nama || "Siswa",
+              kelas: h.kelas || "-",
+              score: Math.round(Number(h.nilai || h.skor || 0))
+            }))
+          };
+        }
+      } catch (e) {}
+      return {
+        source: `Rekap Nilai SiAdmin (${st.assessments.length} entri)`,
+        rows: (st.assessments || []).map((a) => ({
+          nama: a.studentName,
+          kelas: a.classGroup,
+          score: Math.round(Number(a.score || 0))
+        }))
+      };
+    };
+
+    const render = (m) => {
+      const ds = getStudentScores();
+      const remedialList = ds.rows.filter((r) => r.score < kktp);
+      const enrichList = ds.rows.filter((r) => r.score >= Math.max(kktp + 10, 85));
+      const weakItems = Array.isArray(preItems) ? preItems.filter((x) => x.P < 0.45 || x.rec !== "Diterima") : [];
+      const drillPool = qbPg.filter((q) => Number(q.grade) === grade).slice(0, Math.max(5, Math.min(10, weakItems.length || 5)));
+      const letters = ["A", "B", "C", "D"];
+
+      m.innerHTML = `
+        <h3>Program Remedial &amp; Pengayaan Otomatis (Dari Analisis LJK)</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Sumber: <strong>${esc(ds.source)}</strong>${preDs ? ` • Basis butir: ${esc(preDs.label)}` : ""}</p>
+        <div class="form-grid cols-2">
+          <label class="field">KKTP Ketuntasan (0–100)
+            <input type="number" id="rem-kktp" min="50" max="95" value="${kktp}" />
+          </label>
+          <label class="field">Bank Soal Latihan Ulang (Kelas)
+            <select id="rem-grade">${[7, 8, 9].map((g) => `<option value="${g}" ${grade === g ? "selected" : ""}>Kelas ${g} (${qbPg.filter((q) => Number(q.grade) === g).length} PG)</option>`).join("")}</select>
+          </label>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-val" style="color:#FCA5A5;">${remedialList.length}</div><div class="kpi-label">Peserta Remedial (&lt; ${kktp})</div></div>
+          <div class="kpi-card"><div class="kpi-val" style="color:#7FD1AE;">${enrichList.length}</div><div class="kpi-label">Peserta Pengayaan</div></div>
+          <div class="kpi-card"><div class="kpi-val">${drillPool.length}</div><div class="kpi-label">Soal Latihan Ulang PG</div></div>
+        </div>
+        <div class="item-list" style="max-height:38vh;">
+          <div class="item-card">
+            <strong>Daftar Peserta Remedial &amp; Strategi Pendampingan</strong>
+            <p style="font-size:0.78rem;">${remedialList.length ? remedialList.map((r) => `${esc(r.nama)} (${esc(r.kelas)}: ${r.score})`).join(" • ") : "Semua siswa sudah mencapai KKTP — fokus ke pengayaan literasi."}</p>
+            ${weakItems.length ? `<p style="font-size:0.74rem;color:var(--text-muted);">Butir perlu penguatan ulang (P rendah/revisi): <strong>No. ${weakItems.map((w) => w.no).join(", ")}</strong>.</p>` : ""}
+          </div>
+          <div class="item-card">
+            <strong>Daftar Peserta Pengayaan (Tutor Sebaya &amp; Proyek Sastra)</strong>
+            <p style="font-size:0.78rem;">${enrichList.length ? enrichList.map((r) => `${esc(r.nama)} (${esc(r.kelas)}: ${r.score})`).join(" • ") : "Belum ada nilai >= 85 pada dataset aktif."}</p>
+          </div>
+          <div class="item-card">
+            <strong>Pratinjau ${drillPool.length} Soal Latihan Ulang (Kelas ${grade})</strong>
+            <ol style="margin:6px 0 0 18px;font-size:0.76rem;line-height:1.45;">
+              ${drillPool.map((q) => `<li>${esc(q.q)} <em>(Kunci: ${letters[q.ans] || "A"} • ${esc(q.code)})</em></li>`).join("")}
+            </ol>
+          </div>
+        </div>
+        <div class="card-row">
+          <button type="button" class="btn btn-outline btn-sm" id="rem-close">Tutup</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="rem-send-ljk">Kirim Kunci Ulang ke LJK</button>
+            <button type="button" class="btn btn-primary btn-sm" id="rem-print">Cetak Program &amp; Soal Remedial PDF</button>
+          </div>
+        </div>`;
+
+      m.querySelector("#rem-kktp").addEventListener("change", (ev) => { kktp = Math.min(95, Math.max(50, Number(ev.target.value || 75))); render(m); });
+      m.querySelector("#rem-grade").addEventListener("change", (ev) => { grade = Number(ev.target.value); render(m); });
+      m.querySelector("#rem-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#rem-send-ljk").addEventListener("click", () => {
+        try {
+          const raw = localStorage.getItem("ljk1");
+          const S = raw ? JSON.parse(raw) : { cfg: { mapel: "Bahasa Indonesia", kkm: kktp }, keys: {}, hasil: [] };
+          S.keys = S.keys || {};
+          const pgArr = Array(60).fill("");
+          drillPool.forEach((q, idx) => { pgArr[idx] = letters[Math.min(3, Math.max(0, Number(q.ans || 0)))] || "A"; });
+          [`Bahasa Indonesia#${grade}`, "Bahasa Indonesia"].forEach((kid) => {
+            const base = S.keys[kid] || { nIS: 5, isk: Array(20).fill(""), iss: Array(20).fill(2), bl: Array(5).fill("BS"), pg: Array(60).fill(""), kk: [[], [], [], [], []], bs: Array(5).fill().map(() => Array(5).fill("")), nPG: 30, nKK: 5, nBS: 5, mu: 20, w: { pg: 50, kk: 15, bs: 15, ur: 20 } };
+            base.pg = pgArr.slice();
+            base.nPG = drillPool.length;
+            base.on = true;
+            S.keys[kid] = base;
+          });
+          localStorage.setItem("ljk1", JSON.stringify(S));
+          const iframe = document.getElementById("ljk-iframe");
+          if (iframe && iframe.contentWindow) iframe.contentWindow.location.reload();
+          bridge.toast(`Kunci ${drillPool.length} soal remedial Kelas ${grade} dikirim ke Scan LJK!`);
+        } catch (e) { bridge.toast("Gagal mengirim kunci ke LJK."); }
+      });
+      m.querySelector("#rem-print").addEventListener("click", () => {
+        const remTrs = remedialList.length
+          ? remedialList.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${r.score}</td><td>Pendampingan &amp; Tes Ulang PG</td></tr>`).join("")
+          : `<tr><td colspan="5">Tidak ada peserta remedial (seluruh siswa tuntas KKTP ${kktp}).</td></tr>`;
+        const enrTrs = enrichList.length
+          ? enrichList.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.nama)}</td><td>${esc(r.kelas)}</td><td>${r.score}</td><td>Tutor Sebaya &amp; Proyek Pengayaan</td></tr>`).join("")
+          : `<tr><td colspan="5">Belum ada peserta pengayaan terdeteksi.</td></tr>`;
+        const qsHtml = drillPool.map((q, i) => `<div style="margin-bottom:6px;page-break-inside:avoid;"><strong>${i + 1}. ${esc(q.q)}</strong><br>${q.opts.map((o, j) => `${letters[j]}. ${esc(o)}`).join("<br>")}</div>`).join("");
+        const keyStr = drillPool.map((q, i) => `${i + 1}.${letters[q.ans] || "A"}`).join("  ");
+        bridge.print(
+          `PROGRAM REMEDIAL, PENGAYAAN & SOAL LATIHAN ULANG (KKTP ${kktp})`,
+          `<h4>A. DAFTAR PESERTA REMEDIAL</h4>
+           <table class="print-table"><thead><tr><th>No</th><th>Nama Siswa</th><th>Rombel</th><th>Nilai Awal</th><th>Bentuk Layanan</th></tr></thead><tbody>${remTrs}</tbody></table>
+           <h4 style="margin-top:12px;">B. DAFTAR PESERTA PENGAYAAN</h4>
+           <table class="print-table"><thead><tr><th>No</th><th>Nama Siswa</th><th>Rombel</th><th>Nilai</th><th>Kegiatan Pengayaan</th></tr></thead><tbody>${enrTrs}</tbody></table>
+           <h4 style="margin-top:14px;">C. SOAL LATIHAN ULANG PILIHAN GANDA (KELAS ${grade})</h4>
+           ${qsHtml}
+           <p style="margin-top:10px;font-size:10.5px;"><strong>Kunci Pegangan Guru:</strong> ${esc(keyStr)}</p>`
+        );
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
+  /* ==================== 8G. KARTU TANDA SELESAI BACA & PELACAK PROGRES 18 MODUL ==================== */
+  function openModuleProgressModal(defaultGrade) {
+    const bridge = B();
+    const st = bridge.getState();
+    let grade = Number(defaultGrade || st.selectedGrade || 7);
+    extra.moduleProgress = extra.moduleProgress || {};
+
+    const getModules = () => (st.devices || []).filter((d) => d.category === "Modul Ajar");
+
+    const computeRow = (mod) => {
+      const mp = extra.moduleProgress[mod.code] || { readDone: false, taughtDone: false };
+      const babKey = String(mod.bab || mod.title || "").split(":")[0].toLowerCase();
+      const matchedJournals = (st.journals || []).filter((j) =>
+        Number(j.grade) === Number(mod.grade) &&
+        (String(j.topic || "").toLowerCase().includes(babKey) || String(j.topic || "").toLowerCase().includes(String(mod.code || "").toLowerCase()))
+      );
+      const realizedJp = matchedJournals.reduce((acc, j) => acc + Number(j.jp || 0), 0);
+      const targetJp = Number(mod.jp || 12);
+      const gapJp = Math.max(0, targetJp - realizedJp);
+      return { mod, mp, realizedJp, targetJp, gapJp, journalCount: matchedJournals.length };
+    };
+
+    const render = (m) => {
+      const allMods = getModules();
+      const allRows = allMods.map(computeRow);
+      const readTotal = allRows.filter((r) => r.mp.readDone).length;
+      const taughtTotal = allRows.filter((r) => r.mp.taughtDone || r.realizedJp >= r.targetJp).length;
+      const totalTargetJp = allRows.reduce((s, r) => s + r.targetJp, 0);
+      const totalRealJp = allRows.reduce((s, r) => s + r.realizedJp, 0);
+      const gradeRows = allRows.filter((r) => Number(r.mod.grade) === grade);
+
+      m.innerHTML = `
+        <h3>Pelacak Progres Mengajar &amp; Tanda Selesai Baca 18 Modul</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Pantau status baca modul, realisasi JP Jurnal Mengajar, dan deteksi <em>Gap JP</em> Kelas VII–IX.</p>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-val">${readTotal}/${allRows.length}</div><div class="kpi-label">Modul Selesai Dibaca</div></div>
+          <div class="kpi-card"><div class="kpi-val">${taughtTotal}/${allRows.length}</div><div class="kpi-label">Bab Tuntas Diajarkan</div></div>
+          <div class="kpi-card"><div class="kpi-val">${totalRealJp}/${totalTargetJp}</div><div class="kpi-label">Realisasi JP / Target JP</div></div>
+        </div>
+        <div class="segmented">
+          ${[7, 8, 9].map((g) => `<button type="button" class="seg-btn ${grade === g ? "active" : ""}" data-mp-g="${g}">Kelas ${g}</button>`).join("")}
+        </div>
+        <div class="item-list" style="max-height:42vh;">
+          ${gradeRows.map((r) => `
+            <div class="item-card">
+              <div class="card-row">
+                <span class="badge">${esc(r.mod.code)} • ${esc(r.mod.semester || "Kurikulum Merdeka")}</span>
+                <span class="badge ${r.gapJp === 0 ? "badge-ready" : "badge-draft"}">${r.gapJp === 0 ? "Target JP Terpenuhi" : `Gap ${r.gapJp} JP`}</span>
+              </div>
+              <h4>${esc(r.mod.title)}</h4>
+              <p style="font-size:0.76rem;">Realisasi Jurnal: <strong>${r.realizedJp} / ${r.targetJp} JP</strong> (${r.journalCount} pertemuan tercatat)</p>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                <button type="button" class="btn btn-sm ${r.mp.readDone ? "btn-primary" : "btn-outline"}" data-tog-read="${esc(r.mod.code)}">${r.mp.readDone ? "✓ Selesai Dibaca" : "Tandai Selesai Baca"}</button>
+                <button type="button" class="btn btn-sm ${r.mp.taughtDone ? "btn-primary" : "btn-outline"}" data-tog-taught="${esc(r.mod.code)}">${r.mp.taughtDone ? "✓ Selesai Diajarkan" : "Tandai Tuntas Mengajar"}</button>
+                <button type="button" class="btn btn-outline btn-sm" data-open-mod="${esc(r.mod.id)}">Buka Modul</button>
+              </div>
+            </div>`).join("")}
+        </div>
+        <div class="card-row">
+          <button type="button" class="btn btn-outline btn-sm" id="mp-close">Tutup</button>
+          <button type="button" class="btn btn-primary btn-sm" id="mp-print">Cetak Laporan Progres &amp; Gap JP PDF</button>
+        </div>`;
+
+      m.querySelectorAll("[data-mp-g]").forEach((b) => b.addEventListener("click", () => { grade = Number(b.dataset.mpG); render(m); }));
+      m.querySelectorAll("[data-tog-read]").forEach((b) => b.addEventListener("click", () => {
+        const code = b.dataset.togRead;
+        const cur = extra.moduleProgress[code] || { readDone: false, taughtDone: false };
+        extra.moduleProgress[code] = { ...cur, readDone: !cur.readDone, updatedAt: new Date().toISOString() };
+        saveExtra(extra);
+        if (extra.moduleProgress[code].readDone && getModules().every((md) => extra.moduleProgress[md.code]?.readDone)) launchConfetti();
+        render(m);
+      }));
+      m.querySelectorAll("[data-tog-taught]").forEach((b) => b.addEventListener("click", () => {
+        const code = b.dataset.togTaught;
+        const cur = extra.moduleProgress[code] || { readDone: false, taughtDone: false };
+        extra.moduleProgress[code] = { ...cur, taughtDone: !cur.taughtDone, updatedAt: new Date().toISOString() };
+        saveExtra(extra);
+        render(m);
+      }));
+      m.querySelectorAll("[data-open-mod]").forEach((b) => b.addEventListener("click", () => {
+        const mod = getModules().find((x) => x.id === b.dataset.openMod);
+        if (mod && bridge.openDevice) { bridge.closeModal(); bridge.openDevice(mod); }
+      }));
+      m.querySelector("#mp-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#mp-print").addEventListener("click", () => {
+        const trs = allRows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.mod.code)}</td><td>Kls ${r.mod.grade}</td><td>${esc(r.mod.title)}</td><td>${r.realizedJp}/${r.targetJp} JP</td><td>${r.gapJp} JP</td><td>${r.mp.readDone ? "✓ Dibaca" : "Belum"} • ${r.mp.taughtDone ? "✓ Tuntas" : "Proses"}</td></tr>`).join("");
+        bridge.print(
+          "LAPORAN PROGRES MENGAJAR & GAP JP 18 MODUL AJAR (KELAS VII–IX)",
+          `<table class="print-table"><thead><tr><th>No</th><th>Kode</th><th>Kls</th><th>Judul Modul Ajar</th><th>Realisasi</th><th>Gap JP</th><th>Status</th></tr></thead><tbody>${trs}</tbody></table>`
+        );
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["p5_narrative", "Rapor P5 & Narasi e-Rapor Otomatis", "Generator narasi capaian TP Bahasa Indonesia & Proyek P5 per rombel + PDF/Excel"],
+      ["remedial_auto", "Program Remedial & Pengayaan Otomatis", "Otomatis dari Scan LJK + pilih soal latihan ulang dari 72 PG Bank Soal"],
+      ["module_progress", "Pelacak Progres & Selesai Baca 18 Modul", "Pantau realisasi JP Jurnal vs target & Gap JP Kelas VII–IX"],
       ["item_analysis", "Analisis Butir Soal LJK (P, DP & Pengecoh)", "Hitung Indeks Kesukaran P, Daya Pembeda DP & Pengecoh dari Scan LJK"],
       ["modul_qbank", "Ekstraktor Bank Soal 18 Modul + Paket A/B", "72 PG & 33 Esai nyata + Kirim Kunci ke Scan LJK & cetak Paket A/B"],
       ["xlsx_import", "Impor Massal Excel (.xlsx / .xls)", "Tarik data rombel siswa & nilai langsung dari file Excel"],
@@ -2002,7 +2319,10 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "item_analysis") openItemAnalysisModal();
+    if (key === "p5_narrative") openP5NarrativeModal();
+    else if (key === "remedial_auto") openRemedialEnrichmentModal();
+    else if (key === "module_progress") openModuleProgressModal();
+    else if (key === "item_analysis") openItemAnalysisModal();
     else if (key === "modul_qbank") openModulQuestionBankModal();
     else if (key === "xlsx_import") openImportExcelModal("students");
     else if (key === "xlsx_export") { bridge.closeModal(); exportAllExcelXlsx(); }
@@ -2051,6 +2371,9 @@
         { kw: ["terang", "light", "siang"], t: "Perintah Cepat: Aktifkan Mode Terang", s: "Ubah tema menjadi Warm Light", go: () => bridge.setTheme && bridge.setTheme("light") },
         { kw: ["gelap", "dark", "malam"], t: "Perintah Cepat: Aktifkan Mode Gelap", s: "Ubah tema menjadi Deep Ink Navy", go: () => bridge.setTheme && bridge.setTheme("dark") },
         { kw: ["butir", "analisis", "daya pembeda", "pengecoh"], t: "Perintah Cepat: Analisis Butir Soal LJK", s: "Hitung Indeks P, Daya Pembeda DP & Pengecoh A/B/C/D", go: openItemAnalysisModal },
+        { kw: ["p5", "narasi", "rapor", "e-rapor"], t: "Perintah Cepat: Rapor Proyek P5 & Narasi e-Rapor", s: "Generator narasi otomatis per siswa + salin massal & PDF", go: openP5NarrativeModal },
+        { kw: ["remedial", "pengayaan", "latihan ulang"], t: "Perintah Cepat: Program Remedial & Pengayaan LJK", s: "Peserta remedial + soal latihan ulang PG otomatis + PDF", go: () => openRemedialEnrichmentModal() },
+        { kw: ["progres", "selesai baca", "gap jp"], t: "Perintah Cepat: Pelacak Progres & Gap JP 18 Modul", s: "Status baca & mengajar Kelas VII–IX + laporan PDF", go: () => openModuleProgressModal() },
         { kw: ["impor excel", "import excel", "rombel"], t: "Perintah Cepat: Impor Massal Excel (.xlsx)", s: "Tarik daftar siswa atau nilai langsung dari file Excel", go: () => openImportExcelModal("students") },
         { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + kirim kunci LJK", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
@@ -2098,6 +2421,9 @@
     exportAllExcelXlsx,
     openImportExcelModal,
     openItemAnalysisModal,
+    openP5NarrativeModal,
+    openRemedialEnrichmentModal,
+    openModuleProgressModal,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,

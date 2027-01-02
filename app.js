@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.3.0";
-  const BUILD_NUMBER = "26";
+  const VERSION = "3.4.0";
+  const BUILD_NUMBER = "27";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -421,12 +421,12 @@
           <p>Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), klik <em>Kirim Kunci ke Scan LJK</em> agar Paket A/B langsung jadi kunci aktif di Koreksi LJK Presisi. Di pembuka <strong>Modul Ajar</strong>, klik <em>Ringkas RPP 1-Hal &amp; LKPD</em> untuk cetak RPP/LKPD siap bawa ke kelas.</p>
         </div>
         <div class="item-card">
-          <strong>3. Analisis Butir Soal LJK, Impor Excel &amp; Matriks Promes</strong>
-          <p>Pada <strong>Nilai → Analisis Butir LJK</strong>, hitung otomatis Indeks Kesukaran (<em>P</em>), Daya Pembeda (<em>DP</em>) &amp; efektivitas pengecoh langsung dari hasil Scan LJK (<code>ljk1</code>) lengkap cetak PDF/Excel. Tersedia juga <em>Impor Excel (.xlsx)</em> dan ceklis matriks <strong>Promes</strong>.</p>
+          <strong>3. Analisis Butir LJK, Program Remedial/Pengayaan &amp; Narasi P5 e-Rapor</strong>
+          <p>Pada <strong>Nilai</strong>, gunakan <em>Analisis Butir</em> (Indeks <em>P</em>, <em>DP</em> &amp; pengecoh A/B/C/D dari <code>ljk1</code>) lalu klik <em>Program Remedial &amp; Soal Ulang</em> untuk menyusun daftar peserta remedial + soal latihan ulang PG otomatis. Gunakan <em>Narasi P5</em> untuk menyusun narasi e-Rapor siap salin massal &amp; PDF.</p>
         </div>
         <div class="item-card">
-          <strong>4. Dikte Suara Jurnal, Kalender Agenda &amp; Command Palette (Ctrl+K)</strong>
-          <p>Saat mengisi <strong>Jurnal Mengajar</strong>, tekan tombol mikrofon <em>Dikte Suara</em> untuk mendiktekan Materi, Kegiatan &amp; Refleksi dalam Bahasa Indonesia. Klik tanggal Kalender di Beranda untuk menambah agenda yang terhubung ke badge merah lonceng &amp; WhatsApp.</p>
+          <strong>4. Pelacak Progres 18 Modul, Dikte Suara &amp; Command Palette (Ctrl+K)</strong>
+          <p>Di tab <strong>Lainnya → Perangkat Deep Learning</strong>, klik <em>Progres 18 Modul</em> untuk menandai selesai baca/ajar dan memantau <em>Gap JP</em> Jurnal. Saat mengisi <strong>Jurnal Mengajar</strong>, tekan ikon mikrofon <em>Dikte Suara</em> (<code>id-ID</code>), atau ketik perintah apa saja via <code>Ctrl+K</code>.</p>
         </div>
         <div class="item-card">
           <strong>5. Parade Foto Sinar Mitra &amp; Sinkron Cloud Real-Time</strong>
@@ -889,6 +889,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             ${isPublicMode ? "" : `<button type="button" class="btn btn-primary btn-sm" id="btn-add-device">+ Tambah Perangkat</button>`}
             ${isPublicMode ? "" : `<button type="button" class="btn btn-outline btn-sm" id="btn-sync-dl">Sinkron 33 Dokumen DL</button>`}
+            <button type="button" class="btn btn-outline btn-sm" id="btn-mod-progress">Progres 18 Modul</button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-outline btn-sm" id="btn-xlsx-devices">Ekspor Excel (.xlsx)</button>
@@ -965,6 +966,8 @@
     el.querySelector("#btn-xlsx-devices").addEventListener("click", () => {
       if (window.SiAdminFeatures) window.SiAdminFeatures.exportAllExcelXlsx();
     });
+    const mpBtn = el.querySelector("#btn-mod-progress");
+    if (mpBtn) mpBtn.addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openModuleProgressModal(state.selectedGrade));
     el.querySelector("#btn-print-devices").addEventListener("click", () => {
       const rows = list.map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.category)}</td><td>${esc(d.code)}</td><td>${esc(d.title)}</td><td>${Number(d.jp || 0)}</td><td>${esc(d.status)}</td></tr>`).join("");
       triggerOfficialPrint(
@@ -1455,6 +1458,8 @@
               <button type="button" class="btn btn-primary btn-sm" id="btn-nilai-open-ljk">Buka LJK</button>
               ${isPublicMode ? "" : `<button type="button" class="btn btn-outline btn-sm" id="btn-nilai-import-ljk" style="color:#7FD1AE;border-color:#7FD1AE;">Impor→Nilai</button>`}
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-item-analysis" style="color:#5EEAD4;border-color:#5EEAD4;">Analisis Butir</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-remedial" style="color:#FCA5A5;border-color:#FCA5A5;">Remedial LJK</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-p5-narasi" style="color:#93C5FD;border-color:#93C5FD;">Narasi P5</button>
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-all-tools" style="color:#E0C06E;border-color:#8C7743;">Semua Alat</button>
             </div>
           </div>
@@ -1465,6 +1470,8 @@
     const impBtn = el.querySelector("#btn-nilai-import-ljk");
     if (impBtn) impBtn.addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.importLjkResultsToWeb());
     el.querySelector("#btn-nilai-item-analysis").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openItemAnalysisModal());
+    el.querySelector("#btn-nilai-remedial").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openRemedialEnrichmentModal());
+    el.querySelector("#btn-nilai-p5-narasi").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openP5NarrativeModal());
     el.querySelector("#btn-nilai-all-tools").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openAllToolsModal());
     el.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => {
       state.nilaiSubTab = b.dataset.sub; saveState(); renderNilai(el);

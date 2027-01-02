@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.3.0",
-  "build": 26,
-  "swVersion": "siadmin-bi-smp-v26",
+  "version": "3.4.0",
+  "build": 27,
+  "swVersion": "siadmin-bi-smp-v27",
   "releasedAt": "2027-01-02",
-  "notes": "Analisis Butir Soal PG langsung di Web dari hasil Scan LJK (Indeks P, Daya Pembeda DP & Pengecoh A/B/C/D + PDF/Excel), Mode Dikte Suara Web Speech API (id-ID) di Jurnal Mengajar, serta sinkronisasi standar Navigasi Bawah 5-Slot Pill-Glass lintas ekosistem aplikasi.",
+  "notes": "Generator Narasi Proyek P5 & e-Rapor + Lembar Kemajuan PDF/Excel, Program Remedial & Pengayaan Otomatis terhubung ke Hasil Scan LJK & 72 PG Bank Soal, serta Kartu Tanda Selesai Baca & Pelacak Progres/Gap JP 18 Modul Kelas VII–IX.",
   "history": [
+    {
+      "version": "3.4.0",
+      "build": 27,
+      "date": "2027-01-02",
+      "notes": "Rapor Proyek P5 & Generator Narasi e-Rapor Otomatis (salin massal, Excel & Lembar Kemajuan PDF), Program Remedial & Pengayaan Otomatis dari Analisis Butir LJK (beserta soal latihan ulang PG & kirim kunci ke LJK), serta Pelacak Progres Mengajar, Tanda Selesai Baca & Gap JP untuk 18 Modul Kelas VII–IX."
+    },
     {
       "version": "3.3.0",
       "build": 26,
