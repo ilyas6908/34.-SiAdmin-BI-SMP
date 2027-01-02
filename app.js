@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.4.0";
-  const BUILD_NUMBER = "27";
+  const VERSION = "3.5.0";
+  const BUILD_NUMBER = "28";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -421,12 +421,12 @@
           <p>Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), klik <em>Kirim Kunci ke Scan LJK</em> agar Paket A/B langsung jadi kunci aktif di Koreksi LJK Presisi. Di pembuka <strong>Modul Ajar</strong>, klik <em>Ringkas RPP 1-Hal &amp; LKPD</em> untuk cetak RPP/LKPD siap bawa ke kelas.</p>
         </div>
         <div class="item-card">
-          <strong>3. Analisis Butir LJK, Program Remedial/Pengayaan &amp; Narasi P5 e-Rapor</strong>
-          <p>Pada <strong>Nilai</strong>, gunakan <em>Analisis Butir</em> (Indeks <em>P</em>, <em>DP</em> &amp; pengecoh A/B/C/D dari <code>ljk1</code>) lalu klik <em>Program Remedial &amp; Soal Ulang</em> untuk menyusun daftar peserta remedial + soal latihan ulang PG otomatis. Gunakan <em>Narasi P5</em> untuk menyusun narasi e-Rapor siap salin massal &amp; PDF.</p>
+          <strong>3. Analisis Butir LJK, Program Remedial &amp; Kisi-Kisi Soal PDF/Excel</strong>
+          <p>Pada <strong>Nilai</strong>, gunakan <em>Analisis Butir</em> lalu <em>Program Remedial &amp; Soal Ulang</em>. Dari <strong>Bank Soal Modul</strong> atau <strong>Semua Alat</strong>, buka <em>Generator Kisi-Kisi Soal</em> untuk ekspor kisi-kisi otomatis Kurikulum Merdeka (Level L1–L3, Indikator &amp; Kunci) ke PDF/Excel.</p>
         </div>
         <div class="item-card">
-          <strong>4. Pelacak Progres 18 Modul, Dikte Suara &amp; Command Palette (Ctrl+K)</strong>
-          <p>Di tab <strong>Lainnya → Perangkat Deep Learning</strong>, klik <em>Progres 18 Modul</em> untuk menandai selesai baca/ajar dan memantau <em>Gap JP</em> Jurnal. Saat mengisi <strong>Jurnal Mengajar</strong>, tekan ikon mikrofon <em>Dikte Suara</em> (<code>id-ID</code>), atau ketik perintah apa saja via <code>Ctrl+K</code>.</p>
+          <strong>4. Narasi P5 e-Rapor, Kartu Kendali WA Wali &amp; Progres 18 Modul ↔ Jurnal</strong>
+          <p>Di <strong>Narasi P5</strong>, cetak <em>Kartu Kendali Mini PDF</em> atau kirim langsung rekap &amp; narasi ke WhatsApp Wali Murid. Di <strong>Progres 18 Modul</strong>, klik <em>+ Isi Jurnal Bab Ini</em> agar topik &amp; JP modul langsung terisi otomatis ke Jurnal Mengajar.</p>
         </div>
         <div class="item-card">
           <strong>5. Parade Foto Sinar Mitra &amp; Sinkron Cloud Real-Time</strong>
@@ -1375,26 +1375,31 @@
     try { rec.start(); } catch (e) { btn.textContent = origText; btn.disabled = false; }
   }
 
-  function openAddJournalModal(containerEl) {
+  function openAddJournalModal(containerEl, prefill) {
+    const pf = prefill || {};
+    const defaultCls = pf.classGroup || (pf.grade === 9 ? "IX-A" : pf.grade === 8 ? "VIII-A" : "VII-A");
+    const defaultJp = Number(pf.jp || 2);
+    const defaultTopic = pf.topic ? esc(pf.topic) : "";
+    const defaultAct = pf.activity ? esc(pf.activity) : "";
     openModal(`
-      <h3>Isi Jurnal Mengajar</h3>
+      <h3>Isi Jurnal Mengajar${pf.code ? ` (${esc(pf.code)})` : ""}</h3>
       <p style="font-size:0.75rem;color:var(--text-muted);">Ketik manual atau tekan tombol <strong>Dikte Suara</strong> untuk mendiktekan materi &amp; refleksi dalam Bahasa Indonesia.</p>
       <form id="f-jr" class="form-grid">
         <div class="form-grid cols-2">
           <label class="field">Tanggal<input name="date" type="date" value="${todayIso()}" required /></label>
-          <label class="field">Kelas / Rombel<input name="classGroup" value="VII-A" required /></label>
+          <label class="field">Kelas / Rombel<input name="classGroup" value="${esc(defaultCls)}" required /></label>
         </div>
         <div class="form-grid cols-2">
-          <label class="field">Jam Ke-<input name="period" value="1–2 (2 JP)" required /></label>
-          <label class="field">Jumlah JP<input name="jp" type="number" min="1" value="2" required /></label>
+          <label class="field">Jam Ke-<input name="period" value="1–${defaultJp} (${defaultJp} JP)" required /></label>
+          <label class="field">Jumlah JP<input name="jp" type="number" min="1" value="${defaultJp}" required /></label>
         </div>
         <label class="field">
           <span style="display:flex;justify-content:space-between;align-items:center;">Materi / TP <button type="button" class="btn btn-outline btn-sm" data-mic-for="topic" style="min-height:26px;padding:2px 8px;">Dikte Suara</button></span>
-          <input name="topic" placeholder="Contoh: Unsur Intrinsik Cerita Fantasi" required />
+          <input name="topic" value="${defaultTopic}" placeholder="Contoh: Unsur Intrinsik Cerita Fantasi" required />
         </label>
         <label class="field">
           <span style="display:flex;justify-content:space-between;align-items:center;">Kegiatan Pembelajaran <button type="button" class="btn btn-outline btn-sm" data-mic-for="activity" style="min-height:26px;padding:2px 8px;">Dikte Suara</button></span>
-          <textarea name="activity" required placeholder="Ringkasan aktivitas Deep Learning (Mindful/Meaningful/Joyful)..."></textarea>
+          <textarea name="activity" required placeholder="Ringkasan aktivitas Deep Learning (Mindful/Meaningful/Joyful)...">${defaultAct}</textarea>
         </label>
         <div class="form-grid cols-2">
           <label class="field">Ketidakhadiran<input name="absent" value="Nihil" /></label>
@@ -2564,6 +2569,13 @@
     openGuide: openGuideModal,
     openQrPublic: openQrPublicModal,
     openDevice: (d) => openDeviceDetailModal(d),
+    openQuickJournal: (prefill) => {
+      state.activeTab = "jurnal";
+      saveState();
+      setActiveView();
+      const target = document.getElementById("app-main");
+      openAddJournalModal(target, prefill);
+    },
     switchPeriod,
     loadScriptOnce,
     nowStampId,

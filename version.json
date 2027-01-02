@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.4.0",
-  "build": 27,
-  "swVersion": "siadmin-bi-smp-v27",
+  "version": "3.5.0",
+  "build": 28,
+  "swVersion": "siadmin-bi-smp-v28",
   "releasedAt": "2027-01-02",
-  "notes": "Generator Narasi Proyek P5 & e-Rapor + Lembar Kemajuan PDF/Excel, Program Remedial & Pengayaan Otomatis terhubung ke Hasil Scan LJK & 72 PG Bank Soal, serta Kartu Tanda Selesai Baca & Pelacak Progres/Gap JP 18 Modul Kelas VII–IX.",
+  "notes": "Sinkronisasi 1-klik Progres 18 Modul ke Jurnal Mengajar + Rekomendasi Pertemuan Berikutnya, Generator Kisi-Kisi Soal PDF & Excel Kurikulum Merdeka (Indikator & Level L1–L3), serta Kartu Kendali Mini PDF & Kirim Rekap Nilai/P5 ke WhatsApp Wali Murid.",
   "history": [
+    {
+      "version": "3.5.0",
+      "build": 28,
+      "date": "2027-01-02",
+      "notes": "Sinkronisasi 1-klik Progres 18 Modul -> Jurnal Mengajar + rekomendasi bab berikutnya, Generator Kisi-Kisi Soal PDF & Excel otomatis dari Bank Soal 18 Modul (L1–L3, Elemen CP, Indikator & Kunci), serta Kartu Kendali Mini PDF & Kirim WhatsApp Wali Murid pada Narasi P5."
+    },
     {
       "version": "3.4.0",
       "build": 27,

@@ -1539,6 +1539,7 @@
           <div class="card-row" style="flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" id="qb-mode-quiz">Mulai Kuis Interaktif (${pgList.length} PG)</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-print-ab">Cetak Paket A/B + Kunci PDF</button>
+            <button type="button" class="btn btn-outline btn-sm" id="qb-kisi">Buat Kisi-Kisi PDF/Excel</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-send-ljk" style="color:#7FD1AE;border-color:#7FD1AE;">Kirim Kunci ke Scan LJK</button>
           </div>`;
       }
@@ -1607,6 +1608,8 @@
             `${pA.body}<div style="page-break-before:always;"></div>${pB.body}<div style="page-break-before:always;"></div><h4>KUNCI JAWABAN</h4><p><strong>Paket A:</strong> ${esc(pA.keyLine)}</p><p style="margin-top:6px;"><strong>Paket B:</strong> ${esc(pB.keyLine)}</p>`
           );
         });
+        const kisiBtn = m.querySelector("#qb-kisi");
+        if (kisiBtn) kisiBtn.addEventListener("click", () => openKisiKisiModal(grade, modCode));
         const sendLjkBtn = m.querySelector("#qb-send-ljk");
         if (sendLjkBtn) sendLjkBtn.addEventListener("click", () => {
           if (!pgList.length) { bridge.toast("Tidak ada soal PG untuk dikirim."); return; }
@@ -1994,7 +1997,11 @@
                 <span class="badge ${r.avg >= 75 ? "badge-ready" : "badge-danger"}">Rerata ${r.avg} • ${r.pred.code}</span>
               </div>
               <p style="font-size:0.78rem;line-height:1.45;">${esc(r.narrative)}</p>
-              <button type="button" class="btn btn-outline btn-sm" data-copy-nar="${idx}">Salin Narasi</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline btn-sm" data-copy-nar="${idx}">Salin Narasi</button>
+                <button type="button" class="btn btn-outline btn-sm" data-mini-pdf="${idx}">Kartu Kendali Mini PDF</button>
+                <button type="button" class="btn btn-primary btn-sm" data-wa-wali="${idx}" style="background:#16a34a;border-color:#16a34a;color:#fff;">Kirim WA Wali</button>
+              </div>
             </div>`).join("") : `<div class="empty-state"><p>Belum ada siswa pada filter rombel ini.</p></div>`}
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="p5-close">Tutup</button>`;
@@ -2007,6 +2014,53 @@
         if (row && navigator.clipboard) {
           navigator.clipboard.writeText(row.narrative).then(() => bridge.toast(`Narasi ${row.stu.name} disalin.`));
         }
+      }));
+      m.querySelectorAll("[data-mini-pdf]").forEach((btn) => btn.addEventListener("click", () => {
+        const r = rows[Number(btn.dataset.miniPdf)];
+        if (!r) return;
+        const p = st.profile;
+        const scList = (st.assessments || []).filter((a) => a.studentName === r.stu.name);
+        const scRows = scList.length
+          ? scList.map((a, i) => `<tr><td>${i + 1}</td><td>${esc(a.type)}</td><td>${esc(a.title)}</td><td>${esc(a.date)}</td><td><strong>${a.score}</strong></td></tr>`).join("")
+          : `<tr><td colspan="5">Rerata kumulatif sementara: ${r.avg}</td></tr>`;
+        bridge.print(
+          `KARTU KENDALI KETUNTASAN & PROYEK P5 — ${r.stu.name.toUpperCase()}`,
+          `<p style="font-size:11px;"><strong>Nama Siswa:</strong> ${esc(r.stu.name)} • <strong>Kelas:</strong> ${esc(r.stu.classGroup)} • <strong>TP:</strong> ${esc(p.academicYear)} (${esc(p.semester)})</p>
+           <table class="print-table"><thead><tr><th>No</th><th>Jenis</th><th>Kompetensi / Materi</th><th>Tanggal</th><th>Nilai</th></tr></thead><tbody>${scRows}</tbody></table>
+           <div style="margin-top:10px;padding:8px;border:1px solid #334155;">
+             <strong>Rerata: ${r.avg} • Predikat P5: ${r.pred.code} (${r.pred.label})</strong><br>
+             <strong>Tema P5:</strong> ${esc(r.theme.label)}<br>
+             <strong>Narasi Capaian:</strong> ${esc(r.narrative)}
+           </div>
+           <p style="margin-top:10px;font-size:10.5px;">Mengetahui Orang Tua / Wali Murid: ____________________________ (Tanda Tangan &amp; Tanggal)</p>`
+        );
+      }));
+      m.querySelectorAll("[data-wa-wali]").forEach((btn) => btn.addEventListener("click", () => {
+        const r = rows[Number(btn.dataset.waWali)];
+        if (!r) return;
+        const p = st.profile;
+        const existingPhone = r.stu.parentPhone || "";
+        const rawPhone = window.prompt(`Nomor WhatsApp Wali Murid ${r.stu.name} (format +628..., atau kosongkan untuk pilih kontak di WA):`, existingPhone);
+        if (rawPhone === null) return;
+        const digits = String(rawPhone || "").replace(/[^0-9]/g, "");
+        const waNum = digits.startsWith("0") ? "62" + digits.slice(1) : digits;
+        if (digits && digits !== existingPhone) {
+          r.stu.parentPhone = waNum.startsWith("62") ? "+" + waNum : rawPhone.trim();
+          bridge.saveAndRefresh();
+        }
+        const msg = [
+          `Yth. Bapak/Ibu Wali Murid *${r.stu.name}* (${r.stu.classGroup}),`,
+          `Berikut laporan perkembangan belajar Bahasa Indonesia & Proyek P5 di *${p.schoolName}* (${p.academicYear} ${p.semester}):`,
+          ``,
+          `• Rerata Nilai: *${r.avg}* (${r.pred.code} — ${r.pred.label})`,
+          `• Tema P5: ${r.theme.label}`,
+          `• Catatan Capaian: ${r.narrative}`,
+          ``,
+          `Hormat kami,`,
+          `${p.teacherName} — ${p.schoolName} by ${bridge.developer} @${new Date().getFullYear()}`
+        ].join("\n");
+        const url = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        window.open(url, "_blank", "noopener");
       }));
       m.querySelector("#p5-copy-all").addEventListener("click", () => {
         const text = rows.map((r) => `${r.stu.name} (${r.stu.classGroup}) [${r.pred.code}]:\n${r.narrative}`).join("\n\n");
@@ -2203,6 +2257,7 @@
       const totalTargetJp = allRows.reduce((s, r) => s + r.targetJp, 0);
       const totalRealJp = allRows.reduce((s, r) => s + r.realizedJp, 0);
       const gradeRows = allRows.filter((r) => Number(r.mod.grade) === grade);
+      const nextRec = gradeRows.find((r) => !r.mp.taughtDone && r.gapJp > 0) || gradeRows.find((r) => !r.mp.taughtDone) || gradeRows[0];
 
       m.innerHTML = `
         <h3>Pelacak Progres Mengajar &amp; Tanda Selesai Baca 18 Modul</h3>
@@ -2212,10 +2267,19 @@
           <div class="kpi-card"><div class="kpi-val">${taughtTotal}/${allRows.length}</div><div class="kpi-label">Bab Tuntas Diajarkan</div></div>
           <div class="kpi-card"><div class="kpi-val">${totalRealJp}/${totalTargetJp}</div><div class="kpi-label">Realisasi JP / Target JP</div></div>
         </div>
+        ${nextRec ? `<div class="item-card" style="border-color:rgba(94,234,212,0.45);background:rgba(20,184,166,0.08);">
+          <div class="card-row">
+            <div>
+              <strong>Rekomendasi Pertemuan Berikutnya (Kls ${grade})</strong>
+              <p style="font-size:0.76rem;">${esc(nextRec.mod.code)} — ${esc(nextRec.mod.title)} (Sisa Gap: <strong>${nextRec.gapJp} JP</strong>)</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="mp-quick-next">+ Isi Jurnal Otomatis</button>
+          </div>
+        </div>` : ""}
         <div class="segmented">
           ${[7, 8, 9].map((g) => `<button type="button" class="seg-btn ${grade === g ? "active" : ""}" data-mp-g="${g}">Kelas ${g}</button>`).join("")}
         </div>
-        <div class="item-list" style="max-height:42vh;">
+        <div class="item-list" style="max-height:38vh;">
           ${gradeRows.map((r) => `
             <div class="item-card">
               <div class="card-row">
@@ -2228,6 +2292,7 @@
                 <button type="button" class="btn btn-sm ${r.mp.readDone ? "btn-primary" : "btn-outline"}" data-tog-read="${esc(r.mod.code)}">${r.mp.readDone ? "✓ Selesai Dibaca" : "Tandai Selesai Baca"}</button>
                 <button type="button" class="btn btn-sm ${r.mp.taughtDone ? "btn-primary" : "btn-outline"}" data-tog-taught="${esc(r.mod.code)}">${r.mp.taughtDone ? "✓ Selesai Diajarkan" : "Tandai Tuntas Mengajar"}</button>
                 <button type="button" class="btn btn-outline btn-sm" data-open-mod="${esc(r.mod.id)}">Buka Modul</button>
+                <button type="button" class="btn btn-primary btn-sm" data-jr-mod="${esc(r.mod.code)}">+ Isi Jurnal Bab Ini</button>
               </div>
             </div>`).join("")}
         </div>
@@ -2256,6 +2321,23 @@
         const mod = getModules().find((x) => x.id === b.dataset.openMod);
         if (mod && bridge.openDevice) { bridge.closeModal(); bridge.openDevice(mod); }
       }));
+      const launchQuickJournal = (r) => {
+        if (!r || !bridge.openQuickJournal) return;
+        bridge.closeModal();
+        bridge.openQuickJournal({
+          code: r.mod.code,
+          grade: r.mod.grade,
+          jp: Math.min(4, Math.max(2, r.gapJp || 2)),
+          topic: `${r.mod.bab || r.mod.title} (${r.mod.code})`,
+          activity: `Pembelajaran Deep Learning (${r.mod.element || "Menyimak/Membaca/Menulis"}): diskusi bermakna & asesmen formatif bab ${r.mod.code}.`
+        });
+      };
+      const nextBtn = m.querySelector("#mp-quick-next");
+      if (nextBtn) nextBtn.addEventListener("click", () => launchQuickJournal(nextRec));
+      m.querySelectorAll("[data-jr-mod]").forEach((b) => b.addEventListener("click", () => {
+        const row = gradeRows.find((r) => r.mod.code === b.dataset.jrMod);
+        launchQuickJournal(row);
+      }));
       m.querySelector("#mp-close").addEventListener("click", bridge.closeModal);
       m.querySelector("#mp-print").addEventListener("click", () => {
         const trs = allRows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.mod.code)}</td><td>Kls ${r.mod.grade}</td><td>${esc(r.mod.title)}</td><td>${r.realizedJp}/${r.targetJp} JP</td><td>${r.gapJp} JP</td><td>${r.mp.readDone ? "✓ Dibaca" : "Belum"} • ${r.mp.taughtDone ? "✓ Tuntas" : "Proses"}</td></tr>`).join("");
@@ -2268,10 +2350,127 @@
     bridge.openModal(`<div></div>`, render, { wide: true });
   }
 
+  /* ==================== 8H. GENERATOR KISI-KISI SOAL OTOMATIS (PDF & EXCEL) ==================== */
+  function openKisiKisiModal(defaultGrade, defaultCode) {
+    const bridge = B();
+    const st = bridge.getState();
+    const qb = (window.SIADMIN_DEEP_LEARNING && window.SIADMIN_DEEP_LEARNING.questionBank) || { pg: [], esai: [] };
+    let grade = Number(defaultGrade || st.selectedGrade || 7);
+    let modCode = defaultCode || "SEMUA";
+    let formFilter = "SEMUA"; // SEMUA | PG | Esai
+
+    const inferCogLevel = (qText, idx) => {
+      const low = String(qText || "").toLowerCase();
+      if (/mengapa|bandingkan|evaluasi|analisis|simpulkan|kritik|rancang|tulislah/.test(low)) return "L3 (Penalaran/HOTS)";
+      if (/tentukan|klasifikasi|ubah|terapkan|perbaiki|contoh|identifikasi/.test(low) || idx % 3 === 1) return "L2 (Aplikasi)";
+      return "L1 (Pemahaman)";
+    };
+
+    const buildRows = () => {
+      const matchGradeMod = (item) => Number(item.grade) === grade && (modCode === "SEMUA" || item.code === modCode);
+      const pgItems = formFilter === "Esai" ? [] : qb.pg.filter(matchGradeMod).map((q, i) => ({
+        no: i + 1,
+        code: q.code,
+        bab: q.bab,
+        bentuk: "PG",
+        kunci: String.fromCharCode(65 + Number(q.ans || 0)),
+        level: inferCogLevel(q.q, i),
+        q: q.q
+      }));
+      const esItems = formFilter === "PG" ? [] : qb.esai.filter(matchGradeMod).map((e, i) => ({
+        no: pgItems.length + i + 1,
+        code: e.code,
+        bab: e.bab,
+        bentuk: "Uraian",
+        kunci: "Rubrik TP",
+        level: "L3 (Penalaran/HOTS)",
+        q: e.q
+      }));
+      return [...pgItems, ...esItems].map((it) => {
+        const modDoc = (st.devices || []).find((d) => d.code === it.code);
+        const elem = modDoc ? modDoc.element : "Membaca & Menulis";
+        const snippet = String(it.q || "").replace(/[?!.]+$/, "").slice(0, 88);
+        return {
+          ...it,
+          elemen: elem,
+          indikator: `Disajikan teks/stimulus ${it.bab}, peserta didik dapat menjawab: ${snippet}...`
+        };
+      });
+    };
+
+    const render = (m) => {
+      const modCodes = ["SEMUA", ...new Set([...qb.pg, ...qb.esai].filter((x) => Number(x.grade) === grade).map((x) => x.code))];
+      const rows = buildRows();
+      m.innerHTML = `
+        <h3>Generator Kisi-Kisi Soal Kurikulum Merdeka (Kelas ${grade})</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Otomatis menyusun Kisi-Kisi (Elemen CP, Materi/Bab, Indikator Soal, Level L1–L3 &amp; Kunci) dari 18 Modul.</p>
+        <div class="form-grid cols-3">
+          <label class="field">Kelas
+            <select id="kk-grade">${[7, 8, 9].map((g) => `<option value="${g}" ${grade === g ? "selected" : ""}>Kelas ${g}</option>`).join("")}</select>
+          </label>
+          <label class="field">Modul / Bab
+            <select id="kk-mod">${modCodes.map((c) => `<option value="${esc(c)}" ${modCode === c ? "selected" : ""}>${c === "SEMUA" ? "Semua Bab" : c}</option>`).join("")}</select>
+          </label>
+          <label class="field">Bentuk Soal
+            <select id="kk-form">${["SEMUA", "PG", "Esai"].map((f) => `<option value="${f}" ${formFilter === f ? "selected" : ""}>${f}</option>`).join("")}</select>
+          </label>
+        </div>
+        <div class="card-row">
+          <span class="badge badge-ready">${rows.length} Butir Kisi-Kisi Siap Cetak</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="kk-xlsx">Ekspor Excel (.xlsx)</button>
+            <button type="button" class="btn btn-primary btn-sm" id="kk-print">Cetak Kisi-Kisi PDF</button>
+          </div>
+        </div>
+        <div class="dl-table-wrap" style="max-height:42vh;">
+          <table class="dl-table">
+            <thead><tr><th>No</th><th>Modul</th><th>Elemen CP</th><th>Indikator Soal</th><th>Level</th><th>Bentuk</th><th>Kunci</th></tr></thead>
+            <tbody>
+              ${rows.map((r) => `<tr><td>${r.no}</td><td><span class="badge">${esc(r.code)}</span></td><td>${esc(r.elemen)}</td><td style="font-size:0.74rem;">${esc(r.indikator)}</td><td>${esc(r.level)}</td><td>${esc(r.bentuk)}</td><td><strong>${esc(r.kunci)}</strong></td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="kk-close">Tutup</button>`;
+
+      m.querySelector("#kk-grade").addEventListener("change", (ev) => { grade = Number(ev.target.value); modCode = "SEMUA"; render(m); });
+      m.querySelector("#kk-mod").addEventListener("change", (ev) => { modCode = ev.target.value; render(m); });
+      m.querySelector("#kk-form").addEventListener("change", (ev) => { formFilter = ev.target.value; render(m); });
+      m.querySelector("#kk-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#kk-xlsx").addEventListener("click", async () => {
+        await bridge.loadScriptOnce("lib/xlsx.full.min.js");
+        const XLSX = window.XLSX;
+        if (!XLSX) return;
+        const p = st.profile;
+        const aoa = [
+          [`KISI-KISI PENULISAN SOAL BAHASA INDONESIA KELAS ${grade} (${modCode})`],
+          [`${p.schoolName} • TP ${p.academicYear} (${p.semester})`],
+          [],
+          ["No Soal", "Kode Modul", "Materi / Bab", "Elemen CP", "Indikator Soal", "Level Kognitif", "Bentuk", "Kunci"],
+          ...rows.map((r) => [r.no, r.code, r.bab, r.elemen, r.indikator, r.level, r.bentuk, r.kunci]),
+          [],
+          [`SiAdmin BI SMP by Ilyas Auliya Alqarany @${new Date().getFullYear()} • v${bridge.version}`, "", "", "", "", "", "", `Waktu Unduh: ${bridge.nowStampId()}`]
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), `Kisi-Kisi Kls ${grade}`);
+        XLSX.writeFile(wb, `Kisi_Kisi_Soal_Kls${grade}_${modCode}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        bridge.toast("Excel Kisi-Kisi Soal diunduh.");
+      });
+      m.querySelector("#kk-print").addEventListener("click", () => {
+        const trs = rows.map((r) => `<tr><td>${r.no}</td><td>${esc(r.code)}</td><td>${esc(r.elemen)}</td><td>${esc(r.indikator)}</td><td>${esc(r.level)}</td><td>${esc(r.bentuk)}</td><td><strong>${esc(r.kunci)}</strong></td></tr>`).join("");
+        bridge.print(
+          `KISI-KISI PENULISAN SOAL BAHASA INDONESIA KELAS ${grade} (${modCode})`,
+          `<table class="print-table"><thead><tr><th>No</th><th>Modul</th><th>Elemen CP</th><th>Indikator Soal</th><th>Level</th><th>Bentuk</th><th>Kunci</th></tr></thead><tbody>${trs}</tbody></table>`
+        );
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
-      ["p5_narrative", "Rapor P5 & Narasi e-Rapor Otomatis", "Generator narasi capaian TP Bahasa Indonesia & Proyek P5 per rombel + PDF/Excel"],
+      ["kisi_kisi", "Generator Kisi-Kisi Soal (PDF & Excel)", "Kisi-kisi Kurikulum Merdeka (Elemen CP, Indikator, L1–L3 & Kunci) dari 18 Modul"],
+      ["p5_narrative", "Rapor P5 & Narasi e-Rapor + WA Wali", "Narasi capaian TP/P5 + kirim WhatsApp Wali Murid & Kartu Kendali Mini PDF"],
       ["remedial_auto", "Program Remedial & Pengayaan Otomatis", "Otomatis dari Scan LJK + pilih soal latihan ulang dari 72 PG Bank Soal"],
       ["module_progress", "Pelacak Progres & Selesai Baca 18 Modul", "Pantau realisasi JP Jurnal vs target & Gap JP Kelas VII–IX"],
       ["item_analysis", "Analisis Butir Soal LJK (P, DP & Pengecoh)", "Hitung Indeks Kesukaran P, Daya Pembeda DP & Pengecoh dari Scan LJK"],
@@ -2319,7 +2518,8 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "p5_narrative") openP5NarrativeModal();
+    if (key === "kisi_kisi") openKisiKisiModal();
+    else if (key === "p5_narrative") openP5NarrativeModal();
     else if (key === "remedial_auto") openRemedialEnrichmentModal();
     else if (key === "module_progress") openModuleProgressModal();
     else if (key === "item_analysis") openItemAnalysisModal();
@@ -2373,7 +2573,8 @@
         { kw: ["butir", "analisis", "daya pembeda", "pengecoh"], t: "Perintah Cepat: Analisis Butir Soal LJK", s: "Hitung Indeks P, Daya Pembeda DP & Pengecoh A/B/C/D", go: openItemAnalysisModal },
         { kw: ["p5", "narasi", "rapor", "e-rapor"], t: "Perintah Cepat: Rapor Proyek P5 & Narasi e-Rapor", s: "Generator narasi otomatis per siswa + salin massal & PDF", go: openP5NarrativeModal },
         { kw: ["remedial", "pengayaan", "latihan ulang"], t: "Perintah Cepat: Program Remedial & Pengayaan LJK", s: "Peserta remedial + soal latihan ulang PG otomatis + PDF", go: () => openRemedialEnrichmentModal() },
-        { kw: ["progres", "selesai baca", "gap jp"], t: "Perintah Cepat: Pelacak Progres & Gap JP 18 Modul", s: "Status baca & mengajar Kelas VII–IX + laporan PDF", go: () => openModuleProgressModal() },
+        { kw: ["progres", "selesai baca", "gap jp"], t: "Perintah Cepat: Pelacak Progres & Gap JP 18 Modul", s: "Status baca & mengajar Kelas VII–IX + isi jurnal otomatis", go: () => openModuleProgressModal() },
+        { kw: ["kisi", "kisi-kisi", "indikator"], t: "Perintah Cepat: Generator Kisi-Kisi Soal PDF/Excel", s: "Indikator, Elemen CP, Level L1–L3 & Kunci dari 18 Modul", go: () => openKisiKisiModal() },
         { kw: ["impor excel", "import excel", "rombel"], t: "Perintah Cepat: Impor Massal Excel (.xlsx)", s: "Tarik daftar siswa atau nilai langsung dari file Excel", go: () => openImportExcelModal("students") },
         { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + kirim kunci LJK", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
@@ -2424,6 +2625,7 @@
     openP5NarrativeModal,
     openRemedialEnrichmentModal,
     openModuleProgressModal,
+    openKisiKisiModal,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,
