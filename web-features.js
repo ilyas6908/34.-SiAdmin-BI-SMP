@@ -425,8 +425,13 @@
               <p>${esc(cfg.rowSub(it))}</p>
             </div>`).join("") || "<p>Belum ada catatan.</p>"}
         </div>
-        <button type="button" class="btn btn-outline" id="c-sl">Tutup</button>`, (m) => {
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" id="c-sl">Tutup</button>
+          ${(cfg.key === "gls" || cfg.key === "mading") ? `<button type="button" class="btn btn-primary btn-sm" id="sl-cert">Piagam Literasi A4</button>` : ""}
+        </div>`, (m) => {
         m.querySelector("#c-sl").addEventListener("click", bridge.closeModal);
+        const certBtn = m.querySelector("#sl-cert");
+        if (certBtn) certBtn.addEventListener("click", openLiteracyCertBatchModal);
         m.querySelector("#sl-form").addEventListener("submit", (ev) => {
           ev.preventDefault();
           const fd = new FormData(ev.target);
@@ -854,6 +859,60 @@
         </div>
       </div>`).join("");
     bridge.print("PIAGAM PENGHARGAAN BATCH (LANDSCAPE A4)", pages, true);
+  }
+
+  function openLiteracyCertBatchModal() {
+    const bridge = B();
+    const glsItems = (extra.gls || []).map((g) => ({
+      studentName: g.studentName || "Siswa Literasi",
+      classGroup: g.classGroup || "VII-A",
+      rank: "PEMBACA TELADAN BULAN INI",
+      competitionName: `Gerakan Literasi Sekolah — Buku "${g.bookTitle || "Literasi"}"`,
+      category: "GLS",
+      level: "Sekolah",
+      dateIso: g.date || new Date().toISOString().slice(0, 10),
+      organizer: g.pages || "Perpustakaan SMPN 1 Gondang"
+    }));
+    const madItems = (extra.mading || []).map((m) => ({
+      studentName: String(m.author || "Penulis").split(/[•(]/)[0].trim(),
+      classGroup: "Tim Literasi",
+      rank: "KARYA MADING TERBAIK",
+      competitionName: `[${m.category || "Sastra"}] ${m.title || "Karya Literasi"}`,
+      category: "Mading Literasi",
+      level: "Sekolah",
+      dateIso: m.date || new Date().toISOString().slice(0, 10),
+      organizer: "Tim Redaksi Mading Sekolah"
+    }));
+    const combined = [...glsItems, ...madItems];
+    if (!combined.length) {
+      const st = bridge.getState();
+      const topStu = (st.students || []).slice(0, 3).map((s, idx) => ({
+        studentName: s.name,
+        classGroup: s.classGroup,
+        rank: idx === 0 ? "PEMBACA TELADAN LITERASI" : "PENULIS KARYA MADING TERBAIK",
+        competitionName: "Apresiasi Gerakan Literasi Sekolah & Mading Bahasa Indonesia",
+        category: "GLS & Mading",
+        level: "Sekolah",
+        dateIso: new Date().toISOString().slice(0, 10),
+        organizer: st.profile.schoolName
+      }));
+      bridge.openModal(`
+        <h3>Piagam Literasi GLS &amp; Mading Terbaik (A4 Landscape)</h3>
+        <p style="font-size:0.78rem;color:var(--text-muted);">Belum ada entri manual di Jurnal GLS/Mading. Gunakan 3 kandidat contoh dari daftar siswa atau isi dulu di menu <strong>Jurnal GLS / Mading</strong>.</p>
+        <div class="card-row">
+          <button type="button" class="btn btn-outline btn-sm" id="lc-gls">Isi Jurnal GLS</button>
+          <button type="button" class="btn btn-outline btn-sm" id="lc-mad">Isi Mading</button>
+          <button type="button" class="btn btn-primary btn-sm" id="lc-print-demo">Cetak 3 Piagam Kandidat PDF</button>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="lc-close">Tutup</button>`, (m) => {
+        m.querySelector("#lc-gls").addEventListener("click", openGlsModal);
+        m.querySelector("#lc-mad").addEventListener("click", openMadingModal);
+        m.querySelector("#lc-print-demo").addEventListener("click", () => printCertificateBatchWeb(bridge, topStu));
+        m.querySelector("#lc-close").addEventListener("click", bridge.closeModal);
+      });
+      return;
+    }
+    printCertificateBatchWeb(bridge, combined);
   }
 
   function printExamAttendanceAndMinutesWeb(bridge, target, exam, room) {
@@ -1749,7 +1808,7 @@
   /* ==================== 8C. IMPOR EXCEL MASTER (.XLSX / .XLS) ROMBEL & NILAI ==================== */
   function openImportExcelModal(defaultMode) {
     const bridge = B();
-    let targetMode = defaultMode === "scores" ? "scores" : "students";
+    let targetMode = defaultMode === "scores" ? "scores" : defaultMode === "leger" ? "leger" : "students";
     let parsedWb = null;
     let sheetNames = [];
     let selectedSheet = "";
@@ -1775,21 +1834,25 @@
         nisnCol: findCol(/nisn|nis|induk/i, 1),
         jkCol: findCol(/^jk$|kelamin|gender|l\/p/i, 2),
         kelasCol: findCol(/kelas|rombel|klp/i, 3),
-        scoreCol: findCol(/nilai|skor|rerata|rata|akhir|sumatif/i, 4)
+        scoreCol: findCol(/nilai|skor|rerata|rata|akhir|sumatif/i, 4),
+        descCol: findCol(/deskripsi|catatan|narasi|keterangan/i, 5)
       };
     };
 
     const render = (m) => {
       const meta = rowsPreview.length ? detectCols(rowsPreview) : null;
       const dataRows = meta ? rowsPreview.slice(meta.headerIdx + 1) : [];
+      const legerTuntas = (targetMode === "leger" && meta) ? dataRows.filter((r) => Number(r[meta.scoreCol] || 0) >= 75).length : 0;
+      const legerRem = (targetMode === "leger" && meta) ? dataRows.filter((r) => Number(r[meta.scoreCol] || 0) < 75).length : 0;
       m.innerHTML = `
-        <h3>Impor Massal Excel (.xlsx / .xls)</h3>
-        <p style="font-size:0.78rem;color:var(--text-muted);">Baca file Excel langsung di browser (client-side) untuk mengimpor daftar <strong>Siswa/Rombel</strong> atau <strong>Rekap Nilai</strong> sekaligus.</p>
+        <h3>Impor Massal Excel (.xlsx / .xls) &amp; Leger e-Rapor</h3>
+        <p style="font-size:0.78rem;color:var(--text-muted);">Baca file Excel langsung di browser untuk mengimpor <strong>Siswa/Rombel</strong>, <strong>Rekap Nilai</strong>, atau <strong>Leger e-Rapor (Lintas Rombel &amp; Deskripsi)</strong>.</p>
         <div class="form-grid cols-2">
           <label class="field">Target Impor
             <select id="ix-mode">
               <option value="students" ${targetMode === "students" ? "selected" : ""}>Data Siswa / Rombel</option>
               <option value="scores" ${targetMode === "scores" ? "selected" : ""}>Rekap Nilai Siswa</option>
+              <option value="leger" ${targetMode === "leger" ? "selected" : ""}>Leger e-Rapor (Nilai &amp; Deskripsi)</option>
             </select>
           </label>
           <label class="field">Pilih File Excel (.xlsx / .xls)
@@ -1801,13 +1864,14 @@
           <label class="field">Pilih Sheet
             <select id="ix-sheet">${sheetNames.map((s) => `<option value="${esc(s)}" ${s === selectedSheet ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
           </label>
-          ${targetMode === "scores" ? `<label class="field">Judul Asesmen<input id="ix-title" value="Impor Excel Master" /></label>` : `<div style="display:flex;align-items:flex-end;font-size:0.76rem;color:var(--text-muted);">Terdeteksi ${dataRows.length} baris data.</div>`}
+          ${(targetMode === "scores" || targetMode === "leger") ? `<label class="field">Judul Asesmen / Leger<input id="ix-title" value="${targetMode === "leger" ? "Leger e-Rapor Bahasa Indonesia" : "Impor Excel Master"}" /></label>` : `<div style="display:flex;align-items:flex-end;font-size:0.76rem;color:var(--text-muted);">Terdeteksi ${dataRows.length} baris data.</div>`}
         </div>
+        ${targetMode === "leger" ? `<div class="badge badge-ready" style="margin-bottom:6px;">Pratinjau Leger: ${legerTuntas} Tuntas (&ge;75) • ${legerRem} Remedial (&lt;75)</div>` : ""}
         <div class="dl-table-wrap" style="max-height:34vh;">
           <table class="dl-table">
-            <thead><tr><th>No</th><th>Nama</th><th>NISN</th><th>JK</th><th>Kelas</th>${targetMode === "scores" ? "<th>Nilai</th>" : ""}</tr></thead>
+            <thead><tr><th>No</th><th>Nama</th><th>NISN</th><th>JK</th><th>Kelas</th>${(targetMode === "scores" || targetMode === "leger") ? "<th>Nilai</th>" : ""}${targetMode === "leger" ? "<th>Deskripsi</th>" : ""}</tr></thead>
             <tbody>
-              ${dataRows.slice(0, 25).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r[meta.nameCol] || "")}</td><td>${esc(r[meta.nisnCol] || "")}</td><td>${esc(r[meta.jkCol] || "")}</td><td>${esc(r[meta.kelasCol] || "")}</td>${targetMode === "scores" ? `<td>${esc(r[meta.scoreCol] || "")}</td>` : ""}</tr>`).join("")}
+              ${dataRows.slice(0, 25).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r[meta.nameCol] || "")}</td><td>${esc(r[meta.nisnCol] || "")}</td><td>${esc(r[meta.jkCol] || "")}</td><td>${esc(r[meta.kelasCol] || "")}</td>${(targetMode === "scores" || targetMode === "leger") ? `<td>${esc(r[meta.scoreCol] || "")}</td>` : ""}${targetMode === "leger" ? `<td style="font-size:0.72rem;">${esc(String(r[meta.descCol] || "").slice(0, 60))}</td>` : ""}</tr>`).join("")}
             </tbody>
           </table>
         </div>` : `<div class="empty-state"><p style="font-size:0.8rem;">Pilih berkas Excel (.xlsx / .xls) Anda untuk melihat pratinjau otomatis.</p></div>`}
@@ -1881,14 +1945,15 @@
             if (!name || !isFinite(scRaw)) return;
             const cg = String(r[meta.kelasCol] || "VII-A").trim();
             const grade = cg.toUpperCase().startsWith("IX") || cg.startsWith("9") ? 9 : cg.toUpperCase().startsWith("VIII") || cg.startsWith("8") ? 8 : 7;
+            const descTxt = targetMode === "leger" ? String(r[meta.descCol] || "").trim() : "";
             st.assessments.unshift({
               id: uid("xa"),
               date: new Date().toISOString().slice(0, 10),
               studentName: name,
               grade,
               classGroup: cg,
-              type: "Sumatif LM",
-              title,
+              type: targetMode === "leger" ? "Leger e-Rapor" : "Sumatif LM",
+              title: title + (descTxt ? ` — ${descTxt.slice(0, 50)}` : ""),
               score: Math.max(0, Math.min(100, Math.round(scRaw)))
             });
             added++;
@@ -3289,6 +3354,8 @@
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["import_leger", "Impor Massal Leger e-Rapor (.xlsx)", "Tinjau tuntas/remedial lintas kelas & impor nilai + deskripsi"],
+      ["literacy_cert", "Piagam Literasi GLS & Mading Terbaik (PDF)", "Cetak massal piagam A4 Landscape bernomor urut untuk pembaca/penulis terbaik"],
       ["dapodik_csv", "Ekspor CSV Siap Dapodik & e-Rapor", "Unduh CSV Nilai, Deskripsi e-Rapor & Rekap Presensi H/S/I/A ber-NISN"],
       ["slide_focus", "Mode Presentasi Mengajar LCD (18 Modul)", "Layar penuh Slide/Focus Mode untuk proyektor kelas + timer aktivitas"],
       ["writing_rubric", "Bank Rubrik Menulis & Berbicara (PDF + Skor)", "Nilai praktik pidato, puisi, deskripsi, LHO & cerpen langsung masuk Rekap Nilai"],
@@ -3345,7 +3412,9 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "dapodik_csv") openDapodikEraporCsvModal();
+    if (key === "import_leger") openImportExcelModal("leger");
+    else if (key === "literacy_cert") openLiteracyCertBatchModal();
+    else if (key === "dapodik_csv") openDapodikEraporCsvModal();
     else if (key === "slide_focus") openPresentationModeModal();
     else if (key === "writing_rubric") openWritingSpeakingRubricModal();
     else if (key === "kartu_soal") openKartuSoalModal();
@@ -3416,6 +3485,8 @@
         { kw: ["kartu soal", "anbk satuan"], t: "Perintah Cepat: Kartu Soal Satuan ANBK (PDF/.doc)", s: "Kartu soal satuan resmi lengkap indikator, level & kunci", go: () => openKartuSoalModal() },
         { kw: ["dapodik", "csv", "e-rapor"], t: "Perintah Cepat: Ekspor CSV Dapodik & e-Rapor", s: "Unduh CSV Nilai, Deskripsi Capaian & Presensi ber-NISN", go: openDapodikEraporCsvModal },
         { kw: ["presentasi", "lcd", "slide", "focus"], t: "Perintah Cepat: Mode Presentasi Mengajar LCD", s: "Tampilan slide 18 Modul proyektor kelas + timer 5/15 menit", go: () => openPresentationModeModal() },
+        { kw: ["leger", "e-rapor impor", "nilai massal"], t: "Perintah Cepat: Impor Massal Leger e-Rapor (.xlsx)", s: "Tinjau tuntas/remedial lintas kelas dari leger Excel", go: () => openImportExcelModal("leger") },
+        { kw: ["piagam literasi", "sertifikat gls", "mading terbaik"], t: "Perintah Cepat: Piagam Literasi GLS & Mading PDF", s: "Cetak massal piagam A4 Landscape pembaca/penulis terbaik", go: openLiteracyCertBatchModal },
         { kw: ["impor excel", "import excel", "rombel"], t: "Perintah Cepat: Impor Massal Excel (.xlsx)", s: "Tarik daftar siswa atau nilai langsung dari file Excel", go: () => openImportExcelModal("students") },
         { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + kirim kunci LJK", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
@@ -3477,6 +3548,7 @@
     openDapodikEraporCsvModal,
     openPresentationModeModal,
     downloadExcelImportTemplate,
+    openLiteracyCertBatchModal,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,

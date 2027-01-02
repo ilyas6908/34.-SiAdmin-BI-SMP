@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.10.0";
-  const BUILD_NUMBER = "33";
+  const VERSION = "3.11.0";
+  const BUILD_NUMBER = "34";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -421,8 +421,8 @@
           <p>Di <strong>Modul Ajar</strong>, klik <em>Mode Presentasi LCD</em> untuk proyektor kelas. Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), jalankan kuis ber-<em>Timer Proktor (10/15/30m)</em> dengan auto-kumpul, cetak <em>Paket A/B</em>, unduh <em>Word (.doc)</em>, <em>Kisi-Kisi</em>, <em>Kartu Soal ANBK</em>, atau <em>Kirim Kunci ke LJK</em>.</p>
         </div>
         <div class="item-card">
-          <strong>3. Template Siswa Dapodik, Portofolio Kokurikuler, Rubrik &amp; CSV e-Rapor</strong>
-          <p>Di tab <strong>Nilai</strong>, unduh <em>Template Excel Siswa Dapodik</em>, nilai praktik via <em>Rubrik Keterampilan</em>, ekspor <em>CSV Dapodik/e-Rapor</em>, cetak <em>Portofolio Kokurikuler (GLS, Mading, Ekskul &amp; Prestasi)</em>, serta jalankan <em>Analisis Butir &amp; Remedial LJK</em>.</p>
+          <strong>3. Leger e-Rapor, Piagam GLS/Mading &amp; Kalkulator Target JP Efektif</strong>
+          <p>Di tab <strong>Nilai</strong>, impor massal nilai/deskripsi lewat <em>Leger e-Rapor (.xlsx)</em>, unduh <em>Template Dapodik</em>, nilai praktik via <em>Rubrik Keterampilan</em>, dan cetak <em>Portofolio Kokurikuler</em>. Dari Beranda, buka <em>Progres JP</em> untuk <strong>Kalkulator Target JP Semester &amp; Hari Efektif</strong> serta <em>Piagam Literasi GLS/Mading PDF</em>.</p>
         </div>
         <div class="item-card">
           <strong>4. Pengingat JadwalPro Harian, Jurnal → Promes &amp; Snapshot `.zip`</strong>
@@ -2518,23 +2518,58 @@
   }
 
   function openJpProgressModal() {
-    const byGroup = {};
-    state.journals.forEach((j) => {
-      const k = j.classGroup || "VII-A";
-      byGroup[k] = (byGroup[k] || 0) + Number(j.jp || 0);
-    });
-    const target = 90;
-    openModal(`
-      <h3>Progres Target Prota/Promes vs JP</h3>
-      <p style="font-size:0.78rem;color:var(--text-muted);">Perbandingan realisasi JP jurnal terhadap target semester (${target} JP/rombel).</p>
-      <div class="item-list">
-        ${Object.keys(byGroup).length ? Object.entries(byGroup).map(([g, jp]) => {
+    let effWeeks = 18;
+    let jpPerWeek = 5;
+    const render = (m) => {
+      const byGroup = {};
+      state.journals.forEach((j) => {
+        const k = j.classGroup || "VII-A";
+        byGroup[k] = (byGroup[k] || 0) + Number(j.jp || 0);
+      });
+      const calHolidays = (state.calendarEvents || []).filter((e) => /libur|cuti|ujian|asesmen/i.test(String(e.category || "") + " " + String(e.title || ""))).length;
+      const target = Math.max(10, effWeeks * jpPerWeek);
+      const effDays = Math.max(0, effWeeks * 5 - calHolidays);
+
+      m.innerHTML = `
+        <h3>Kalkulator Target JP Semester &amp; Kalender Efektif</h3>
+        <p style="font-size:0.78rem;color:var(--text-muted);">Hitung target JP Prota/Promes terhadap realisasi Jurnal serta potongan hari libur/ujian kalender (${calHolidays} agenda non-KBM tercatat).</p>
+        <div class="form-grid cols-2">
+          <label class="field">Pekan Efektif Semester<input type="number" id="jp-weeks" min="10" max="24" value="${effWeeks}" /></label>
+          <label class="field">JP BI / Pekan<input type="number" id="jp-perwk" min="2" max="8" value="${jpPerWeek}" /></label>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-val">${target} JP</div><div class="kpi-label">Target Semester</div></div>
+          <div class="kpi-card"><div class="kpi-val">${effDays} Hr</div><div class="kpi-label">Estimasi Hari Efektif</div></div>
+        </div>
+        <div class="item-list" style="max-height:36vh;">
+          ${Object.keys(byGroup).length ? Object.entries(byGroup).map(([g, jp]) => {
+            const pct = Math.min(100, Math.round((jp / target) * 100));
+            const remJp = Math.max(0, target - jp);
+            return `<div class="item-card"><div class="card-row"><strong>${esc(g)}</strong><span class="badge ${pct < 50 ? "badge-draft" : "badge-ready"}">${jp}/${target} JP (${pct}%) • Sisa ${remJp} JP</span></div>
+              <div style="height:8px;background:var(--surface-variant);border-radius:999px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${pct < 50 ? "#E0C06E" : "#7FD1AE"};"></div></div></div>`;
+          }).join("") : "<p>Belum ada jurnal mengajar pada periode ini.</p>"}
+        </div>
+        <div class="card-row">
+          <button type="button" class="btn btn-outline btn-sm" id="c-jp">Tutup</button>
+          <button type="button" class="btn btn-primary btn-sm" id="p-jp">Cetak Analisis Target JP PDF</button>
+        </div>`;
+
+      m.querySelector("#jp-weeks").addEventListener("change", (ev) => { effWeeks = Math.max(10, Math.min(24, Number(ev.target.value || 18))); render(m); });
+      m.querySelector("#jp-perwk").addEventListener("change", (ev) => { jpPerWeek = Math.max(2, Math.min(8, Number(ev.target.value || 5))); render(m); });
+      m.querySelector("#c-jp").addEventListener("click", closeModal);
+      m.querySelector("#p-jp").addEventListener("click", () => {
+        const trs = Object.entries(byGroup).map(([g, jp], i) => {
           const pct = Math.min(100, Math.round((jp / target) * 100));
-          return `<div class="item-card"><div class="card-row"><strong>${esc(g)}</strong><span class="badge ${pct < 50 ? "badge-draft" : "badge-ready"}">${jp}/${target} JP (${pct}%)</span></div>
-            <div style="height:8px;background:var(--surface-variant);border-radius:999px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${pct < 50 ? "#E0C06E" : "#7FD1AE"};"></div></div></div>`;
-        }).join("") : "<p>Belum ada jurnal mengajar.</p>"}
-      </div>
-      <button type="button" class="btn btn-primary" id="c-jp">Tutup</button>`, (m) => m.querySelector("#c-jp").addEventListener("click", closeModal));
+          return `<tr><td>${i + 1}</td><td>${esc(g)}</td><td>${jp} JP</td><td>${target} JP</td><td>${Math.max(0, target - jp)} JP</td><td>${pct}%</td></tr>`;
+        }).join("") || `<tr><td colspan="6">Belum ada jurnal tercatat.</td></tr>`;
+        triggerOfficialPrint(
+          `ANALISIS KALENDER EFEKTIF & TARGET JP SEMESTER (${state.profile.academicYear} ${state.profile.semester})`,
+          `<p style="font-size:11px;"><strong>Parameter:</strong> ${effWeeks} Pekan Efektif × ${jpPerWeek} JP/minggu = <strong>${target} JP/rombel</strong> • Estimasi Hari Efektif: <strong>${effDays} Hari</strong> (potongan ${calHolidays} agenda libur/asesmen kalender).</p>
+           <table class="print-table"><thead><tr><th>No</th><th>Rombel</th><th>Realisasi JP</th><th>Target JP</th><th>Sisa Kekurangan</th><th>Capaian</th></tr></thead><tbody>${trs}</tbody></table>`
+        );
+      });
+    };
+    openModal(`<div></div>`, render, { wide: true });
   }
 
   function openLetterModal() {

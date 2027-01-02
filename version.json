@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.10.0",
-  "build": 33,
-  "swVersion": "siadmin-bi-smp-v33",
+  "version": "3.11.0",
+  "build": 34,
+  "swVersion": "siadmin-bi-smp-v34",
   "releasedAt": "2027-01-02",
-  "notes": "Unduh Template Excel Siswa Dapodik siap isi, Rekap Kokurikuler Literasi/GLS/Mading/Ekskul/Prestasi di Portofolio Siswa PDF, serta Timer Proktor & auto-kumpul pada Kuis Bank Soal Modul.",
+  "notes": "Impor massal Leger e-Rapor (.xlsx) dengan deteksi tuntas/remedial lintas kelas, cetak massal Piagam Penghargaan Literasi GLS & Mading Terbaik (A4 Landscape), serta Kalkulator Target JP Semester & Kalender Efektif Libur Nasional.",
   "history": [
+    {
+      "version": "3.11.0",
+      "build": 34,
+      "date": "2027-01-02",
+      "notes": "Impor Massal Leger e-Rapor (.xlsx) & pratinjau tuntas/remedial, cetak massal Piagam Literasi GLS & Karya Mading Terbaik (A4 Landscape), serta Kalkulator Target JP Semester & Kalender Efektif Libur Nasional (+ PDF)."
+    },
     {
       "version": "3.10.0",
       "build": 33,
