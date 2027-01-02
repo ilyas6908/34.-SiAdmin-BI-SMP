@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.12.0",
-  "build": 35,
-  "swVersion": "siadmin-bi-smp-v35",
+  "version": "3.13.0",
+  "build": 36,
+  "swVersion": "siadmin-bi-smp-v36",
   "releasedAt": "2027-01-02",
-  "notes": "Generator Soal Uraian/HOTS AKM + Rubrik Penskoran Otomatis (PDF, Word & Excel), Kartu Hadir / Absensi Kelas Bulanan 1–31 Landscape PDF & Excel, serta Papan Rekap Tugas & Tagihan LKPD dengan filter belum tuntas + kirim pengingat WhatsApp.",
+  "notes": "Pembangkit massal tagihan LKPD otomatis per rombel & bab, penanda syarat kehadiran >=85% + cetak Surat Pembinaan Wali Murid PDF pada Absensi 1–31, serta Kartu Saku Flashcard Majas, Idiom & EYD V siap gunting A4.",
   "history": [
+    {
+      "version": "3.13.0",
+      "build": 36,
+      "date": "2027-01-02",
+      "notes": "Generator massal tagihan tugas/LKPD per rombel & bab, penanda syarat kehadiran >=85% & cetak Surat Pembinaan Wali Murid PDF di Absensi 1–31, serta Kartu Saku Flashcard Majas, Idiom & EYD V siap gunting A4 PDF."
+    },
     {
       "version": "3.12.0",
       "build": 35,

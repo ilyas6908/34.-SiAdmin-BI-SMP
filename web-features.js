@@ -519,10 +519,20 @@
       const isIncomplete = (x) => /belum|remedi|kurang|pending/i.test(String(x.status || ""));
       const filtered = list.filter((x) => filterStatus === "SEMUA" || (filterStatus === "BELUM" ? isIncomplete(x) : !isIncomplete(x)));
       const belumCount = list.filter(isIncomplete).length;
+      const rombels = [...new Set((st.students || []).map((s) => s.classGroup).filter(Boolean)).values()];
+      const modNames = (st.devices || []).filter((d) => d.category === "Modul Ajar").map((d) => `LKPD ${d.code} — ${d.bab || d.title}`);
 
       m.innerHTML = `
         <h3>Papan Rekap Tugas &amp; Tagihan LKPD</h3>
-        <p style="font-size:0.76rem;color:var(--text-muted);">Pantau status tugas/LKPD siswa, filter tagihan belum tuntas (${belumCount}), dan kirim pengingat via WhatsApp.</p>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Pantau status tugas/LKPD siswa, bangkitkan tagihan massal per rombel, filter belum tuntas (${belumCount}), &amp; kirim WA pengingat.</p>
+        <div class="item-card" style="margin-bottom:8px;border-color:rgba(94,234,212,0.35);">
+          <strong style="font-size:0.78rem;">Bangkitkan Tagihan Otomatis dari Siswa Terdaftar</strong>
+          <div class="form-grid cols-3" style="margin-top:4px;">
+            <label class="field">Rombel<select id="tk-auto-grp"><option value="SEMUA">Semua Rombel</option>${rombels.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join("")}</select></label>
+            <label class="field">Nama LKPD / Bab<input id="tk-auto-bab" list="tk-bab-dl" value="${esc(modNames[0] || "LKPD Bab 1")}" /><datalist id="tk-bab-dl">${modNames.map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist></label>
+            <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-primary btn-sm" id="tk-auto-gen" style="width:100%;">Buat Tagihan Rombel</button></div>
+          </div>
+        </div>
         <form id="tk-form" class="form-grid" style="margin-bottom:8px;">
           <div class="form-grid cols-2">
             <label class="field">Nama Tugas / LKPD<input name="taskTitle" required placeholder="cth. LKPD Bab 1 Teks Deskripsi" /></label>
@@ -568,6 +578,25 @@
 
       m.querySelector("#tk-close").addEventListener("click", bridge.closeModal);
       m.querySelectorAll("[data-tk-f]").forEach((b) => b.addEventListener("click", () => { filterStatus = b.dataset.tkF; render(m); }));
+      const autoGenBtn = m.querySelector("#tk-auto-gen");
+      if (autoGenBtn) autoGenBtn.addEventListener("click", () => {
+        const grp = m.querySelector("#tk-auto-grp").value;
+        const babTitle = String(m.querySelector("#tk-auto-bab").value || "LKPD Bahasa Indonesia").trim();
+        const targets = (st.students || []).filter((s) => grp === "SEMUA" || s.classGroup === grp);
+        let added = 0;
+        const existingKeys = new Set((extra.tasks || []).map((t) => `${t.studentName}|${t.taskTitle}`.toLowerCase()));
+        targets.forEach((s) => {
+          const sn = `${s.name} (${s.classGroup})`;
+          const k = `${sn}|${babTitle}`.toLowerCase();
+          if (existingKeys.has(k)) return;
+          existingKeys.add(k);
+          extra.tasks.unshift({ id: uid("tasks"), date: new Date().toISOString().slice(0, 10), taskTitle: babTitle, studentName: sn, status: "Belum Tuntas" });
+          added++;
+        });
+        saveExtra(extra);
+        bridge.toast(added ? `${added} tagihan LKPD dibangkitkan untuk ${grp}!` : `Semua siswa ${grp} sudah memiliki tagihan ini.`);
+        render(m);
+      });
       m.querySelector("#tk-form").addEventListener("submit", (ev) => {
         ev.preventDefault();
         const fd = new FormData(ev.target);
@@ -3566,12 +3595,16 @@
           if (code === "H") H++; else if (code === "S") S++; else if (code === "I") I++; else if (code === "A") A++;
           return code;
         });
-        return { no: idx + 1, stu: s, cols, H, S, I, A };
+        const recDays = H + S + I + A;
+        const pct = recDays > 0 ? Math.round((H / recDays) * 100) : 100;
+        const warn = pct < 85 || A >= 2;
+        return { no: idx + 1, stu: s, cols, H, S, I, A, pct, warn };
       });
+      const warnList = rows.filter((r) => r.warn);
 
       m.innerHTML = `
         <h3>Kartu Hadir / Absensi Kelas Bulanan (Tgl 1–31)</h3>
-        <p style="font-size:0.76rem;color:var(--text-muted);">Cetak daftar hadir bulanan siap tempel kelas (Landscape A4) atau unduh rekap 31 hari dalam format Excel.</p>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Cetak daftar hadir bulanan (Landscape A4), pantau syarat ketuntasan <strong>&ge;85%</strong>, atau cetak <strong>Surat Pembinaan Wali Murid</strong> (${warnList.length} perlu perhatian).</p>
         <div class="form-grid cols-2">
           <label class="field">Filter Rombel
             <select id="att-m-grp">${groups.map((g) => `<option value="${esc(g)}" ${selGrp === g ? "selected" : ""}>${esc(g)}</option>`).join("")}</select>
@@ -3582,15 +3615,16 @@
         </div>
         <div class="dl-table-wrap" style="max-height:38vh;">
           <table class="dl-table">
-            <thead><tr><th>No</th><th>Nama Siswa</th><th>Rombel</th><th>H</th><th>S</th><th>I</th><th>A</th></tr></thead>
+            <thead><tr><th>No</th><th>Nama Siswa</th><th>Rombel</th><th>H / S / I / A</th><th>% Hadir &amp; Syarat (&ge;85%)</th></tr></thead>
             <tbody>
-              ${rows.map((r) => `<tr><td>${r.no}</td><td><strong>${esc(r.stu.name)}</strong></td><td>${esc(r.stu.classGroup)}</td><td>${r.H}</td><td>${r.S}</td><td>${r.I}</td><td>${r.A}</td></tr>`).join("") || `<tr><td colspan="7">Tidak ada siswa.</td></tr>`}
+              ${rows.map((r) => `<tr><td>${r.no}</td><td><strong>${esc(r.stu.name)}</strong></td><td>${esc(r.stu.classGroup)}</td><td>${r.H} / ${r.S} / ${r.I} / ${r.A}</td><td><span class="badge ${r.warn ? "badge-danger" : "badge-ready"}">${r.pct}% • ${r.warn ? "Perlu Pembinaan" : "Memenuhi"}</span></td></tr>`).join("") || `<tr><td colspan="5">Tidak ada siswa.</td></tr>`}
             </tbody>
           </table>
         </div>
         <div class="card-row" style="flex-wrap:wrap;">
           <button type="button" class="btn btn-outline btn-sm" id="att-m-close">Tutup</button>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="att-m-surat" style="color:#FCA5A5;border-color:#FCA5A5;">Surat Pembinaan Wali PDF</button>
             <button type="button" class="btn btn-outline btn-sm" id="att-m-xlsx">Ekspor Excel 1–31 (.xlsx)</button>
             <button type="button" class="btn btn-primary btn-sm" id="att-m-print">Cetak Kartu Hadir 1–31 PDF</button>
           </div>
@@ -3599,6 +3633,18 @@
       m.querySelector("#att-m-grp").addEventListener("change", (ev) => { selGrp = ev.target.value; render(m); });
       m.querySelector("#att-m-ym").addEventListener("change", (ev) => { selMonth = ev.target.value || selMonth; render(m); });
       m.querySelector("#att-m-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#att-m-surat").addEventListener("click", () => {
+        const targets = warnList.length ? warnList : rows.slice(0, 1);
+        if (!targets.length) { bridge.toast("Tidak ada data siswa."); return; }
+        const p = st.profile;
+        const lettersHtml = targets.map((r) => `
+          <div style="padding:8px 0;page-break-after:always;">
+            <p style="font-size:11px;">Nomor: 421.3/BK-BI/${new Date().getFullYear()}<br>Perihal: <strong>Pemberitahuan &amp; Pembinaan Kehadiran Siswa</strong></p>
+            <p style="font-size:11.5px;line-height:1.6;">Kepada Yth. Orang Tua / Wali Murid dari <strong>${esc(r.stu.name)}</strong> (Kelas ${esc(r.stu.classGroup)}),<br>di Tempat.</p>
+            <p style="font-size:11.5px;line-height:1.6;">Dengan hormat, berdasarkan rekap absensi bulan <strong>${esc(selMonth)}</strong> di ${esc(p.schoolName)}, kehadiran ananda tercatat <strong>${r.pct}%</strong> (Hadir: ${r.H}, Sakit: ${r.S}, Izin: ${r.I}, Alpha: ${r.A}) di bawah batas syarat ketuntasan minimal <strong>85%</strong>. Kami mengharap kehadiran Bapak/Ibu Wali Murid untuk konsultasi pembinaan bersama guru mata pelajaran &amp; wali kelas demi kelancaran belajar siswa.</p>
+          </div>`).join("");
+        bridge.print(`SURAT PEMBINAAN KEHADIRAN WALI MURID (${selMonth})`, lettersHtml);
+      });
       m.querySelector("#att-m-print").addEventListener("click", () => {
         const hdrDays = days.map((d) => `<th style="font-size:8px;padding:2px;text-align:center;">${d}</th>`).join("");
         const trs = rows.map((r) => `<tr><td>${r.no}</td><td style="white-space:nowrap;">${esc(r.stu.name)}</td>${r.cols.map((c) => `<td style="font-size:8px;padding:2px;text-align:center;">${esc(c)}</td>`).join("")}<td style="text-align:center;">${r.H}</td><td style="text-align:center;">${r.S}</td><td style="text-align:center;">${r.I}</td><td style="text-align:center;">${r.A}</td></tr>`).join("");
@@ -3630,9 +3676,76 @@
     bridge.openModal(`<div></div>`, render, { wide: true });
   }
 
+  /* ==================== 8S. KARTU SAKU FLASHCARD MAJAS, IDIOM & EYD V (A4 PDF) ==================== */
+  function openLiteraryFlashcardsModal(defaultDeck) {
+    const bridge = B();
+    let deck = defaultDeck === "eyd" ? "eyd" : "majas"; // majas | eyd
+    const MAJAS_CARDS = [
+      { front: "Metafora", sub: "Majas Perbandingan", back: "Menyamakan sesuatu secara langsung (cth: Raja siang mulai tenggelam)." },
+      { front: "Personifikasi", sub: "Majas Perbandingan", back: "Memberi sifat manusia pada benda mati/alam (cth: Angin malam berbisik)." },
+      { front: "Simile / Asosiasi", sub: "Majas Perbandingan", back: "Perbandingan berkait kata bagai, seperti, laksana." },
+      { front: "Hiperbola", sub: "Majas Penegasan", back: "Melebih-lebihkan kenyataan untuk efek emosional." },
+      { front: "Litotes", sub: "Majas Pertentangan", back: "Merendahkan diri secara santun (cth: Mampir ke gubuk sederhana kami)." },
+      { front: "Ironi", sub: "Majas Sindiran", back: "Sindiran halus menyatakan kebalikan maksud sebenarnya." },
+      { front: "Banting Tulang", sub: "Idiom / Ungkapan", back: "Bekerja keras dengan sekuat tenaga." },
+      { front: "Kepala Dingin", sub: "Idiom / Ungkapan", back: "Tenang, sabar & rasional menghadapi masalah." }
+    ];
+    const EYD_CARDS = [
+      { front: "apotek / apotik", sub: "EYD V Kata Baku", back: "Bentuk Baku: APOTEK" },
+      { front: "aktif / aktip", sub: "EYD V Kata Baku", back: "Bentuk Baku: AKTIF" },
+      { front: "analisis / analisa", sub: "EYD V Kata Baku", back: "Bentuk Baku: ANALISIS" },
+      { front: "izin / ijin", sub: "EYD V Kata Baku", back: "Bentuk Baku: IZIN" },
+      { front: "jadwal / jadual", sub: "EYD V Kata Baku", back: "Bentuk Baku: JADWAL" },
+      { front: "karier / karir", sub: "EYD V Kata Baku", back: "Bentuk Baku: KARIER" },
+      { front: "praktik / praktek", sub: "EYD V Kata Baku", back: "Bentuk Baku: PRAKTIK" },
+      { front: "risiko / resiko", sub: "EYD V Kata Baku", back: "Bentuk Baku: RISIKO" }
+    ];
+
+    const render = (m) => {
+      const cards = deck === "eyd" ? EYD_CARDS : MAJAS_CARDS;
+      m.innerHTML = `
+        <h3>Kartu Saku / Flashcard Belajar Bahasa Indonesia (A4)</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Cetak kartu saku bergunting untuk permainan kelompok <em>Joyful Learning</em> di kelas.</p>
+        <div class="h-scroll" style="margin-bottom:8px;">
+          <button type="button" class="chip ${deck === "majas" ? "active" : ""}" id="fc-majas">Kartu Majas &amp; Idiom (${MAJAS_CARDS.length})</button>
+          <button type="button" class="chip ${deck === "eyd" ? "active" : ""}" id="fc-eyd">Kartu EYD V Kata Baku (${EYD_CARDS.length})</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;max-height:42vh;overflow-y:auto;">
+          ${cards.map((c) => `
+            <div class="item-card" style="border-style:dashed;border-color:#5EEAD4;">
+              <span class="badge badge-ready">${esc(c.sub)}</span>
+              <h4 style="margin:4px 0;">${esc(c.front)}</h4>
+              <p style="font-size:0.76rem;">${esc(c.back)}</p>
+            </div>`).join("")}
+        </div>
+        <div class="card-row">
+          <button type="button" class="btn btn-outline btn-sm" id="fc-close">Tutup</button>
+          <button type="button" class="btn btn-primary btn-sm" id="fc-print">Cetak Kartu Saku Siap Gunting A4 PDF</button>
+        </div>`;
+
+      m.querySelector("#fc-majas").addEventListener("click", () => { deck = "majas"; render(m); });
+      m.querySelector("#fc-eyd").addEventListener("click", () => { deck = "eyd"; render(m); });
+      m.querySelector("#fc-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#fc-print").addEventListener("click", () => {
+        const grid = cards.map((c, idx) => `
+          <div style="border:2px dashed #1B365D;border-radius:8px;padding:10px;background:#fdfbf5;page-break-inside:avoid;">
+            <div style="font-size:9px;font-weight:700;color:#0f766e;">KARTU #${idx + 1} • ${esc(c.sub.toUpperCase())}</div>
+            <div style="font-size:15px;font-weight:700;color:#1B365D;margin:6px 0;">${esc(c.front)}</div>
+            <div style="border-top:1px dotted #94a3b8;padding-top:5px;font-size:11px;color:#334155;">${esc(c.back)}</div>
+          </div>`).join("");
+        bridge.print(
+          `KARTU SAKU FLASHCARD (${deck === "eyd" ? "EYD V KATA BAKU" : "MAJAS & IDIOM"}) — SIAP GUNTING`,
+          `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">${grid}</div>`
+        );
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["flashcard_bi", "Kartu Saku Majas, Idiom & EYD V (Flashcard A4)", "Cetak kartu belajar siap gunting untuk aktivitas Joyful Learning"],
       ["hots_essay", "Generator Soal Uraian / HOTS + Rubrik", "33 soal esai AKM dari 18 Modul + rubrik skor 1–4 (PDF, Word & Excel)"],
       ["att_sheet", "Kartu Hadir / Absensi Bulanan 1–31 (PDF & Excel)", "Daftar hadir bulanan Landscape siap tempel kelas per rombel"],
       ["import_leger", "Impor Massal Leger e-Rapor (.xlsx)", "Tinjau tuntas/remedial lintas kelas & impor nilai + deskripsi"],
@@ -3693,7 +3806,8 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "hots_essay") openHotsEssayModal();
+    if (key === "flashcard_bi") openLiteraryFlashcardsModal();
+    else if (key === "hots_essay") openHotsEssayModal();
     else if (key === "att_sheet") openMonthlyAttendanceSheetModal();
     else if (key === "import_leger") openImportExcelModal("leger");
     else if (key === "literacy_cert") openLiteracyCertBatchModal();
@@ -3771,7 +3885,8 @@
         { kw: ["leger", "e-rapor impor", "nilai massal"], t: "Perintah Cepat: Impor Massal Leger e-Rapor (.xlsx)", s: "Tinjau tuntas/remedial lintas kelas dari leger Excel", go: () => openImportExcelModal("leger") },
         { kw: ["piagam literasi", "sertifikat gls", "mading terbaik"], t: "Perintah Cepat: Piagam Literasi GLS & Mading PDF", s: "Cetak massal piagam A4 Landscape pembaca/penulis terbaik", go: openLiteracyCertBatchModal },
         { kw: ["hots", "uraian", "esai", "akm"], t: "Perintah Cepat: Soal Uraian HOTS + Rubrik Otomatis", s: "33 soal esai dari 18 Modul lengkap rubrik PDF/Word/Excel", go: () => openHotsEssayModal() },
-        { kw: ["absensi bulanan", "1-31", "kartu hadir"], t: "Perintah Cepat: Kartu Hadir Bulanan 1–31 (PDF/Excel)", s: "Rekap presensi 31 hari Landscape per rombel", go: openMonthlyAttendanceSheetModal },
+        { kw: ["absensi bulanan", "1-31", "kartu hadir"], t: "Perintah Cepat: Kartu Hadir Bulanan 1–31 (PDF/Excel)", s: "Rekap presensi 31 hari + syarat 85% & surat pembinaan", go: openMonthlyAttendanceSheetModal },
+        { kw: ["flashcard", "kartu saku", "eyd v", "majas"], t: "Perintah Cepat: Kartu Saku Majas & EYD V (A4)", s: "Cetak flashcard siap gunting untuk pembelajaran kelas", go: () => openLiteraryFlashcardsModal() },
         { kw: ["impor excel", "import excel", "rombel"], t: "Perintah Cepat: Impor Massal Excel (.xlsx)", s: "Tarik daftar siswa atau nilai langsung dari file Excel", go: () => openImportExcelModal("students") },
         { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + kirim kunci LJK", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
@@ -3836,6 +3951,7 @@
     openLiteracyCertBatchModal,
     openHotsEssayModal,
     openMonthlyAttendanceSheetModal,
+    openLiteraryFlashcardsModal,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,

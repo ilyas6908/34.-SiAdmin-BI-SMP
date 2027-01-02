@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.12.0";
-  const BUILD_NUMBER = "35";
+  const VERSION = "3.13.0";
+  const BUILD_NUMBER = "36";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -421,8 +421,8 @@
           <p>Di <strong>Modul Ajar</strong>, klik <em>Mode Presentasi LCD</em> untuk proyektor kelas. Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), buka <em>Uraian HOTS + Rubrik</em>, jalankan kuis ber-<em>Timer Proktor</em>, cetak <em>Paket A/B</em>, unduh <em>Word (.doc)</em>, <em>Kisi-Kisi</em>, <em>Kartu Soal ANBK</em>, atau <em>Kirim Kunci ke LJK</em>.</p>
         </div>
         <div class="item-card">
-          <strong>3. Absensi Bulanan 1–31, Papan Tugas WA, Leger e-Rapor &amp; Target JP Efektif</strong>
-          <p>Di tab <strong>Nilai → Presensi</strong>, cetak <em>Absensi 1–31 (PDF/Excel)</em>. Di <strong>Semua Alat → Daftar Tugas</strong>, filter tagihan belum tuntas &amp; <em>Kirim WA Pengingat</em>. Tersedia pula <em>Leger e-Rapor (.xlsx)</em>, <em>Piagam GLS/Mading A4</em>, dan <em>Kalkulator Target JP Efektif</em>.</p>
+          <strong>3. Absensi >=85% + Surat Pembinaan, Tagihan LKPD Rombel &amp; Flashcard A4</strong>
+          <p>Di <strong>Absensi 1–31</strong>, pantau syarat kehadiran <code>&ge;85%</code> &amp; cetak <em>Surat Pembinaan Wali Murid</em>. Di <strong>Daftar Tugas</strong>, bangkitkan tagihan LKPD otomatis per rombel &amp; kirim WA. Di <strong>Kuis Majas / KBBI</strong> &amp; <strong>Semua Alat</strong>, cetak <em>Kartu Saku Flashcard A4</em>.</p>
         </div>
         <div class="item-card">
           <strong>4. Pengingat JadwalPro Harian, Jurnal → Promes &amp; Snapshot `.zip`</strong>
@@ -2061,12 +2061,14 @@
       body.innerHTML = `<div class="card" style="text-align:center;">
         <h3>Kuis Majas, Idiom &amp; Peribahasa Selesai!</h3>
         <div class="kpi-val">${quizState.score}/${quizState.pool.length} (${nilai})</div>
-        <div class="card-row" style="justify-content:center;">
+        <div class="card-row" style="justify-content:center;flex-wrap:wrap;">
           <button type="button" class="btn btn-primary" id="btn-retry-quiz">Kuis Baru</button>
+          <button type="button" class="btn btn-outline" id="btn-flashcard-majas">Kartu Saku A4</button>
           <button type="button" class="btn btn-outline" id="btn-print-majas">Cetak Bank Majas PDF</button>
         </div>
       </div>`;
       body.querySelector("#btn-retry-quiz").addEventListener("click", () => { quizState = null; renderNilaiMajasQuiz(body); });
+      body.querySelector("#btn-flashcard-majas").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openLiteraryFlashcardsModal("majas"));
       body.querySelector("#btn-print-majas").addEventListener("click", () => {
         const rows = LITERARY_BANK.map((m, i) => `<tr><td>${i + 1}</td><td>${esc(m.cat)}</td><td>${esc(m.phrase)}</td><td>${esc(m.meaning)}</td></tr>`).join("");
         triggerOfficialPrint("BANK MAJAS, IDIOM & PERIBAHASA SMP", `<table class="print-table"><thead><tr><th>No</th><th>Jenis</th><th>Ungkapan</th><th>Makna</th></tr></thead><tbody>${rows}</tbody></table>`);
@@ -2511,7 +2513,10 @@
         <thead><tr><th style="text-align:left;padding:6px;border-bottom:1px solid var(--border);color:var(--secondary);">Baku (KBBI)</th><th style="text-align:left;padding:6px;border-bottom:1px solid var(--border);">Tidak Baku</th></tr></thead>
         <tbody id="kbbi-body"></tbody>
       </table>
-      <button type="button" class="btn btn-outline" id="c-kb">Tutup</button>`, (m) => {
+      <div class="card-row">
+        <button type="button" class="btn btn-outline" id="c-kb">Tutup</button>
+        <button type="button" class="btn btn-primary btn-sm" id="kb-fc">Kartu Saku EYD V (A4)</button>
+      </div>`, (m) => {
       const tbody = m.querySelector("#kbbi-body");
       const draw = (q) => {
         tbody.innerHTML = KBBI_PAIRS.filter(([a, b]) => !q || a.includes(q) || b.includes(q))
@@ -2520,6 +2525,7 @@
       draw("");
       m.querySelector("#kbbi-q").addEventListener("input", (ev) => draw(ev.target.value.trim().toLowerCase()));
       m.querySelector("#c-kb").addEventListener("click", closeModal);
+      m.querySelector("#kb-fc").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openLiteraryFlashcardsModal("eyd"));
     });
   }
 
