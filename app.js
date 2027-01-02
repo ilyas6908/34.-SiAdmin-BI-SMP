@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.0.0";
-  const BUILD_NUMBER = "23";
+  const VERSION = "3.1.0";
+  const BUILD_NUMBER = "24";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -193,6 +193,7 @@
       letters: [],
       quizHistory: [],
       calendarEvents: [...DEFAULT_CALENDAR_EVENTS],
+      promesChecks: {},
       periods: {},
       calMonth: new Date().getMonth(),
       calYear: new Date().getFullYear(),
@@ -225,6 +226,7 @@
           letters: Array.isArray(saved.letters) ? saved.letters : [],
           quizHistory: Array.isArray(saved.quizHistory) ? saved.quizHistory : [],
           calendarEvents: Array.isArray(saved.calendarEvents) ? saved.calendarEvents : base.calendarEvents,
+          promesChecks: saved.promesChecks && typeof saved.promesChecks === "object" ? saved.promesChecks : {},
           periods: saved.periods && typeof saved.periods === "object" ? saved.periods : {}
         };
         const curPid = periodIdOf(merged.profile.academicYear, merged.profile.semester);
@@ -259,7 +261,8 @@
       attendance: state.attendance,
       extras: state.extras,
       peers: state.peers,
-      letters: state.letters
+      letters: state.letters,
+      promesChecks: state.promesChecks || {}
     };
   }
 
@@ -276,6 +279,7 @@
       state.extras = Array.isArray(bucket.extras) ? bucket.extras : [];
       state.peers = Array.isArray(bucket.peers) ? bucket.peers : [];
       state.letters = Array.isArray(bucket.letters) ? bucket.letters : [];
+      state.promesChecks = bucket.promesChecks && typeof bucket.promesChecks === "object" ? bucket.promesChecks : {};
     } else {
       state.journals = [];
       state.assessments = [];
@@ -283,7 +287,8 @@
       state.extras = [];
       state.peers = [];
       state.letters = [];
-      state.periods[nextPid] = { journals: [], assessments: [], attendance: {}, extras: [], peers: [], letters: [] };
+      state.promesChecks = {};
+      state.periods[nextPid] = { journals: [], assessments: [], attendance: {}, extras: [], peers: [], letters: [], promesChecks: {} };
     }
     saveState();
     setActiveView();
@@ -408,24 +413,24 @@
       <h3>Petunjuk Penggunaan SiAdmin BI SMP (v${VERSION})</h3>
       <div class="item-list" style="font-size:0.82rem;">
         <div class="item-card">
-          <strong>1. Perangkat Ajar Deep Learning Nyata (33 Dokumen VII–IX)</strong>
-          <p>Buka tab <strong>Perangkat</strong> → pilih jenjang <strong>Kelas 7 / 8 / 9</strong> → filter <code>CP</code>, <code>ATP</code>, <code>Prota</code>, <code>Promes</code>, <code>KKTP</code>, atau <code>Modul Ajar</code>. Klik kartu dokumen untuk membaca isi lengkap, menyunting catatan/teks, mencetak PDF berkop resmi, atau mengunduh Excel <code>.xlsx</code>.</p>
+          <strong>1. Perangkat Ajar Deep Learning &amp; Matriks Promes Interaktif</strong>
+          <p>Buka tab <strong>Perangkat</strong> → pilih jenjang <strong>Kelas 7 / 8 / 9</strong> → filter <code>CP</code>, <code>ATP</code>, <code>Prota</code>, <code>Promes</code>, <code>KKTP</code>, atau <code>Modul Ajar</code>. Pada <strong>Promes</strong>, Anda dapat mencentang matriks minggu efektif (Jul–Jun) atau klik <em>Isi Otomatis Minggu Efektif</em> lalu mencetak PDF beserta tanda centang.</p>
         </div>
         <div class="item-card">
-          <strong>2. Kalender Agenda, Badge WA &amp; Lonceng</strong>
+          <strong>2. Ekstraktor Bank Soal Modul (72 PG + 33 Esai) &amp; Paket A/B</strong>
+          <p>Buka <strong>Bank Soal Modul</strong> di Beranda/Alat atau klik <em>Ambil Soal Modul Ini</em> saat membuka Modul Ajar untuk menjalankan kuis interaktif langsung ke Rekap Nilai atau mencetak naskah soal acak Paket A/B beserta kunci jawaban.</p>
+        </div>
+        <div class="item-card">
+          <strong>3. Kalender Agenda, Badge WA &amp; Lonceng</strong>
           <p>Di bawah kartu statistik <strong>Beranda</strong> tersedia Kalender 1 Bulan interaktif. Klik tanggal mana saja untuk menambah agenda/pengumuman. Jumlah agenda otomatis muncul di badge merah berkedip pada ikon lonceng topbar dan tombol WhatsApp.</p>
         </div>
         <div class="item-card">
-          <strong>3. Command Palette (Ctrl+K) &amp; Tooltip Hover (Alt+H)</strong>
-          <p>Tekan <strong>Ctrl+K</strong> (atau ikon kaca pembesar) untuk mencari perangkat, siswa, jurnal, alat, atau ketik perintah cepat seperti <code>kelas 8</code>, <code>mode terang</code>, <code>ekspor excel</code>. Tekan <strong>Alt+H</strong> untuk menyalakan/mematikan petunjuk melayang.</p>
+          <strong>4. Command Palette (Ctrl+K), Tooltip Hover (Alt+H) &amp; Mode Publik</strong>
+          <p>Tekan <strong>Ctrl+K</strong> untuk mencari perangkat/siswa/alat atau ketik perintah cepat seperti <code>kelas 8</code>, <code>bank soal</code>, <code>mode terang</code>, <code>ekspor excel</code>. Bagikan tautan <code>?mode=publik</code> atau QR Code untuk mode baca Kepala Sekolah/Pengawas.</p>
         </div>
         <div class="item-card">
-          <strong>4. Lintas Periode, Mode Baca Publik &amp; Koreksi LJK</strong>
-          <p>Ubah Tahun Pelajaran &amp; Semester di tab <strong>Lainnya</strong> — data lama terarsip otomatis. Bagikan tautan <code>?mode=publik</code> atau QR Code agar Kepala Sekolah/Pengawas dapat memantau tanpa risiko terubah. Gunakan <strong>Koreksi LJK Presisi</strong> di tab <strong>Nilai</strong> untuk memindai jawaban dan mengimpor skor otomatis.</p>
-        </div>
-        <div class="item-card">
-          <strong>5. Parade Foto Sinar Mitra &amp; Notifikasi Versi</strong>
-          <p>Di bagian bawah Beranda terdapat panggung sinar mitra &amp; logo resmi. Klik tombol <em>Atur Foto &amp; Nama</em> (di Lainnya) untuk mengunggah foto profil, galeri maks. 6 guru, pita nama, dan 3 tema bingkai (Emas, Cyan, Merdeka).</p>
+          <strong>5. Parade Foto Sinar Mitra &amp; Sinkron Cloud Real-Time</strong>
+          <p>Di bagian bawah Beranda terdapat panggung sinar mitra &amp; logo resmi. Klik <em>Atur Foto &amp; Nama</em> untuk unggah foto profil/galeri (maks. 6 guru) dan gunakan <em>Sync Cloud</em> (Google Sign-In Firestore) agar foto mitra ikut tersinkron antar perangkat.</p>
         </div>
       </div>
       <div class="card-row">
@@ -673,6 +678,7 @@
 
         <div class="h-scroll">
           <button type="button" class="chip active" data-tool="ljk" data-tip="Buka Mesin Koreksi LJK Kamera/Foto">LJK Presisi</button>
+          <button type="button" class="chip" data-tool="modul_qbank" data-tip="Ekstrak & Cetak Soal PG/Esai dari 18 Modul Ajar">Bank Soal Modul</button>
           <button type="button" class="chip" data-tool="ljk_tpl" data-tip="Cetak Template LJK 20/30/40 PG">Template LJK</button>
           <button type="button" class="chip" data-tool="agenda">Agenda Proyek</button>
           <button type="button" class="chip" data-tool="portfolio">Portofolio PDF</button>
@@ -990,16 +996,32 @@
         ${Array.isArray(d.rows) ? `<div class="dl-table-wrap" style="max-height:36vh;"><table class="dl-table"><thead><tr><th>No</th><th>Bab</th><th>Tujuan Pembelajaran</th><th>Materi</th></tr></thead><tbody>${d.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.bab)}</td><td>${esc(r.tp)}</td><td>${esc(r.materi)}</td></tr>`).join("")}</tbody></table></div>` : ""}`;
     }
     if (d.dlType === "promes" && d.promes) {
-      const mkRows = (arr) => arr.map((r, i) => `<tr><td>${i + 1}</td><td><strong>${esc(r.bab)}</strong></td><td>${esc(r.tp)}</td></tr>`).join("");
+      const checks = (state.promesChecks && state.promesChecks[d.id]) || {};
+      const m1 = ["Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      const m2 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun"];
+      const mkMatrix = (arr, semKey, months) => {
+        const hdrMonths = months.map((mn) => `<th colspan="4" style="text-align:center;">${mn}</th>`).join("");
+        const hdrWeeks = months.map(() => [1, 2, 3, 4].map((w) => `<th style="text-align:center;font-size:0.65rem;padding:4px 3px;">${w}</th>`).join("")).join("");
+        const rowsHtml = arr.map((r, i) => {
+          const rowKey = `${semKey}_${i}`;
+          const rowSel = Array.isArray(checks[rowKey]) ? checks[rowKey] : [];
+          const cells = Array.from({ length: 24 }, (_, wi) => {
+            const on = rowSel.includes(wi);
+            return `<td style="text-align:center;padding:3px;cursor:${isPublicMode ? "default" : "pointer"};background:${on ? "var(--ready-bg)" : "transparent"};color:${on ? "var(--ready-fg)" : "var(--text-muted)"};font-weight:800;" data-pm-doc="${esc(d.id)}" data-pm-rk="${rowKey}" data-pm-wi="${wi}">${on ? "✓" : "·"}</td>`;
+          }).join("");
+          return `<tr><td>${i + 1}</td><td style="min-width:110px;"><strong>${esc(r.bab)}</strong></td><td style="min-width:220px;">${esc(r.tp)}</td>${cells}</tr>`;
+        }).join("");
+        return `<div class="dl-table-wrap" style="max-height:30vh;margin-bottom:10px;"><table class="dl-table"><thead><tr><th rowspan="2">No</th><th rowspan="2">Bab</th><th rowspan="2">Alur &amp; Tujuan Pembelajaran</th>${hdrMonths}</tr><tr>${hdrWeeks}</tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+      };
       return `
-        <h4 style="margin-top:4px;">Semester I (Ganjil — Juli s.d. Desember)</h4>
-        <div class="dl-table-wrap" style="max-height:28vh;margin-bottom:10px;">
-          <table class="dl-table"><thead><tr><th>No</th><th>Bab</th><th>Alur &amp; Tujuan Pembelajaran</th></tr></thead><tbody>${mkRows(d.promes.ganjil || [])}</tbody></table>
+        <div class="card-row" style="margin-bottom:6px;">
+          <span style="font-size:0.78rem;color:var(--text-muted);">Ketuk kotak minggu (1–4) untuk menandai jadwal efektif (✓) per TP.</span>
+          ${isPublicMode ? "" : `<button type="button" class="btn btn-outline btn-sm" data-pm-auto="${esc(d.id)}">Isi Otomatis Minggu Efektif</button>`}
         </div>
+        <h4 style="margin-top:4px;">Semester I (Ganjil — Juli s.d. Desember)</h4>
+        ${mkMatrix(d.promes.ganjil || [], "g1", m1)}
         <h4>Semester II (Genap — Januari s.d. Juni)</h4>
-        <div class="dl-table-wrap" style="max-height:28vh;">
-          <table class="dl-table"><thead><tr><th>No</th><th>Bab</th><th>Alur &amp; Tujuan Pembelajaran</th></tr></thead><tbody>${mkRows(d.promes.genap || [])}</tbody></table>
-        </div>`;
+        ${mkMatrix(d.promes.genap || [], "g2", m2)}`;
     }
     if (d.dlType === "kktp" && Array.isArray(d.rows)) {
       return `
@@ -1024,9 +1046,20 @@
       return sum + det;
     }
     if (d.dlType === "promes" && d.promes) {
-      const g1 = (d.promes.ganjil || []).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.bab)}</td><td>${esc(r.tp)}</td><td>Jul–Des</td></tr>`).join("");
-      const g2 = (d.promes.genap || []).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.bab)}</td><td>${esc(r.tp)}</td><td>Jan–Jun</td></tr>`).join("");
-      return `<h4>Semester I (Ganjil)</h4><table class="print-table"><thead><tr><th>No</th><th>Bab</th><th>Alur &amp; Tujuan Pembelajaran</th><th>Bulan</th></tr></thead><tbody>${g1}</tbody></table><h4 style="margin-top:12px;">Semester II (Genap)</h4><table class="print-table"><thead><tr><th>No</th><th>Bab</th><th>Alur &amp; Tujuan Pembelajaran</th><th>Bulan</th></tr></thead><tbody>${g2}</tbody></table>`;
+      const checks = (state.promesChecks && state.promesChecks[d.id]) || {};
+      const m1 = ["Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      const m2 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun"];
+      const mkPrintMatrix = (arr, semKey, months) => {
+        const hm = months.map((mn) => `<th colspan="4" style="text-align:center;">${mn}</th>`).join("");
+        const hw = months.map(() => [1, 2, 3, 4].map((w) => `<th style="text-align:center;font-size:8px;padding:2px;">${w}</th>`).join("")).join("");
+        const rows = arr.map((r, i) => {
+          const rowSel = Array.isArray(checks[`${semKey}_${i}`]) ? checks[`${semKey}_${i}`] : [];
+          const cells = Array.from({ length: 24 }, (_, wi) => `<td style="text-align:center;padding:2px;font-size:9px;">${rowSel.includes(wi) ? "✓" : ""}</td>`).join("");
+          return `<tr><td>${i + 1}</td><td>${esc(r.bab)}</td><td>${esc(r.tp)}</td>${cells}</tr>`;
+        }).join("");
+        return `<table class="print-table"><thead><tr><th rowspan="2">No</th><th rowspan="2">Bab</th><th rowspan="2">Alur &amp; Tujuan Pembelajaran</th>${hm}</tr><tr>${hw}</tr></thead><tbody>${rows}</tbody></table>`;
+      };
+      return `<h4>Semester I (Ganjil)</h4>${mkPrintMatrix(d.promes.ganjil || [], "g1", m1)}<h4 style="margin-top:12px;">Semester II (Genap)</h4>${mkPrintMatrix(d.promes.genap || [], "g2", m2)}`;
     }
     if (d.dlType === "kktp" && Array.isArray(d.rows)) {
       return `<table class="print-table"><thead><tr><th>No</th><th>Bab</th><th>Tujuan Pembelajaran</th><th>0–40%</th><th>41–65%</th><th>66–85%</th><th>86–100%</th></tr></thead><tbody>${d.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.bab)}</td><td>${esc(r.tp)}</td><td>Remedial All</td><td>Remedial Sebagian</td><td>Tuntas</td><td>Pengayaan</td></tr>`).join("")}</tbody></table>`;
@@ -1047,10 +1080,52 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn btn-primary btn-sm" id="dev-print-one">Cetak PDF Resmi</button>
           <button type="button" class="btn btn-outline btn-sm" id="dev-word-one">Unduh Word (.doc)</button>
+          ${d.category === "Modul Ajar" ? `<button type="button" class="btn btn-outline btn-sm" id="dev-qbank-one" style="color:var(--secondary);border-color:var(--secondary);">Ambil Soal Modul Ini</button>` : ""}
           ${isPublicMode ? "" : `<button type="button" class="btn btn-outline btn-sm" id="dev-edit-one">Edit Catatan / Isi</button>`}
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="dev-close-one">Tutup</button>
       </div>`, (box) => {
+      const bindPromesEvents = () => {
+        box.querySelectorAll("[data-pm-wi]").forEach((td) => td.addEventListener("click", () => {
+          if (isPublicMode) return;
+          const docId = td.dataset.pmDoc;
+          const rk = td.dataset.pmRk;
+          const wi = Number(td.dataset.pmWi);
+          state.promesChecks = state.promesChecks || {};
+          state.promesChecks[docId] = state.promesChecks[docId] || {};
+          const arr = Array.isArray(state.promesChecks[docId][rk]) ? state.promesChecks[docId][rk] : [];
+          const pos = arr.indexOf(wi);
+          if (pos >= 0) arr.splice(pos, 1); else arr.push(wi);
+          state.promesChecks[docId][rk] = arr;
+          saveState();
+          openDeviceDetailModal(d, containerEl);
+        }));
+        const autoBtn = box.querySelector("[data-pm-auto]");
+        if (autoBtn) autoBtn.addEventListener("click", () => {
+          state.promesChecks = state.promesChecks || {};
+          const map = {};
+          const fill = (arr, semKey) => {
+            const total = Math.max(1, arr.length);
+            arr.forEach((_, idx) => {
+              const slot = Math.min(18, Math.floor((idx / total) * 18));
+              map[`${semKey}_${idx}`] = [slot, Math.min(19, slot + 1)];
+            });
+          };
+          fill(d.promes.ganjil || [], "g1");
+          fill(d.promes.genap || [], "g2");
+          state.promesChecks[d.id] = map;
+          saveState();
+          showToast("Matriks minggu efektif Promes terisi otomatis!");
+          openDeviceDetailModal(d, containerEl);
+        });
+      };
+      if (d.dlType === "promes") bindPromesEvents();
+      const qBankBtn = box.querySelector("#dev-qbank-one");
+      if (qBankBtn) qBankBtn.addEventListener("click", () => {
+        if (window.SiAdminFeatures && window.SiAdminFeatures.openModulQuestionBankModal) {
+          window.SiAdminFeatures.openModulQuestionBankModal(d.grade, d.code);
+        }
+      });
       box.querySelector("#dev-close-one").addEventListener("click", closeModal);
       box.querySelector("#dev-print-one").addEventListener("click", () => {
         closeModal();

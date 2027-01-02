@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.0.0",
-  "build": 23,
-  "swVersion": "siadmin-bi-smp-v23",
+  "version": "3.1.0",
+  "build": 24,
+  "swVersion": "siadmin-bi-smp-v24",
   "releasedAt": "2027-01-02",
-  "notes": "Reka ulang menyeluruh 26 Pilar PAKETAPLIKASI.MD + injeksi 33 Perangkat Deep Learning nyata (CP BSKAP 046/H/KR/2025, ATP, Prota, Promes, KKTP & 18 Modul Ajar Kelas VII–IX), Arsitektur Lintas Periode, Kalender 1 Bulan + Badge WA/Lonceng, Ekspor Excel .xlsx multi-sheet, Command Palette Ctrl+K, Mode Publik (?mode=publik) & Parade Foto Sinar Mitra.",
+  "notes": "Ekstraktor Bank Soal 18 Modul Ajar (72 PG + 33 Esai + Acak Paket A/B PDF), Matriks Ceklis Minggu Efektif Interaktif di Promes (Jul–Jun), dan Sinkronisasi Cloud Firestore Real-Time untuk Parade Foto Sinar Mitra (mitraShowcase).",
   "history": [
+    {
+      "version": "3.1.0",
+      "build": 24,
+      "date": "2027-01-02",
+      "notes": "Ekstraktor Bank Soal 18 Modul Ajar VII–IX (72 soal PG + 33 soal Esai nyata + kuis interaktif & cetak Paket A/B acak + kunci PDF), Matriks Ceklis Minggu Efektif Interaktif di Promes (Jul–Des & Jan–Jun + Isi Otomatis & cetak PDF bercentang ✓), serta Sinkronisasi Cloud Firestore Push & Pull untuk mitraShowcase (foto profil, pita nama, tema bingkai & galeri 6 guru)."
+    },
     {
       "version": "3.0.0",
       "build": 23,
@@ -23,12 +29,6 @@
       "build": 21,
       "date": "2027-01-01",
       "notes": "Sinkronisasi Cloud Firebase & Bridge JSON Web-Android, Label Nama Meja (12/hal. A4), Rekap Prestasi BI & Bank Soal Multigenre ANBK Kelas 7–9."
-    },
-    {
-      "version": "2.7.0",
-      "build": 20,
-      "date": "2027-01-01",
-      "notes": "Impor hasil Koreksi LJK Presisi ke Rekap Nilai, Template Lembar LJK BI, Agenda Proyek & Bundel Portofolio Siswa 1-Klik PDF."
     }
   ]
 }

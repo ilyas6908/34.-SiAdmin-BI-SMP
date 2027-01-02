@@ -1020,8 +1020,9 @@
         </div>
         <div id="fb-sync-status" style="font-size:0.76rem;color:var(--text-muted);"></div>
         <div class="card-row">
-          <button type="submit" class="btn btn-outline">Simpan Konfigurasi</button>
-          <button type="button" class="btn btn-primary" id="btn-fb-push">Masuk Google &amp; Sinkron</button>
+          <button type="submit" class="btn btn-outline btn-sm">Simpan Konfigurasi</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-fb-push">Unggah ke Cloud (Sync)</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-fb-pull">Tarik dari Cloud</button>
         </div>
       </form>
       <div class="card-row" style="margin-top:8px;">
@@ -1031,14 +1032,15 @@
       const statusEl = m.querySelector("#fb-sync-status");
       m.querySelector("#c-sync").addEventListener("click", bridge.closeModal);
       m.querySelector("#sync-exp-json").addEventListener("click", () => {
-        const payload = { ...bridge.getState(), webExtra: extra };
+        const mitraData = window.MitraShowcase && window.MitraShowcase.exportData ? window.MitraShowcase.exportData() : null;
+        const payload = { ...bridge.getState(), webExtra: extra, mitraShowcase: mitraData };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         a.download = `SiAdmin_Sync_${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-        bridge.toast("Berkas sinkronisasi JSON diunduh.");
+        bridge.toast("Berkas sinkronisasi JSON (termasuk Foto Mitra) diunduh.");
       });
       m.querySelector("#sync-imp-json").addEventListener("change", (ev) => {
         const f = ev.target.files[0]; if (!f) return;
@@ -1047,11 +1049,14 @@
           try {
             const parsed = JSON.parse(String(r.result || "{}"));
             if (parsed.webExtra) { extra = { ...DEFAULT_EXTRA, ...parsed.webExtra }; saveExtra(extra); }
+            if (parsed.mitraShowcase && window.MitraShowcase && window.MitraShowcase.importData) {
+              window.MitraShowcase.importData(parsed.mitraShowcase);
+            }
             if (parsed.profile) {
               const st = bridge.getState();
               Object.assign(st, parsed);
               bridge.saveAndRefresh();
-              bridge.toast("Data sinkronisasi JSON berhasil dipulihkan.");
+              bridge.toast("Data sinkronisasi JSON & Foto Mitra berhasil dipulihkan.");
               bridge.closeModal();
             } else {
               bridge.toast("Format JSON tidak dikenali.");
@@ -1077,37 +1082,74 @@
         statusEl.textContent = "Konfigurasi lokal dihapus.";
         bridge.toast("Konfigurasi Firebase lokal dibersihkan.");
       });
-      m.querySelector("#btn-fb-push").addEventListener("click", async () => {
+      const initFb = async () => {
         const cur = loadFbCfg();
         if (!cur || !cur.apiKey || !cur.projectId || !cur.authDomain) {
           statusEl.textContent = "Isi dan simpan apiKey, authDomain, dan projectId terlebih dahulu.";
-          return;
+          return null;
         }
+        const { initializeApp, getApps } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+        const { getAuth, GoogleAuthProvider, signInWithPopup } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+        const { getFirestore, doc, setDoc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+        const app = getApps().length ? getApps()[0] : initializeApp(cur);
+        const auth = getAuth(app);
+        const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+        const db = getFirestore(app);
+        return { cred, db, doc, setDoc, getDoc };
+      };
+      m.querySelector("#btn-fb-push").addEventListener("click", async () => {
         statusEl.textContent = "Memuat Firebase SDK & membuka Google Sign-In...";
         try {
-          const { initializeApp, getApps } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
-          const { getAuth, GoogleAuthProvider, signInWithPopup } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
-          const { getFirestore, doc, setDoc } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-          const app = getApps().length ? getApps()[0] : initializeApp(cur);
-          const auth = getAuth(app);
-          const cred = await signInWithPopup(auth, new GoogleAuthProvider());
-          const db = getFirestore(app);
-          await setDoc(doc(db, "siadmin_web_sync", cred.user.uid), {
+          const fb = await initFb();
+          if (!fb) return;
+          const mitraData = window.MitraShowcase && window.MitraShowcase.exportData ? window.MitraShowcase.exportData() : null;
+          const galCount = mitraData && Array.isArray(mitraData.gallery) ? mitraData.gallery.length : 0;
+          await fb.setDoc(fb.doc(fb.db, "siadmin_web_sync", fb.cred.user.uid), {
             updatedAt: new Date().toISOString(),
             profile: bridge.getState().profile,
+            mitraShowcase: mitraData,
             counts: {
               devices: bridge.getState().devices.length,
               journals: bridge.getState().journals.length,
               students: bridge.getState().students.length,
               assessments: bridge.getState().assessments.length,
-              achievements: (extra.achievements || []).length
+              achievements: (extra.achievements || []).length,
+              mitraGallery: galCount
             },
-            snapshotJson: JSON.stringify({ ...bridge.getState(), webExtra: extra })
+            snapshotJson: JSON.stringify({ ...bridge.getState(), webExtra: extra, mitraShowcase: mitraData })
           });
-          statusEl.textContent = `Tersinkron ke Firestore (${cred.user.email})!`;
-          bridge.toast("Berhasil sinkronisasi ke Firebase Cloud!");
+          statusEl.textContent = `Tersinkron ke Firestore (${fb.cred.user.email}) — termasuk ${galCount} foto galeri Mitra!`;
+          bridge.toast("Berhasil sinkronisasi ke Firebase Cloud (termasuk Foto Sinar Mitra)!");
         } catch (err) {
           statusEl.textContent = "Gagal sinkronisasi: " + (err && err.message ? err.message : "Periksa domain resmi di Firebase Auth.");
+        }
+      });
+      m.querySelector("#btn-fb-pull").addEventListener("click", async () => {
+        statusEl.textContent = "Mengautentikasi Google & menarik data dari Firestore...";
+        try {
+          const fb = await initFb();
+          if (!fb) return;
+          const snap = await fb.getDoc(fb.doc(fb.db, "siadmin_web_sync", fb.cred.user.uid));
+          if (!snap.exists()) {
+            statusEl.textContent = "Belum ada cadangan Cloud untuk akun " + fb.cred.user.email;
+            return;
+          }
+          const data = snap.data() || {};
+          const parsed = data.snapshotJson ? JSON.parse(data.snapshotJson) : {};
+          if (parsed.webExtra) { extra = { ...DEFAULT_EXTRA, ...parsed.webExtra }; saveExtra(extra); }
+          const mitraObj = data.mitraShowcase || parsed.mitraShowcase;
+          if (mitraObj && window.MitraShowcase && window.MitraShowcase.importData) {
+            window.MitraShowcase.importData(mitraObj);
+          }
+          if (parsed.profile) {
+            const st = bridge.getState();
+            Object.assign(st, parsed);
+            bridge.saveAndRefresh();
+          }
+          statusEl.textContent = `Data & Foto Sinar Mitra dipulihkan dari Cloud (${fb.cred.user.email})!`;
+          bridge.toast("Sinkronisasi tarik dari Firebase berhasil!");
+        } catch (err) {
+          statusEl.textContent = "Gagal menarik data Cloud: " + (err && err.message ? err.message : "Error");
         }
       });
     });
@@ -1348,9 +1390,168 @@
     });
   }
 
+  /* ==================== 8B. EKSTRAKTOR BANK SOAL 18 MODUL AJAR & PAKET A/B ==================== */
+  function openModulQuestionBankModal(defaultGrade, defaultCode) {
+    const bridge = B();
+    const qb = (window.SIADMIN_DEEP_LEARNING && window.SIADMIN_DEEP_LEARNING.questionBank) || { pg: [], esai: [] };
+    let grade = Number(defaultGrade || bridge.getState().selectedGrade || 7);
+    let modCode = defaultCode || "SEMUA";
+    let mode = "list"; // "list" | "quiz"
+    let quizAnswers = {};
+    let quizSubmitted = false;
+
+    const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+
+    const buildPacketHtml = (label, pgList, esList) => {
+      const letters = ["A", "B", "C", "D", "E"];
+      const pgItems = pgList.map((item, idx) => {
+        const paired = item.opts.map((txt, oi) => ({ txt, ok: oi === item.ans }));
+        const mixed = label === "B" ? shuffle(paired) : paired;
+        const ansIdx = mixed.findIndex((p) => p.ok);
+        return {
+          idx: idx + 1,
+          ansLetter: letters[ansIdx >= 0 ? ansIdx : 0],
+          html: `<div style="margin-bottom:8px;page-break-inside:avoid;"><strong>${idx + 1}. ${esc(item.q)}</strong><br>${mixed.map((p, j) => `${letters[j]}. ${esc(p.txt)}`).join("<br>")}</div>`
+        };
+      });
+      const esHtml = esList.length
+        ? `<h4 style="margin-top:12px;">II. SOAL URAIAN / ESAI</h4>${esList.map((e, i) => `<div style="margin-bottom:6px;"><strong>${i + 1}.</strong> ${esc(e.q)}</div>`).join("")}`
+        : "";
+      const keyLine = pgItems.map((x) => `${x.idx}.${x.ansLetter}`).join("  ");
+      return {
+        body: `<h4>PAKET ${label} — PILIHAN GANDA</h4>${pgItems.map((x) => x.html).join("")}${esHtml}`,
+        keyLine
+      };
+    };
+
+    const render = (m) => {
+      const modCodes = ["SEMUA", ...new Set(qb.pg.filter((q) => q.grade === grade).map((q) => q.code))];
+      if (!modCodes.includes(modCode)) modCode = "SEMUA";
+      const pgList = qb.pg.filter((q) => q.grade === grade && (modCode === "SEMUA" || q.code === modCode));
+      const esList = qb.esai.filter((q) => q.grade === grade && (modCode === "SEMUA" || q.code === modCode));
+
+      let contentHtml = "";
+      if (mode === "quiz") {
+        const total = pgList.length;
+        const correct = pgList.filter((q) => Number(quizAnswers[q.id]) === Number(q.ans)).length;
+        const score = total ? Math.round((correct / total) * 100) : 0;
+        contentHtml = `
+          <div class="item-list" style="max-height:46vh;overflow-y:auto;">
+            ${pgList.map((q, idx) => `
+              <div class="item-card">
+                <strong style="font-size:0.82rem;">${idx + 1}. [${esc(q.code)}] ${esc(q.q)}</strong>
+                ${q.opts.map((opt, oi) => {
+                  const chosen = quizAnswers[q.id] === oi;
+                  let extraStyle = "";
+                  if (quizSubmitted) {
+                    if (oi === q.ans) extraStyle = "color:var(--ready-fg);font-weight:700;";
+                    else if (chosen) extraStyle = "color:var(--danger-fg);text-decoration:line-through;";
+                  }
+                  return `<label style="display:flex;gap:6px;align-items:flex-start;font-size:0.78rem;margin-top:3px;${extraStyle}"><input type="radio" name="qb_${esc(q.id)}" value="${oi}" ${chosen ? "checked" : ""} ${quizSubmitted ? "disabled" : ""} style="width:auto;margin-top:3px;" /> <span>${String.fromCharCode(65 + oi)}. ${esc(opt)}</span></label>`;
+                }).join("")}
+              </div>`).join("") || `<p>Belum ada soal pada filter ini.</p>`}
+          </div>
+          ${quizSubmitted ? `<div class="badge badge-ready" style="font-size:0.88rem;padding:8px 12px;">Skor Akhir: ${score} (${correct}/${total} benar)</div>` : ""}
+          <div class="card-row">
+            <button type="button" class="btn btn-outline btn-sm" id="qb-mode-list">Kembali ke Daftar</button>
+            ${quizSubmitted
+              ? `<button type="button" class="btn btn-primary btn-sm" id="qb-save-score">Simpan Nilai (${score}) ke Rekap</button>`
+              : `<button type="button" class="btn btn-primary btn-sm" id="qb-submit-quiz">Periksa Jawaban</button>`}
+          </div>`;
+      } else {
+        contentHtml = `
+          <div class="item-list" style="max-height:42vh;overflow-y:auto;">
+            ${pgList.map((q, idx) => `
+              <div class="item-card">
+                <div class="card-row"><span class="badge">${esc(q.code)} • PG #${idx + 1}</span><span class="badge badge-ready">Kunci: ${String.fromCharCode(65 + (q.ans || 0))}</span></div>
+                <strong style="font-size:0.82rem;">${esc(q.q)}</strong>
+                <p style="font-size:0.76rem;">${q.opts.map((o, j) => `${String.fromCharCode(65 + j)}. ${esc(o)}`).join(" • ")}</p>
+              </div>`).join("")}
+            ${esList.map((e, idx) => `
+              <div class="item-card">
+                <span class="badge">${esc(e.code)} • Esai #${idx + 1}</span>
+                <p style="font-size:0.8rem;color:var(--text);">${esc(e.q)}</p>
+              </div>`).join("")}
+          </div>
+          <div class="card-row" style="flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="qb-mode-quiz">Mulai Kuis Interaktif (${pgList.length} PG)</button>
+            <button type="button" class="btn btn-outline btn-sm" id="qb-print-ab">Cetak Paket A/B + Kunci PDF</button>
+          </div>`;
+      }
+
+      m.innerHTML = `
+        <h3>Bank Soal Ekstraktor Modul Ajar (${qb.pg.length} PG • ${qb.esai.length} Esai)</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Soal diekstrak langsung dari 18 Modul Ajar Deep Learning Kelas VII–IX untuk kuis interaktif atau cetak Paket A &amp; B acak.</p>
+        <div class="form-grid cols-2">
+          <label class="field">Kelas
+            <select id="qb-grade">${[7, 8, 9].map((g) => `<option value="${g}" ${grade === g ? "selected" : ""}>Kelas ${g}</option>`).join("")}</select>
+          </label>
+          <label class="field">Filter Modul / Bab
+            <select id="qb-mod">${modCodes.map((c) => `<option value="${esc(c)}" ${modCode === c ? "selected" : ""}>${c === "SEMUA" ? "Semua Bab (Kelas " + grade + ")" : c}</option>`).join("")}</select>
+          </label>
+        </div>
+        ${contentHtml}
+        <button type="button" class="btn btn-outline btn-sm" id="qb-close">Tutup</button>`;
+
+      m.querySelector("#qb-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#qb-grade").addEventListener("change", (ev) => { grade = Number(ev.target.value); modCode = "SEMUA"; quizAnswers = {}; quizSubmitted = false; render(m); });
+      m.querySelector("#qb-mod").addEventListener("change", (ev) => { modCode = ev.target.value; quizAnswers = {}; quizSubmitted = false; render(m); });
+
+      if (mode === "quiz") {
+        m.querySelectorAll("input[type=radio]").forEach((rad) => rad.addEventListener("change", (ev) => {
+          const qid = ev.target.name.replace(/^qb_/, "");
+          quizAnswers[qid] = Number(ev.target.value);
+        }));
+        m.querySelector("#qb-mode-list").addEventListener("click", () => { mode = "list"; render(m); });
+        const subBtn = m.querySelector("#qb-submit-quiz");
+        if (subBtn) subBtn.addEventListener("click", () => {
+          quizSubmitted = true;
+          const total = pgList.length;
+          const correct = pgList.filter((q) => Number(quizAnswers[q.id]) === Number(q.ans)).length;
+          const score = total ? Math.round((correct / total) * 100) : 0;
+          if (score >= 80) launchConfetti();
+          render(m);
+        });
+        const saveBtn = m.querySelector("#qb-save-score");
+        if (saveBtn) saveBtn.addEventListener("click", () => {
+          const st = bridge.getState();
+          const total = pgList.length;
+          const correct = pgList.filter((q) => Number(quizAnswers[q.id]) === Number(q.ans)).length;
+          const score = total ? Math.round((correct / total) * 100) : 0;
+          const student = st.students.find((s) => Number(s.grade) === grade) || st.students[0] || { name: "Siswa Uji", classGroup: grade === 9 ? "IX-A" : grade === 8 ? "VIII-A" : "VII-A" };
+          st.assessments.unshift({
+            id: uid("qb"),
+            date: new Date().toISOString().slice(0, 10),
+            studentName: student.name,
+            grade,
+            classGroup: student.classGroup,
+            type: "Sumatif LM",
+            title: `Bank Soal Modul ${modCode === "SEMUA" ? "Kelas " + grade : modCode}`,
+            score
+          });
+          bridge.saveAndRefresh();
+          bridge.toast(`Nilai ${score} (${student.name}) disimpan ke Rekap Nilai!`);
+        });
+      } else {
+        m.querySelector("#qb-mode-quiz").addEventListener("click", () => { mode = "quiz"; quizAnswers = {}; quizSubmitted = false; render(m); });
+        m.querySelector("#qb-print-ab").addEventListener("click", () => {
+          if (!pgList.length) { bridge.toast("Tidak ada soal PG pada filter ini."); return; }
+          const pA = buildPacketHtml("A", pgList, esList);
+          const pB = buildPacketHtml("B", shuffle(pgList), shuffle(esList));
+          bridge.print(
+            `NASKAH SOAL PAKET A & B — BAHASA INDONESIA KELAS ${grade} (${modCode})`,
+            `${pA.body}<div style="page-break-before:always;"></div>${pB.body}<div style="page-break-before:always;"></div><h4>KUNCI JAWABAN</h4><p><strong>Paket A:</strong> ${esc(pA.keyLine)}</p><p style="margin-top:6px;"><strong>Paket B:</strong> ${esc(pB.keyLine)}</p>`
+          );
+        });
+      }
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["modul_qbank", "Ekstraktor Bank Soal 18 Modul + Paket A/B", "72 PG & 33 Esai nyata dari Modul Ajar VII–IX + kuis & cetak Paket A/B"],
       ["xlsx_export", "Ekspor Excel Multi-Sheet (.xlsx)", "Unduh Perangkat, Jurnal, Siswa, Nilai & Kalender berfooter resmi"],
       ["summary_png", "Buat Kartu Ringkasan Visual (PNG)", "Siap unduh & bagikan ke WhatsApp / Kepala Sekolah"],
       ["qr_public", "QR Code & Mode Baca Publik", "Tautan ?mode=publik aman dibagikan tanpa izin edit"],
@@ -1393,7 +1594,8 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "xlsx_export") { bridge.closeModal(); exportAllExcelXlsx(); }
+    if (key === "modul_qbank") openModulQuestionBankModal();
+    else if (key === "xlsx_export") { bridge.closeModal(); exportAllExcelXlsx(); }
     else if (key === "summary_png") openSummaryCardModal();
     else if (key === "qr_public") bridge.openQrPublic && bridge.openQrPublic();
     else if (key === "mitra_showcase") { bridge.closeModal(); window.MitraShowcase && window.MitraShowcase.openModal(); }
@@ -1438,6 +1640,7 @@
         { kw: ["kelas 9", "ix"], t: "Perintah Cepat: Buka Perangkat Kelas 9", s: "Langsung ke 11 dokumen Deep Learning Kelas IX", go: () => bridge.gotoTab("perangkat", 9) },
         { kw: ["terang", "light", "siang"], t: "Perintah Cepat: Aktifkan Mode Terang", s: "Ubah tema menjadi Warm Light", go: () => bridge.setTheme && bridge.setTheme("light") },
         { kw: ["gelap", "dark", "malam"], t: "Perintah Cepat: Aktifkan Mode Gelap", s: "Ubah tema menjadi Deep Ink Navy", go: () => bridge.setTheme && bridge.setTheme("dark") },
+        { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + cetak Paket A/B", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
         { kw: ["ljk", "scan", "koreksi"], t: "Perintah Cepat: Buka Koreksi LJK Presisi", s: "Pindai LJK kamera/foto", go: () => bridge.openLjk() },
         { kw: ["genap"], t: "Perintah Cepat: Pindah ke Semester Genap", s: "Beralih arsip periode Semester Genap", go: () => bridge.switchPeriod && bridge.switchPeriod(st.profile.academicYear, "Genap") },
@@ -1483,6 +1686,7 @@
     exportAllExcelXlsx,
     launchConfetti,
     openSummaryCardModal,
+    openModulQuestionBankModal,
     openAllToolsModal,
     openGlobalSearchModal,
     runTool
