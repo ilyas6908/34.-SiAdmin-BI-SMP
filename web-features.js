@@ -29,7 +29,16 @@
     mading: [],
     graduate: [],
     meetings: [],
-    moduleProgress: {}
+    moduleProgress: {},
+    teachingSchedule: [
+      { id: "js1", dayIdx: 1, dayName: "Senin", period: "1–2 (2 JP)", classGroup: "VII-A", jp: 2, babHint: "Teks Deskripsi (Bab 1)" },
+      { id: "js2", dayIdx: 1, dayName: "Senin", period: "5–6 (2 JP)", classGroup: "VIII-A", jp: 2, babHint: "Laporan Hasil Observasi (Bab 1)" },
+      { id: "js3", dayIdx: 2, dayName: "Selasa", period: "3–4 (2 JP)", classGroup: "VII-B", jp: 2, babHint: "Puisi Rakyat & Cerita Fantasi (Bab 2)" },
+      { id: "js4", dayIdx: 3, dayName: "Rabu", period: "1–2 (2 JP)", classGroup: "IX-A", jp: 2, babHint: "Demi Keluarga / Teks Deskripsi Lanjutan (Bab 1)" },
+      { id: "js5", dayIdx: 4, dayName: "Kamis", period: "3–4 (2 JP)", classGroup: "VIII-B", jp: 2, babHint: "Membuat Iklan, Slogan & Poster (Bab 2)" },
+      { id: "js6", dayIdx: 5, dayName: "Jumat", period: "1–2 (2 JP)", classGroup: "VII-A", jp: 2, babHint: "Teks Prosedur (Bab 3)" },
+      { id: "js7", dayIdx: 6, dayName: "Sabtu", period: "2–3 (2 JP)", classGroup: "IX-B", jp: 2, babHint: "Buku-Buku Berbicara / Teks Prosedur (Bab 2)" }
+    ]
   };
 
   function addDaysIso(days) {
@@ -1539,6 +1548,7 @@
           <div class="card-row" style="flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" id="qb-mode-quiz">Mulai Kuis Interaktif (${pgList.length} PG)</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-print-ab">Cetak Paket A/B + Kunci PDF</button>
+            <button type="button" class="btn btn-outline btn-sm" id="qb-word-ab" style="color:#93C5FD;border-color:#93C5FD;">Unduh Word (.doc) A/B + Kisi-Kisi</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-kisi">Buat Kisi-Kisi PDF/Excel</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-send-ljk" style="color:#7FD1AE;border-color:#7FD1AE;">Kirim Kunci ke Scan LJK</button>
           </div>`;
@@ -1610,6 +1620,36 @@
         });
         const kisiBtn = m.querySelector("#qb-kisi");
         if (kisiBtn) kisiBtn.addEventListener("click", () => openKisiKisiModal(grade, modCode));
+        const wordBtn = m.querySelector("#qb-word-ab");
+        if (wordBtn) wordBtn.addEventListener("click", () => {
+          if (!pgList.length && !esList.length) { bridge.toast("Tidak ada soal pada filter ini."); return; }
+          const st = bridge.getState();
+          const p = st.profile;
+          const pA = buildPacketHtml("A", pgList, esList);
+          const pB = buildPacketHtml("B", shuffle(pgList), shuffle(esList));
+          const kisiRows = [...pgList.map((q, i) => ({ no: i + 1, code: q.code, bab: q.bab, bentuk: "PG", kunci: String.fromCharCode(65 + Number(q.ans || 0)), q: q.q })), ...esList.map((e, i) => ({ no: pgList.length + i + 1, code: e.code, bab: e.bab, bentuk: "Esai", kunci: "Rubrik TP", q: e.q }))]
+            .map((r) => `<tr><td>${r.no}</td><td>${esc(r.code)}</td><td>${esc(r.bab)}</td><td>Disajikan stimulus ${esc(r.bab)}, siswa menjawab: ${esc(String(r.q || "").slice(0, 80))}...</td><td>${r.bentuk}</td><td><strong>${esc(r.kunci)}</strong></td></tr>`).join("");
+          const yr = new Date().getFullYear();
+          const docHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:'Times New Roman',serif;font-size:11.5pt;color:#0f172a;margin:1.2cm;}h2,h3,h4{margin:6px 0;}table{width:100%;border-collapse:collapse;margin:8px 0;}th,td{border:1px solid #334155;padding:5px 7px;font-size:10pt;vertical-align:top;text-align:left;}th{background:#f1f5f9;}.kop{text-align:center;border-bottom:3px double #0f172a;padding-bottom:8px;margin-bottom:12px;}.ftr{margin-top:18px;border-top:1px solid #64748b;padding-top:6px;font-size:9pt;color:#475569;}</style></head><body>` +
+            `<div class="kop"><strong>${esc(p.governmentName)}<br>${esc(p.departmentName)}<br>${esc(p.schoolName)}</strong><br><small>${esc(p.schoolAddress)}</small></div>` +
+            `<h3>KISI-KISI &amp; NASKAH SOAL MULTI-PAKET (A &amp; B) — KELAS ${grade} (${esc(modCode)})</h3>` +
+            `<p>Tahun Pelajaran ${esc(p.academicYear)} • Semester ${esc(p.semester)} • Mapel: Bahasa Indonesia</p>` +
+            `<h4>I. TABEL KISI-KISI KURIKULUM MERDEKA</h4>` +
+            `<table><thead><tr><th>No</th><th>Modul</th><th>Materi/Bab</th><th>Indikator Soal</th><th>Bentuk</th><th>Kunci</th></tr></thead><tbody>${kisiRows}</tbody></table>` +
+            `<br clear="all" style="page-break-before:always" />` +
+            `${pA.body}<br clear="all" style="page-break-before:always" />${pB.body}` +
+            `<br clear="all" style="page-break-before:always" /><h4>KUNCI JAWABAN PEGANGAN GURU</h4><p><strong>Paket A:</strong> ${esc(pA.keyLine)}</p><p><strong>Paket B:</strong> ${esc(pB.keyLine)}</p>` +
+            `<p style="margin-top:18px;">Mengetahui Kepala ${esc(p.schoolName)}, <strong>${esc(p.principalName)}</strong> • Guru Mapel: <strong>${esc(p.teacherName)}</strong></p>` +
+            `<div class="ftr">${bridge.appName} by ${bridge.developer} @${yr} • Seri Versi v${bridge.version} • Waktu Unduh: ${bridge.nowStampId()}</div></body></html>`;
+          const blob = new Blob(["\ufeff" + docHtml], { type: "application/msword" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `Paket_AB_KisiKisi_BI_Kls${grade}_${modCode}.doc`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          bridge.toast(`Word (.doc) Paket A/B + Kisi-Kisi Kelas ${grade} diunduh!`);
+        });
         const sendLjkBtn = m.querySelector("#qb-send-ljk");
         if (sendLjkBtn) sendLjkBtn.addEventListener("click", () => {
           if (!pgList.length) { bridge.toast("Tidak ada soal PG untuk dikirim."); return; }
@@ -2536,9 +2576,217 @@
     bridge.openModal(`<div></div>`, render, { wide: true });
   }
 
+  /* ==================== 8J. SINKRON JADWALPRO & JADWAL MENGAJAR HARIAN ==================== */
+  const DAY_NAMES_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+
+  function getTodayScheduleSlots() {
+    extra.teachingSchedule = Array.isArray(extra.teachingSchedule) ? extra.teachingSchedule : [...DEFAULT_EXTRA.teachingSchedule];
+    const todayIdx = new Date().getDay();
+    return {
+      dayIdx: todayIdx,
+      dayName: DAY_NAMES_ID[todayIdx] || "Hari Ini",
+      slots: extra.teachingSchedule.filter((s) => Number(s.dayIdx) === todayIdx),
+      all: extra.teachingSchedule
+    };
+  }
+
+  function openScheduleSyncModal() {
+    const bridge = B();
+    extra.teachingSchedule = Array.isArray(extra.teachingSchedule) ? extra.teachingSchedule : [...DEFAULT_EXTRA.teachingSchedule];
+
+    const parseIcsText = (txt) => {
+      const events = String(txt || "").split("BEGIN:VEVENT").slice(1);
+      const added = [];
+      events.forEach((blk) => {
+        const dtMatch = blk.match(/DTSTART[^:]*:(\d{4})(\d{2})(\d{2})/);
+        const sumMatch = blk.match(/SUMMARY:([^\r\n]+)/);
+        if (!dtMatch || !sumMatch) return;
+        const d = new Date(`${dtMatch[1]}-${dtMatch[2]}-${dtMatch[3]}T08:00:00`);
+        const dayIdx = isNaN(d.getTime()) ? 1 : d.getDay();
+        const sum = sumMatch[1].trim();
+        const clsMatch = sum.match(/\b(VII|VIII|IX|[789])[-\s]?([A-H])\b/i);
+        const jamMatch = sum.match(/Jam\s*([0-9\-–]+)/i);
+        const classGroup = clsMatch ? `${clsMatch[1].toUpperCase()}-${clsMatch[2].toUpperCase()}` : "VII-A";
+        const period = jamMatch ? `Jam ${jamMatch[1]} (2 JP)` : "1–2 (2 JP)";
+        const exists = extra.teachingSchedule.some((s) => s.dayIdx === dayIdx && s.classGroup === classGroup && s.period === period);
+        if (!exists) {
+          added.push({ id: uid("js"), dayIdx, dayName: DAY_NAMES_ID[dayIdx] || "Senin", period, classGroup, jp: 2, babHint: sum });
+        }
+      });
+      return added;
+    };
+
+    const render = (m) => {
+      const list = extra.teachingSchedule;
+      m.innerHTML = `
+        <h3>Sinkron JadwalPro → Jadwal Mengajar Harian</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Kelola jadwal Bahasa Indonesia mingguan atau impor file <code>.ics</code> / <code>.json</code> dari <strong>JadwalPro Anti-Bentrok</strong> agar jadwal hari ini &amp; tombol isi jurnal muncul otomatis di Beranda.</p>
+        <div class="card-row" style="flex-wrap:wrap;">
+          <label class="btn btn-primary btn-sm" style="cursor:pointer;">Impor File JadwalPro (.ics / .json)<input type="file" accept=".ics,.json,text/calendar,application/json" id="sched-import-file" class="hidden" /></label>
+          <a href="https://jadwalpro-anti-bentrok.vercel.app" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none;">Buka JadwalPro Web ↗</a>
+        </div>
+        <form id="f-add-slot" class="item-card" style="display:grid;gap:8px;">
+          <strong style="font-size:0.8rem;">+ Tambah Slot Mengajar Mingguan</strong>
+          <div class="form-grid cols-3">
+            <label class="field">Hari<select name="dayIdx">${[1, 2, 3, 4, 5, 6].map((i) => `<option value="${i}">${DAY_NAMES_ID[i]}</option>`).join("")}</select></label>
+            <label class="field">Kelas<input name="classGroup" value="VII-A" required /></label>
+            <label class="field">Jam Ke-<input name="period" value="1–2 (2 JP)" required /></label>
+          </div>
+          <div class="form-grid cols-2">
+            <label class="field">Materi / Bab<input name="babHint" placeholder="Contoh: Teks Deskripsi Bab 1" required /></label>
+            <div style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn-primary btn-sm">Tambah Slot</button></div>
+          </div>
+        </form>
+        <div class="item-list" style="max-height:32vh;">
+          ${list.length ? list.map((s) => `
+            <div class="item-card">
+              <div class="card-row">
+                <div><strong>${esc(s.dayName)} • ${esc(s.classGroup)}</strong> <span class="badge">${esc(s.period)}</span><p style="font-size:0.75rem;">${esc(s.babHint || "Bahasa Indonesia")}</p></div>
+                <button type="button" class="btn btn-danger btn-sm" data-del-slot="${esc(s.id)}">Hapus</button>
+              </div>
+            </div>`).join("") : `<div class="empty-state"><p>Belum ada slot jadwal tersimpan.</p></div>`}
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="sched-close">Tutup</button>`;
+
+      m.querySelector("#sched-close").addEventListener("click", () => { bridge.closeModal(); bridge.saveAndRefresh(); });
+      m.querySelectorAll("[data-del-slot]").forEach((b) => b.addEventListener("click", () => {
+        extra.teachingSchedule = extra.teachingSchedule.filter((x) => x.id !== b.dataset.delSlot);
+        saveExtra(extra); render(m);
+      }));
+      m.querySelector("#f-add-slot").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const dayIdx = Number(fd.get("dayIdx") || 1);
+        extra.teachingSchedule.push({
+          id: uid("js"),
+          dayIdx,
+          dayName: DAY_NAMES_ID[dayIdx] || "Senin",
+          period: String(fd.get("period")).trim(),
+          classGroup: String(fd.get("classGroup")).trim(),
+          jp: 2,
+          babHint: String(fd.get("babHint")).trim()
+        });
+        saveExtra(extra); bridge.toast("Slot jadwal ditambahkan."); render(m);
+      });
+      m.querySelector("#sched-import-file").addEventListener("change", (ev) => {
+        const f = ev.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const text = String(r.result || "");
+          if (f.name.toLowerCase().endsWith(".ics") || text.includes("BEGIN:VCALENDAR")) {
+            const added = parseIcsText(text);
+            extra.teachingSchedule.push(...added);
+            saveExtra(extra); bridge.toast(`${added.length} jadwal berhasil diimpor dari .ics JadwalPro!`); render(m);
+          } else {
+            try {
+              const obj = JSON.parse(text);
+              if (Array.isArray(obj.teachingSchedule)) {
+                extra.teachingSchedule = obj.teachingSchedule;
+                saveExtra(extra); bridge.toast(`${obj.teachingSchedule.length} slot jadwal dimuat.`); render(m);
+              } else bridge.toast("Pilih file kalender guru (.ics) dari JadwalPro.");
+            } catch (e) { bridge.toast("File tidak dikenali."); }
+          }
+        };
+        r.readAsText(f);
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
+  /* ==================== 8K. ARSIP SNAPSHOT & RESTORE 1-KLIK (.ZIP) ==================== */
+  function openPeriodZipBackupModal() {
+    const bridge = B();
+    const st = bridge.getState();
+    const p = st.profile;
+
+    const render = (m) => {
+      m.innerHTML = `
+        <h3>Arsip Snapshot &amp; Restore 1-Klik (.zip)</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Kompres seluruh data periode aktif (Perangkat, Jurnal, Nilai, Presensi, Agenda, Progres 18 Modul, Jadwal &amp; Parade Mitra) menjadi 1 berkas <code>.zip</code> aman untuk pindah perangkat atau cadangan Google Drive.</p>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-val">${st.devices.length}</div><div class="kpi-label">Perangkat DL</div></div>
+          <div class="kpi-card"><div class="kpi-val">${st.journals.length} / ${st.assessments.length}</div><div class="kpi-label">Jurnal / Nilai</div></div>
+          <div class="kpi-card"><div class="kpi-val">${Object.keys(st.periods || {}).length || 1}</div><div class="kpi-label">Periode Arsip</div></div>
+        </div>
+        <div class="card-row" style="flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" id="zip-export-btn">Unduh Snapshot Periode (.zip)</button>
+          ${bridge.isPublicMode() ? "" : `<label class="btn btn-outline btn-sm" style="cursor:pointer;">Pulihkan dari File (.zip)<input type="file" accept=".zip,application/zip" id="zip-restore-in" class="hidden" /></label>`}
+        </div>
+        <div id="zip-status" style="font-size:0.76rem;color:var(--text-muted);">Siap membuat paket arsip terkompresi (.zip).</div>
+        <button type="button" class="btn btn-outline btn-sm" id="zip-close">Tutup</button>`;
+
+      m.querySelector("#zip-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#zip-export-btn").addEventListener("click", async () => {
+        const statEl = m.querySelector("#zip-status");
+        statEl.textContent = "Memuat pustaka JSZip & membungkus data...";
+        await bridge.loadScriptOnce("lib/jszip.min.js");
+        if (!window.JSZip) { statEl.textContent = "JSZip gagal dimuat."; return; }
+        const zip = new window.JSZip();
+        const mitraData = (window.MitraShowcase && window.MitraShowcase.exportData) ? window.MitraShowcase.exportData() : null;
+        const manifest = {
+          app: bridge.appName,
+          version: bridge.version,
+          build: bridge.buildNumber,
+          academicYear: p.academicYear,
+          semester: p.semester,
+          exportedAt: new Date().toISOString(),
+          counts: { devices: st.devices.length, journals: st.journals.length, students: st.students.length, assessments: st.assessments.length }
+        };
+        zip.file("manifest-snapshot.json", JSON.stringify(manifest, null, 2));
+        zip.file("state-utama.json", JSON.stringify(st, null, 2));
+        zip.file("extra-tools.json", JSON.stringify(extra, null, 2));
+        if (mitraData) zip.file("mitra-showcase.json", JSON.stringify(mitraData, null, 2));
+        zip.file("ringkasan-snapshot.txt", `${bridge.appName} v${bridge.version} (Build ${bridge.buildNumber})\nSekolah: ${p.schoolName}\nPeriode: ${p.academicYear} (${p.semester})\nWaktu Ekspor: ${bridge.nowStampId()}\n`);
+        const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        const safeYr = String(p.academicYear || "TP").replace(/[^0-9A-Za-z_-]+/g, "-");
+        a.download = `Snapshot_SiAdmin_BI_${safeYr}_${p.semester}_${new Date().toISOString().slice(0, 10)}.zip`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        statEl.textContent = "Snapshot .zip berhasil diunduh!";
+        bridge.toast("Arsip Snapshot (.zip) siap disimpan!");
+      });
+      const rIn = m.querySelector("#zip-restore-in");
+      if (rIn) rIn.addEventListener("change", async (ev) => {
+        const f = ev.target.files[0]; if (!f) return;
+        const statEl = m.querySelector("#zip-status");
+        statEl.textContent = "Membaca arsip .zip...";
+        await bridge.loadScriptOnce("lib/jszip.min.js");
+        if (!window.JSZip) { statEl.textContent = "JSZip gagal dimuat."; return; }
+        try {
+          const zip = await window.JSZip.loadAsync(f);
+          const stFile = zip.file("state-utama.json");
+          if (!stFile) { statEl.textContent = "Berkas state-utama.json tidak ditemukan dalam .zip."; return; }
+          const nextState = JSON.parse(await stFile.async("string"));
+          const exFile = zip.file("extra-tools.json");
+          if (exFile) {
+            extra = { ...DEFAULT_EXTRA, ...JSON.parse(await exFile.async("string")) };
+            saveExtra(extra);
+          }
+          const mFile = zip.file("mitra-showcase.json");
+          if (mFile && window.MitraShowcase && window.MitraShowcase.importData) {
+            window.MitraShowcase.importData(JSON.parse(await mFile.async("string")));
+          }
+          if (bridge.restoreFullState) {
+            bridge.restoreFullState(nextState);
+          }
+          bridge.closeModal();
+          bridge.toast("Snapshot .zip berhasil dipulihkan!");
+        } catch (err) {
+          statEl.textContent = "Gagal membaca berkas .zip: " + (err && err.message ? err.message : "format tidak valid");
+        }
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["schedule_sync", "Sinkron JadwalPro → Jadwal Mengajar Harian", "Impor .ics/.json JadwalPro atau atur slot kelas mingguan di Beranda"],
+      ["zip_backup", "Arsip Snapshot & Restore 1-Klik (.zip)", "Kompres & pulihkan data periode, progres modul & Parade Mitra (.zip)"],
       ["supervisi_bundle", "Bundel Supervisi Kepala Sekolah (1-Klik PDF)", "Gabungkan daftar 33 perangkat, Promes, progres 18 modul & jurnal siap tanda tangan Kepsek"],
       ["kisi_kisi", "Generator Kisi-Kisi Soal (PDF & Excel)", "Kisi-kisi Kurikulum Merdeka (Elemen CP, Indikator, L1–L3 & Kunci) dari 18 Modul"],
       ["p5_narrative", "Rapor P5 & Narasi e-Rapor + WA Wali", "Narasi capaian TP/P5 + kirim WhatsApp Wali Murid & Kartu Kendali Mini PDF"],
@@ -2589,7 +2837,9 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "supervisi_bundle") openSupervisiBundleModal();
+    if (key === "schedule_sync") openScheduleSyncModal();
+    else if (key === "zip_backup") openPeriodZipBackupModal();
+    else if (key === "supervisi_bundle") openSupervisiBundleModal();
     else if (key === "kisi_kisi") openKisiKisiModal();
     else if (key === "p5_narrative") openP5NarrativeModal();
     else if (key === "remedial_auto") openRemedialEnrichmentModal();
@@ -2648,6 +2898,8 @@
         { kw: ["progres", "selesai baca", "gap jp"], t: "Perintah Cepat: Pelacak Progres & Gap JP 18 Modul", s: "Status baca & mengajar Kelas VII–IX + isi jurnal otomatis", go: () => openModuleProgressModal() },
         { kw: ["kisi", "kisi-kisi", "indikator"], t: "Perintah Cepat: Generator Kisi-Kisi Soal PDF/Excel", s: "Indikator, Elemen CP, Level L1–L3 & Kunci dari 18 Modul", go: () => openKisiKisiModal() },
         { kw: ["supervisi", "kepsek", "bundel"], t: "Perintah Cepat: Bundel Supervisi Kepala Sekolah PDF", s: "1-klik paket perangkat, Promes, progres modul & jurnal", go: openSupervisiBundleModal },
+        { kw: ["jadwalpro", "jadwal mengajar", "ics"], t: "Perintah Cepat: Sinkron JadwalPro → Jadwal Harian", s: "Impor .ics JadwalPro & tampilkan kelas hari ini di Beranda", go: openScheduleSyncModal },
+        { kw: ["zip", "snapshot", "restore", "backup"], t: "Perintah Cepat: Arsip Snapshot & Restore 1-Klik (.zip)", s: "Ekspor atau pulihkan cadangan periode lengkap dalam file .zip", go: openPeriodZipBackupModal },
         { kw: ["impor excel", "import excel", "rombel"], t: "Perintah Cepat: Impor Massal Excel (.xlsx)", s: "Tarik daftar siswa atau nilai langsung dari file Excel", go: () => openImportExcelModal("students") },
         { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + kirim kunci LJK", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
@@ -2700,6 +2952,9 @@
     openModuleProgressModal,
     openKisiKisiModal,
     openSupervisiBundleModal,
+    openScheduleSyncModal,
+    openPeriodZipBackupModal,
+    getTodayScheduleSlots,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,

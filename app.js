@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.6.0";
-  const BUILD_NUMBER = "29";
+  const VERSION = "3.7.0";
+  const BUILD_NUMBER = "30";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -425,8 +425,8 @@
           <p>Dari <strong>Bank Soal Modul</strong>, cetak <em>Kisi-Kisi Soal PDF/Excel</em> (Indikator &amp; L1–L3). Dari <strong>Nilai</strong>, pantau <em>Grafik SVG Tren Nilai &amp; Kehadiran</em> per rombel serta jalankan <em>Analisis Butir &amp; Remedial LJK</em>. Di <strong>Lainnya</strong>, cetak <em>Bundel Supervisi PDF</em> siap tanda tangan Kepala Sekolah.</p>
         </div>
         <div class="item-card">
-          <strong>4. Sinkron Otomatis Jurnal → Promes, Narasi P5 WA Wali &amp; Progres 18 Modul</strong>
-          <p>Saat menyimpan <strong>Jurnal Mengajar</strong>, centang minggu berjalan di <strong>Promes Interaktif</strong> ikut tercentang (✓) otomatis. Di <strong>Progres 18 Modul</strong>, klik <em>+ Isi Jurnal Bab Ini</em>; di <strong>Narasi P5</strong>, kirim laporan &amp; <em>Kartu Kendali Mini PDF</em> ke WhatsApp Wali Murid.</p>
+          <strong>4. Sinkron JadwalPro, Jurnal → Promes, Word Paket A/B &amp; Snapshot `.zip`</strong>
+          <p>Atur atau impor jadwal <code>.ics</code> dari <strong>JadwalPro</strong> agar jadwal mengajar hari ini + tombol <em>+ Isi Jurnal</em> tampil di Beranda (otomatis mencentang minggu di <strong>Promes</strong>). Di <strong>Bank Soal Modul</strong> tersedia ekspor <em>Word (.doc) Multi-Paket + Kisi-Kisi</em>, dan di <strong>Lainnya</strong> tersedia <em>Snapshot &amp; Restore 1-Klik (.zip)</em>.</p>
         </div>
         <div class="item-card">
           <strong>5. Parade Foto Sinar Mitra &amp; Sinkron Cloud Real-Time</strong>
@@ -636,6 +636,27 @@
     const totalJp = state.journals.reduce((s, j) => s + Number(j.jp || 0), 0);
     const onboardingDone = localStorage.getItem(ONBOARDING_KEY) === "1";
 
+    const schedInfo = (window.SiAdminFeatures && window.SiAdminFeatures.getTodayScheduleSlots)
+      ? window.SiAdminFeatures.getTodayScheduleSlots()
+      : { dayName: "Hari Ini", slots: [] };
+    const todaySchedHtml = `
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <h3>Jadwal Mengajar Hari Ini (${esc(schedInfo.dayName)})</h3>
+            <p style="font-size:0.75rem;color:var(--text-muted);">${schedInfo.slots.length ? `${schedInfo.slots.length} kelas terjadwal siap isi jurnal` : "Belum ada jam Bahasa Indonesia hari ini (atur atau impor dari JadwalPro)."}</p>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="home-sync-sched">Sinkron JadwalPro</button>
+        </div>
+        ${schedInfo.slots.length ? `<div class="item-list">${schedInfo.slots.map((sl, i) => `
+          <div class="item-card">
+            <div class="card-row">
+              <div><strong>${esc(sl.classGroup)} • ${esc(sl.period)}</strong><p style="font-size:0.75rem;">${esc(sl.babHint || "Bahasa Indonesia")}</p></div>
+              ${isPublicMode ? "" : `<button type="button" class="btn btn-primary btn-sm" data-sched-jr="${i}">+ Isi Jurnal</button>`}
+            </div>
+          </div>`).join("")}</div>` : ""}
+      </div>`;
+
     el.innerHTML = `
       <div class="tab-pane">
         <!-- Editorial 2 Kolom + Magic Border (Pilar 1 & 5) -->
@@ -741,6 +762,9 @@
         <!-- Pilar 8: Calendar Grid 1 Bulan Interaktif tepat di bawah kartu statistik -->
         ${renderCalendarSectionHtml()}
 
+        <!-- Jadwal Mengajar Harian Sinkron JadwalPro -->
+        ${todaySchedHtml}
+
         <!-- Jenjang Ringkas Kelas 7, 8, 9 -->
         <div class="card">
           <div class="card-row">
@@ -775,6 +799,19 @@
     }
 
     el.querySelector("#home-open-dl").addEventListener("click", () => { state.activeTab = "perangkat"; saveState(); setActiveView(); });
+    const syncSchedBtn = el.querySelector("#home-sync-sched");
+    if (syncSchedBtn) syncSchedBtn.addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openScheduleSyncModal());
+    el.querySelectorAll("[data-sched-jr]").forEach((b) => b.addEventListener("click", () => {
+      const slot = schedInfo.slots[Number(b.dataset.schedJr)];
+      if (!slot) return;
+      state.activeTab = "jurnal"; saveState(); setActiveView();
+      openAddJournalModal(document.getElementById("app-main"), {
+        classGroup: slot.classGroup,
+        jp: slot.jp || 2,
+        topic: slot.babHint || "Bahasa Indonesia",
+        activity: `Pembelajaran sesuai jadwal ${slot.dayName} (${slot.period}) kelas ${slot.classGroup}.`
+      });
+    }));
     el.querySelector("#home-export-xlsx").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.exportAllExcelXlsx());
     el.querySelector("#home-summary-png").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openSummaryCardModal());
 
@@ -876,6 +913,27 @@
     const cats = ["SEMUA", "CP", "ATP", "Prota", "Promes", "KKTP", "Modul Ajar", "Asesmen"];
     const gradeList = state.devices.filter((d) => Number(d.grade) === Number(state.selectedGrade));
     const list = state.selectedCategory === "SEMUA" ? gradeList : gradeList.filter((d) => d.category === state.selectedCategory);
+
+    const schedInfo = (window.SiAdminFeatures && window.SiAdminFeatures.getTodayScheduleSlots)
+      ? window.SiAdminFeatures.getTodayScheduleSlots()
+      : { dayName: "Hari Ini", slots: [] };
+    const todaySchedHtml = `
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <h3>Jadwal Mengajar Hari Ini (${esc(schedInfo.dayName)})</h3>
+            <p style="font-size:0.75rem;color:var(--text-muted);">${schedInfo.slots.length ? `${schedInfo.slots.length} kelas terjadwal siap isi jurnal` : "Belum ada jam Bahasa Indonesia hari ini (atur atau impor dari JadwalPro)."}</p>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="home-sync-sched">Sinkron JadwalPro</button>
+        </div>
+        ${schedInfo.slots.length ? `<div class="item-list">${schedInfo.slots.map((sl, i) => `
+          <div class="item-card">
+            <div class="card-row">
+              <div><strong>${esc(sl.classGroup)} • ${esc(sl.period)}</strong><p style="font-size:0.75rem;">${esc(sl.babHint || "Bahasa Indonesia")}</p></div>
+              ${isPublicMode ? "" : `<button type="button" class="btn btn-primary btn-sm" data-sched-jr="${i}">+ Isi Jurnal</button>`}
+            </div>
+          </div>`).join("")}</div>` : ""}
+      </div>`;
 
     el.innerHTML = `
       <div class="tab-pane">
@@ -1294,6 +1352,27 @@
   /* ==================== TAB: JURNAL ==================== */
   function renderJurnal(el) {
     const totalJp = state.journals.reduce((s, j) => s + Number(j.jp || 0), 0);
+    const schedInfo = (window.SiAdminFeatures && window.SiAdminFeatures.getTodayScheduleSlots)
+      ? window.SiAdminFeatures.getTodayScheduleSlots()
+      : { dayName: "Hari Ini", slots: [] };
+    const todaySchedHtml = `
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <h3>Jadwal Mengajar Hari Ini (${esc(schedInfo.dayName)})</h3>
+            <p style="font-size:0.75rem;color:var(--text-muted);">${schedInfo.slots.length ? `${schedInfo.slots.length} kelas terjadwal siap isi jurnal` : "Belum ada jam Bahasa Indonesia hari ini (atur atau impor dari JadwalPro)."}</p>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="home-sync-sched">Sinkron JadwalPro</button>
+        </div>
+        ${schedInfo.slots.length ? `<div class="item-list">${schedInfo.slots.map((sl, i) => `
+          <div class="item-card">
+            <div class="card-row">
+              <div><strong>${esc(sl.classGroup)} • ${esc(sl.period)}</strong><p style="font-size:0.75rem;">${esc(sl.babHint || "Bahasa Indonesia")}</p></div>
+              ${isPublicMode ? "" : `<button type="button" class="btn btn-primary btn-sm" data-sched-jr="${i}">+ Isi Jurnal</button>`}
+            </div>
+          </div>`).join("")}</div>` : ""}
+      </div>`;
+
     el.innerHTML = `
       <div class="tab-pane">
         <div class="card">
@@ -1484,6 +1563,27 @@
       ["ekskul", "Ekskul & Peer"],
       ["majas", "Kuis Majas"]
     ];
+    const schedInfo = (window.SiAdminFeatures && window.SiAdminFeatures.getTodayScheduleSlots)
+      ? window.SiAdminFeatures.getTodayScheduleSlots()
+      : { dayName: "Hari Ini", slots: [] };
+    const todaySchedHtml = `
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <h3>Jadwal Mengajar Hari Ini (${esc(schedInfo.dayName)})</h3>
+            <p style="font-size:0.75rem;color:var(--text-muted);">${schedInfo.slots.length ? `${schedInfo.slots.length} kelas terjadwal siap isi jurnal` : "Belum ada jam Bahasa Indonesia hari ini (atur atau impor dari JadwalPro)."}</p>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="home-sync-sched">Sinkron JadwalPro</button>
+        </div>
+        ${schedInfo.slots.length ? `<div class="item-list">${schedInfo.slots.map((sl, i) => `
+          <div class="item-card">
+            <div class="card-row">
+              <div><strong>${esc(sl.classGroup)} • ${esc(sl.period)}</strong><p style="font-size:0.75rem;">${esc(sl.babHint || "Bahasa Indonesia")}</p></div>
+              ${isPublicMode ? "" : `<button type="button" class="btn btn-primary btn-sm" data-sched-jr="${i}">+ Isi Jurnal</button>`}
+            </div>
+          </div>`).join("")}</div>` : ""}
+      </div>`;
+
     el.innerHTML = `
       <div class="tab-pane">
         <div class="h-scroll">
@@ -1966,6 +2066,27 @@
     const years = ["2025/2026", "2026/2027", "2027/2028"];
     const periodKeys = Object.keys(state.periods || {});
 
+    const schedInfo = (window.SiAdminFeatures && window.SiAdminFeatures.getTodayScheduleSlots)
+      ? window.SiAdminFeatures.getTodayScheduleSlots()
+      : { dayName: "Hari Ini", slots: [] };
+    const todaySchedHtml = `
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <h3>Jadwal Mengajar Hari Ini (${esc(schedInfo.dayName)})</h3>
+            <p style="font-size:0.75rem;color:var(--text-muted);">${schedInfo.slots.length ? `${schedInfo.slots.length} kelas terjadwal siap isi jurnal` : "Belum ada jam Bahasa Indonesia hari ini (atur atau impor dari JadwalPro)."}</p>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="home-sync-sched">Sinkron JadwalPro</button>
+        </div>
+        ${schedInfo.slots.length ? `<div class="item-list">${schedInfo.slots.map((sl, i) => `
+          <div class="item-card">
+            <div class="card-row">
+              <div><strong>${esc(sl.classGroup)} • ${esc(sl.period)}</strong><p style="font-size:0.75rem;">${esc(sl.babHint || "Bahasa Indonesia")}</p></div>
+              ${isPublicMode ? "" : `<button type="button" class="btn btn-primary btn-sm" data-sched-jr="${i}">+ Isi Jurnal</button>`}
+            </div>
+          </div>`).join("")}</div>` : ""}
+      </div>`;
+
     el.innerHTML = `
       <div class="tab-pane">
         <!-- Akses Cepat 33 Perangkat Deep Learning dari Lainnya -->
@@ -2084,6 +2205,8 @@
           <button type="button" class="btn btn-outline" id="btn-lainnya-pwa">Mode PWA Offline &amp; Pengingat Tenggat</button>
           <button type="button" class="btn btn-outline" id="btn-lainnya-cloud-sync">Sinkronisasi Cloud Firebase / Bridge JSON</button>
           <button type="button" class="btn btn-outline" id="btn-lainnya-monthly">Laporan Bulanan Kepala Sekolah (1-Klik PDF)</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-schedule">Sinkron JadwalPro → Jadwal Mengajar Harian</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-zip">Arsip Snapshot &amp; Restore 1-Klik (.zip)</button>
           <button type="button" class="btn btn-outline" id="btn-lainnya-all-tools">Semua Alat SiAdmin BI SMP (25+ Modul)</button>
           <button type="button" class="btn btn-outline" id="btn-open-letter">Generator Surat Aktif, Lomba &amp; Dispensasi (PDF)</button>
           <button type="button" class="btn btn-outline" id="btn-lainnya-guide">Petunjuk Penggunaan (Guide) &amp; Tur Sorot</button>
@@ -2176,6 +2299,8 @@
     el.querySelector("#btn-lainnya-pwa").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openPwaRemindersModal());
     el.querySelector("#btn-lainnya-cloud-sync").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openCloudSyncModal());
     el.querySelector("#btn-lainnya-monthly").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.runTool("monthly"));
+    el.querySelector("#btn-lainnya-schedule").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openScheduleSyncModal());
+    el.querySelector("#btn-lainnya-zip").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openPeriodZipBackupModal());
     el.querySelector("#btn-lainnya-all-tools").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openAllToolsModal());
     el.querySelector("#btn-open-letter").addEventListener("click", openLetterModal);
     el.querySelector("#btn-lainnya-guide").addEventListener("click", openGuideModal);
@@ -2692,6 +2817,12 @@
       setActiveView();
       const target = document.getElementById("app-main");
       openAddJournalModal(target, prefill);
+    },
+    restoreFullState: (nextState) => {
+      if (!nextState || typeof nextState !== "object" || !nextState.profile) return;
+      state = { ...loadState(), ...nextState, entered: true };
+      saveState();
+      setActiveView();
     },
     switchPeriod,
     loadScriptOnce,

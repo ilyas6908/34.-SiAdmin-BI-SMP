@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.6.0",
-  "build": 29,
-  "swVersion": "siadmin-bi-smp-v29",
+  "version": "3.7.0",
+  "build": 30,
+  "swVersion": "siadmin-bi-smp-v30",
   "releasedAt": "2027-01-02",
-  "notes": "Sinkronisasi otomatis Jurnal Mengajar ke centang minggu berjalan di Promes Interaktif, Paket Cetak Bundel Supervisi Kepala Sekolah (1-klik PDF), serta Grafik SVG Tren Ketuntasan Nilai & Kehadiran Siswa Per Rombel.",
+  "notes": "Sinkronisasi JadwalPro (.ics/.json) ke Jadwal Mengajar Harian di Beranda + tombol 1-klik Isi Jurnal, Ekspor Word (.doc) Multi-Paket Soal A/B beserta Kisi-Kisi siap edit guru, serta Arsip Snapshot & Restore 1-Klik per Periode ke file terkompresi (.zip).",
   "history": [
+    {
+      "version": "3.7.0",
+      "build": 30,
+      "date": "2027-01-02",
+      "notes": "Sinkronisasi JadwalPro (.ics/.json) ke Jadwal Mengajar Harian di Beranda + 1-klik Isi Jurnal, Ekspor Word (.doc) Multi-Paket Soal A/B + Kisi-Kisi Kurikulum Merdeka siap edit, serta Arsip Snapshot & Restore 1-Klik per Periode ke file .zip (JSZip)."
+    },
     {
       "version": "3.6.0",
       "build": 29,
