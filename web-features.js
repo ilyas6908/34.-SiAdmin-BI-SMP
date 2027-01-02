@@ -1550,6 +1550,7 @@
             <button type="button" class="btn btn-outline btn-sm" id="qb-print-ab">Cetak Paket A/B + Kunci PDF</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-word-ab" style="color:#93C5FD;border-color:#93C5FD;">Unduh Word (.doc) A/B + Kisi-Kisi</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-kisi">Buat Kisi-Kisi PDF/Excel</button>
+            <button type="button" class="btn btn-outline btn-sm" id="qb-kartu" style="color:#FDE68A;border-color:#F59E0B;">Kartu Soal ANBK (PDF/Word)</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-send-ljk" style="color:#7FD1AE;border-color:#7FD1AE;">Kirim Kunci ke Scan LJK</button>
           </div>`;
       }
@@ -1620,6 +1621,8 @@
         });
         const kisiBtn = m.querySelector("#qb-kisi");
         if (kisiBtn) kisiBtn.addEventListener("click", () => openKisiKisiModal(grade, modCode));
+        const kartuBtn = m.querySelector("#qb-kartu");
+        if (kartuBtn) kartuBtn.addEventListener("click", () => openKartuSoalModal(grade, modCode));
         const wordBtn = m.querySelector("#qb-word-ab");
         if (wordBtn) wordBtn.addEventListener("click", () => {
           if (!pgList.length && !esList.length) { bridge.toast("Tidak ada soal pada filter ini."); return; }
@@ -2782,9 +2785,242 @@
     bridge.openModal(`<div></div>`, render, { wide: true });
   }
 
+  /* ==================== 8L. BANK RUBRIK MENULIS & BERBICARA (PDF + SKOR LANGSUNG) ==================== */
+  function openWritingSpeakingRubricModal() {
+    const bridge = B();
+    const st = bridge.getState();
+    const rubrics = [
+      { id: "desk", title: "Menulis Teks Deskripsi (Kelas VII)", criteria: ["Kesesuaian Objek & Rincian Pancaindra", "Struktur (Identifikasi, Deskripsi Bagian, Simpulan)", "Kata Konkret, Majas & EYD V", "Kerapian & Daya Tarik Tulisan"] },
+      { id: "puisi", title: "Menulis & Membacakan Puisi Rakyat / Modern", criteria: ["Kesesuaian Tema & Diksi Puitis", "Majas & Rima / Tipografi", "Intonasi, Pelafalan & Penghayatan Lisan", "Ekspresi & Kepercayaan Diri"] },
+      { id: "lho", title: "Presentasi Laporan Hasil Observasi (Kelas VIII)", criteria: ["Akurasi Fakta & Data Objektif", "Keteraturan Struktur (Pernyataan Umum & Deskripsi)", "Kejelasan Artikulasi & Bahasa Baku", "Penguasaan Media / Tanya Jawab"] },
+      { id: "pidato", title: "Pidato Persuasif & Debat Santun (Kelas IX)", criteria: ["Kekuatan Argumen & Bukti Pendukung", "Struktur Retoris (Salam, Isi, Ajakan)", "Kesantunan Berbahasa & Etika Berbicara", "Vokal, Kontak Mata & Pengelolaan Waktu"] },
+      { id: "cerpen", title: "Menulis Cerpen & Resensi Buku (Kelas IX)", criteria: ["Keutuhan Alur, Tokoh & Konflik", "Kekayaan Sudut Pandang & Latar", "Gaya Bahasa, Dialog & Ketepatan Ejaan", "Orisinalitas Gagasan & Amanat"] }
+    ];
+    let selId = rubrics[0].id;
+    let studentName = (st.students[0] && st.students[0].name) || "Siswa Uji";
+    let scores = [3, 3, 4, 3];
+
+    const render = (m) => {
+      const rub = rubrics.find((r) => r.id === selId) || rubrics[0];
+      const stuObj = st.students.find((s) => s.name === studentName) || st.students[0] || { name: studentName, classGroup: "VII-A", grade: 7 };
+      const sumPts = scores.reduce((a, b) => a + b, 0);
+      const finalScore = Math.round((sumPts / (rub.criteria.length * 4)) * 100);
+      const lvlLabel = (pt) => pt === 4 ? "Sangat Baik (4)" : pt === 3 ? "Baik (3)" : pt === 2 ? "Cukup (2)" : "Perlu Bimbingan (1)";
+
+      m.innerHTML = `
+        <h3>Bank Rubrik Penilaian Keterampilan Menulis &amp; Berbicara</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Pilih rubrik keterampilan Kurikulum Merdeka, ketuk skor aspek 1–4, simpan langsung ke <strong>Rekap Nilai</strong> atau cetak <strong>PDF Rubrik Resmi</strong>.</p>
+        <div class="form-grid cols-2">
+          <label class="field">Rubrik Keterampilan
+            <select id="rub-sel">${rubrics.map((r) => `<option value="${r.id}" ${selId === r.id ? "selected" : ""}>${esc(r.title)}</option>`).join("")}</select>
+          </label>
+          <label class="field">Siswa Dinilai
+            <select id="rub-stu">${st.students.map((s) => `<option value="${esc(s.name)}" ${studentName === s.name ? "selected" : ""}>${esc(s.name)} (${esc(s.classGroup)})</option>`).join("")}</select>
+          </label>
+        </div>
+        <div class="item-list">
+          ${rub.criteria.map((cr, idx) => `
+            <div class="item-card">
+              <div class="card-row">
+                <strong style="font-size:0.8rem;">${idx + 1}. ${esc(cr)}</strong>
+                <span class="badge badge-ready">${lvlLabel(scores[idx])}</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${[1, 2, 3, 4].map((v) => `<button type="button" class="btn btn-sm ${scores[idx] === v ? "btn-primary" : "btn-outline"}" data-rub-idx="${idx}" data-rub-val="${v}">Skor ${v}</button>`).join("")}
+              </div>
+            </div>`).join("")}
+        </div>
+        <div class="card-row">
+          <span class="badge badge-ready" style="font-size:0.9rem;padding:7px 12px;">Nilai Akhir: ${finalScore} / 100 (${sumPts}/${rub.criteria.length * 4})</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${bridge.isPublicMode() ? "" : `<button type="button" class="btn btn-primary btn-sm" id="rub-save">Simpan ke Rekap Nilai</button>`}
+            <button type="button" class="btn btn-outline btn-sm" id="rub-print">Cetak Rubrik PDF</button>
+            <button type="button" class="btn btn-outline btn-sm" id="rub-close">Tutup</button>
+          </div>
+        </div>`;
+
+      m.querySelector("#rub-sel").addEventListener("change", (ev) => { selId = ev.target.value; render(m); });
+      m.querySelector("#rub-stu").addEventListener("change", (ev) => { studentName = ev.target.value; render(m); });
+      m.querySelectorAll("[data-rub-idx]").forEach((b) => b.addEventListener("click", () => {
+        scores[Number(b.dataset.rubIdx)] = Number(b.dataset.rubVal);
+        render(m);
+      }));
+      const saveBtn = m.querySelector("#rub-save");
+      if (saveBtn) saveBtn.addEventListener("click", () => {
+        st.assessments.unshift({
+          id: uid("rub"),
+          date: new Date().toISOString().slice(0, 10),
+          studentName: stuObj.name,
+          grade: Number(stuObj.grade || 7),
+          classGroup: stuObj.classGroup || "VII-A",
+          type: "Praktik / Unjuk Kerja",
+          title: rub.title,
+          score: finalScore
+        });
+        bridge.saveAndRefresh();
+        if (finalScore >= 90) launchConfetti();
+        bridge.toast(`Skor Rubrik ${finalScore} untuk ${stuObj.name} disimpan ke Rekap Nilai!`);
+      });
+      m.querySelector("#rub-print").addEventListener("click", () => {
+        const rowsHtml = rub.criteria.map((cr, i) => `<tr><td>${i + 1}</td><td>${esc(cr)}</td><td style="text-align:center;"><strong>${scores[i]}</strong> / 4</td><td>${lvlLabel(scores[i])}</td></tr>`).join("");
+        bridge.print(
+          `LEMBAR PENILAIAN RUBRIK KETERAMPILAN — ${rub.title.toUpperCase()}`,
+          `<p style="font-size:11px;"><strong>Nama Siswa:</strong> ${esc(stuObj.name)} • <strong>Kelas:</strong> ${esc(stuObj.classGroup)} • <strong>Nilai Akhir:</strong> ${finalScore}/100</p>
+           <table class="print-table"><thead><tr><th>No</th><th>Aspek Keterampilan</th><th>Skor</th><th>Predikat Aspek</th></tr></thead><tbody>${rowsHtml}</tbody></table>`
+        );
+      });
+      m.querySelector("#rub-close").addEventListener("click", bridge.closeModal);
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
+  /* ==================== 8M. KARTU SOAL SATUAN STANDAR ANBK (.DOC & PDF) ==================== */
+  function openKartuSoalModal(defaultGrade, defaultCode) {
+    const bridge = B();
+    const st = bridge.getState();
+    const qb = (window.SIADMIN_DEEP_LEARNING && window.SIADMIN_DEEP_LEARNING.questionBank) || { pg: [], esai: [] };
+    let grade = Number(defaultGrade || st.selectedGrade || 7);
+    let modCode = defaultCode || "SEMUA";
+
+    const getItems = () => {
+      const match = (x) => Number(x.grade) === grade && (modCode === "SEMUA" || x.code === modCode);
+      const pgs = qb.pg.filter(match).map((q, i) => ({
+        no: i + 1,
+        bentuk: "Pilihan Ganda",
+        code: q.code,
+        bab: q.bab,
+        kunci: String.fromCharCode(65 + Number(q.ans || 0)),
+        level: /mengapa|evaluasi|analisis|bandingkan|simpulkan/.test(q.q.toLowerCase()) ? "L3 (HOTS)" : "L2 (Aplikasi)",
+        soalHtml: `<strong>${esc(q.q)}</strong><br>${q.opts.map((o, j) => `${String.fromCharCode(65 + j)}. ${esc(o)}`).join("<br>")}`,
+        indikator: `Disajikan teks/stimulus ${q.bab}, peserta didik dapat menentukan jawaban tepat: ${q.q.slice(0, 75)}...`
+      }));
+      const ess = qb.esai.filter(match).map((e, i) => ({
+        no: pgs.length + i + 1,
+        bentuk: "Uraian",
+        code: e.code,
+        bab: e.bab,
+        kunci: "Rubrik Penskoran TP",
+        level: "L3 (Penalaran)",
+        soalHtml: `<strong>${esc(e.q)}</strong>`,
+        indikator: `Disajikan tugas menulis/analisis ${e.bab}, peserta didik menyusun respons tertulis bermakna.`
+      }));
+      return [...pgs, ...ess];
+    };
+
+    const buildCardsHtml = (items) => {
+      const p = st.profile;
+      return items.map((it) => `
+        <div style="border:1.5px solid #0f172a;padding:10px;margin-bottom:14px;page-break-inside:avoid;">
+          <div style="text-align:center;font-weight:bold;border-bottom:1px solid #334155;padding-bottom:4px;margin-bottom:6px;">KARTU SOAL SATUAN — ${esc(p.schoolName)} (TP ${esc(p.academicYear)} ${esc(p.semester)})</div>
+          <table class="print-table" style="width:100%;border-collapse:collapse;margin-bottom:6px;">
+            <tr><td><strong>Mapel:</strong> Bahasa Indonesia</td><td><strong>Kelas:</strong> ${grade} (${esc(it.code)})</td><td><strong>No Soal:</strong> ${it.no}</td></tr>
+            <tr><td><strong>Materi:</strong> ${esc(it.bab)}</td><td><strong>Level Kognitif:</strong> ${esc(it.level)}</td><td><strong>Bentuk:</strong> ${esc(it.bentuk)}</td></tr>
+            <tr><td colspan="3"><strong>Indikator Soal:</strong> ${esc(it.indikator)}</td></tr>
+            <tr><td colspan="3"><strong>Rumusan Butir Soal:</strong><br>${it.soalHtml}</td></tr>
+            <tr><td colspan="2"><strong>Kunci / Pedoman:</strong> ${esc(it.kunci)}</td><td><strong>Penyusun:</strong> ${esc(p.teacherName)}</td></tr>
+          </table>
+        </div>`).join("");
+    };
+
+    const render = (m) => {
+      const modCodes = ["SEMUA", ...new Set([...qb.pg, ...qb.esai].filter((x) => Number(x.grade) === grade).map((x) => x.code))];
+      const items = getItems();
+      m.innerHTML = `
+        <h3>Generator Kartu Soal Satuan Standar ANBK (Kelas ${grade})</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Konversi tiap butir soal modul menjadi <strong>Kartu Soal Satuan</strong> resmi lengkap Indikator, Level L1–L3, Rumusan Soal &amp; Kunci untuk pemberkasan PAS/PAT.</p>
+        <div class="form-grid cols-2">
+          <label class="field">Kelas
+            <select id="ks-grade">${[7, 8, 9].map((g) => `<option value="${g}" ${grade === g ? "selected" : ""}>Kelas ${g}</option>`).join("")}</select>
+          </label>
+          <label class="field">Modul / Bab
+            <select id="ks-mod">${modCodes.map((c) => `<option value="${esc(c)}" ${modCode === c ? "selected" : ""}>${c === "SEMUA" ? "Semua Bab (" + items.length + " Kartu)" : c}</option>`).join("")}</select>
+          </label>
+        </div>
+        <div class="card-row" style="flex-wrap:wrap;">
+          <span class="badge badge-ready">${items.length} Kartu Soal Siap Unduh</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="ks-doc">Unduh Word (.doc)</button>
+            <button type="button" class="btn btn-primary btn-sm" id="ks-print">Cetak Kartu Soal PDF</button>
+          </div>
+        </div>
+        <div class="item-list" style="max-height:38vh;">
+          ${items.slice(0, 8).map((it) => `<div class="item-card"><div class="card-row"><span class="badge">${esc(it.code)} • No ${it.no} (${esc(it.bentuk)})</span><span class="badge badge-ready">${esc(it.level)}</span></div><p style="font-size:0.76rem;">${it.soalHtml}</p></div>`).join("")}
+          ${items.length > 8 ? `<p style="font-size:0.74rem;color:var(--text-muted);text-align:center;">+ ${items.length - 8} kartu soal lainnya siap dicetak di PDF/Word.</p>` : ""}
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="ks-close">Tutup</button>`;
+
+      m.querySelector("#ks-grade").addEventListener("change", (ev) => { grade = Number(ev.target.value); modCode = "SEMUA"; render(m); });
+      m.querySelector("#ks-mod").addEventListener("change", (ev) => { modCode = ev.target.value; render(m); });
+      m.querySelector("#ks-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#ks-print").addEventListener("click", () => {
+        bridge.print(`KARTU SOAL SATUAN ASESMEN BAHASA INDONESIA — KELAS ${grade} (${modCode})`, buildCardsHtml(items));
+      });
+      m.querySelector("#ks-doc").addEventListener("click", () => {
+        const p = st.profile;
+        const yr = new Date().getFullYear();
+        const docHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:'Times New Roman',serif;font-size:10.5pt;margin:1.2cm;}table{width:100%;border-collapse:collapse;}td{border:1px solid #334155;padding:4px 6px;vertical-align:top;}</style></head><body>` +
+          buildCardsHtml(items) +
+          `<div style="margin-top:12px;font-size:9pt;color:#475569;">${bridge.appName} by ${bridge.developer} @${yr} • v${bridge.version} • Waktu Unduh: ${bridge.nowStampId()} • Kepsek: ${esc(p.principalName)}</div></body></html>`;
+        const blob = new Blob(["\ufeff" + docHtml], { type: "application/msword" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Kartu_Soal_Satuan_Kls${grade}_${modCode}.doc`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        bridge.toast(`Word (.doc) ${items.length} Kartu Soal Kelas ${grade} diunduh!`);
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
+  /* ==================== 8N. PENGINGAT BROWSER JADWAL MENGAJAR HARIAN ==================== */
+  function triggerScheduleBrowserReminder(manualClick) {
+    const bridge = B();
+    const info = getTodayScheduleSlots();
+    if (!info.slots.length) {
+      if (manualClick) bridge.toast(`Tidak ada jadwal Bahasa Indonesia hari ini (${info.dayName}).`);
+      return;
+    }
+    const todayKey = "siadmin_sched_notif_" + new Date().toISOString().slice(0, 10);
+    if (!manualClick && localStorage.getItem(todayKey) === "1") return;
+    const summary = info.slots.map((s) => `${s.classGroup} (${s.period})`).join(", ");
+    const notifyInApp = () => {
+      try { localStorage.setItem(todayKey, "1"); } catch (e) {}
+      bridge.toast(`Pengingat Mengajar ${info.dayName}: ${summary}`);
+    };
+    if ("Notification" in window) {
+      if (Notification.permission === "granted") {
+        try {
+          new Notification(`Jadwal Mengajar Hari Ini (${info.dayName})`, {
+            body: `Kelas Bahasa Indonesia: ${summary}. Klik + Isi Jurnal di Beranda SiAdmin BI SMP.`,
+            icon: "assets/icon-192.png"
+          });
+        } catch (e) {}
+        notifyInApp();
+      } else if (manualClick && Notification.permission !== "denied") {
+        Notification.requestPermission().then((perm) => {
+          if (perm === "granted") {
+            new Notification(`Pengingat SiAdmin BI SMP Aktif (${info.dayName})`, {
+              body: `Jadwal hari ini: ${summary}`,
+              icon: "assets/icon-192.png"
+            });
+          }
+          notifyInApp();
+        });
+      } else if (manualClick) {
+        notifyInApp();
+      }
+    } else if (manualClick) {
+      notifyInApp();
+    }
+  }
+
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["writing_rubric", "Bank Rubrik Menulis & Berbicara (PDF + Skor)", "Nilai praktik pidato, puisi, deskripsi, LHO & cerpen langsung masuk Rekap Nilai"],
+      ["kartu_soal", "Kartu Soal Satuan Standar ANBK (PDF & .doc)", "Konversi soal modul jadi kartu soal resmi lengkap indikator & L1–L3"],
       ["schedule_sync", "Sinkron JadwalPro → Jadwal Mengajar Harian", "Impor .ics/.json JadwalPro atau atur slot kelas mingguan di Beranda"],
       ["zip_backup", "Arsip Snapshot & Restore 1-Klik (.zip)", "Kompres & pulihkan data periode, progres modul & Parade Mitra (.zip)"],
       ["supervisi_bundle", "Bundel Supervisi Kepala Sekolah (1-Klik PDF)", "Gabungkan daftar 33 perangkat, Promes, progres 18 modul & jurnal siap tanda tangan Kepsek"],
@@ -2837,7 +3073,9 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "schedule_sync") openScheduleSyncModal();
+    if (key === "writing_rubric") openWritingSpeakingRubricModal();
+    else if (key === "kartu_soal") openKartuSoalModal();
+    else if (key === "schedule_sync") openScheduleSyncModal();
     else if (key === "zip_backup") openPeriodZipBackupModal();
     else if (key === "supervisi_bundle") openSupervisiBundleModal();
     else if (key === "kisi_kisi") openKisiKisiModal();
@@ -2900,6 +3138,8 @@
         { kw: ["supervisi", "kepsek", "bundel"], t: "Perintah Cepat: Bundel Supervisi Kepala Sekolah PDF", s: "1-klik paket perangkat, Promes, progres modul & jurnal", go: openSupervisiBundleModal },
         { kw: ["jadwalpro", "jadwal mengajar", "ics"], t: "Perintah Cepat: Sinkron JadwalPro → Jadwal Harian", s: "Impor .ics JadwalPro & tampilkan kelas hari ini di Beranda", go: openScheduleSyncModal },
         { kw: ["zip", "snapshot", "restore", "backup"], t: "Perintah Cepat: Arsip Snapshot & Restore 1-Klik (.zip)", s: "Ekspor atau pulihkan cadangan periode lengkap dalam file .zip", go: openPeriodZipBackupModal },
+        { kw: ["rubrik", "menulis", "berbicara", "pidato"], t: "Perintah Cepat: Bank Rubrik Menulis & Berbicara", s: "Nilai keterampilan 1–4 langsung masuk ke Rekap Nilai + PDF", go: openWritingSpeakingRubricModal },
+        { kw: ["kartu soal", "anbk satuan"], t: "Perintah Cepat: Kartu Soal Satuan ANBK (PDF/.doc)", s: "Kartu soal satuan resmi lengkap indikator, level & kunci", go: () => openKartuSoalModal() },
         { kw: ["impor excel", "import excel", "rombel"], t: "Perintah Cepat: Impor Massal Excel (.xlsx)", s: "Tarik daftar siswa atau nilai langsung dari file Excel", go: () => openImportExcelModal("students") },
         { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + kirim kunci LJK", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
@@ -2955,6 +3195,9 @@
     openScheduleSyncModal,
     openPeriodZipBackupModal,
     getTodayScheduleSlots,
+    openWritingSpeakingRubricModal,
+    openKartuSoalModal,
+    triggerScheduleBrowserReminder,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,

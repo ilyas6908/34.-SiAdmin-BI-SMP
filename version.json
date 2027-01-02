@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.7.0",
-  "build": 30,
-  "swVersion": "siadmin-bi-smp-v30",
+  "version": "3.8.0",
+  "build": 31,
+  "swVersion": "siadmin-bi-smp-v31",
   "releasedAt": "2027-01-02",
-  "notes": "Sinkronisasi JadwalPro (.ics/.json) ke Jadwal Mengajar Harian di Beranda + tombol 1-klik Isi Jurnal, Ekspor Word (.doc) Multi-Paket Soal A/B beserta Kisi-Kisi siap edit guru, serta Arsip Snapshot & Restore 1-Klik per Periode ke file terkompresi (.zip).",
+  "notes": "Panggung Parade Foto Sinar Memancar Mitra dipindahkan ke paling atas Halaman Utama (Welcome & Beranda), Bank Rubrik Keterampilan Menulis & Berbicara (PDF + skor langsung ke Rekap Nilai), Kartu Soal Satuan Standar ANBK (PDF & .doc), serta Pengingat Browser Jadwal Mengajar Harian.",
   "history": [
+    {
+      "version": "3.8.0",
+      "build": 31,
+      "date": "2027-01-02",
+      "notes": "Parade Foto Sinar Mitra & Infinite Logo Slider dipasang paling atas Halaman Utama (Welcome & Beranda), Bank Rubrik Keterampilan Menulis/Berbicara (PDF + simpan langsung ke Rekap Nilai), Kartu Soal Satuan Standar ANBK (PDF & Word .doc), dan Pengingat Browser Jadwal Mengajar Harian."
+    },
     {
       "version": "3.7.0",
       "build": 30,

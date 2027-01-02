@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.7.0";
-  const BUILD_NUMBER = "30";
+  const VERSION = "3.8.0";
+  const BUILD_NUMBER = "31";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -413,20 +413,20 @@
       <h3>Petunjuk Penggunaan SiAdmin BI SMP (v${VERSION})</h3>
       <div class="item-list" style="font-size:0.82rem;">
         <div class="item-card">
-          <strong>1. Navigasi Bawah 5-Slot Pill-Glass &amp; Perangkat Deep Learning</strong>
-          <p>Gunakan bilah navigasi bawah berdesain kapsul kaca untuk berpindah cepat antara <strong>Beranda</strong>, <strong>Jurnal</strong>, <strong>Nilai</strong>, <strong>Scan LJK</strong> (langsung ke kamera/foto LJK), dan <strong>Lainnya</strong> (pusat <strong>33 Perangkat Deep Learning</strong>, Pengaturan, Lintas Periode &amp; Semua Alat).</p>
+          <strong>1. Parade Foto Sinar Mitra (Paling Atas), Navigasi Pill-Glass &amp; 33 Perangkat</strong>
+          <p>Panggung <strong>Parade Foto &amp; Sinar Mitra</strong> tampil di bagian paling atas Beranda &amp; Halaman Awal. Gunakan bilah navigasi bawah untuk berpindah cepat antara <strong>Beranda</strong>, <strong>Jurnal</strong>, <strong>Nilai</strong>, <strong>Scan LJK</strong>, dan <strong>Lainnya</strong> (pusat <strong>33 Perangkat Deep Learning</strong> &amp; Pengaturan).</p>
         </div>
         <div class="item-card">
-          <strong>2. Ekstraktor Bank Soal + Kirim Kunci ke Scan LJK &amp; RPP 1-Halaman</strong>
-          <p>Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), klik <em>Kirim Kunci ke Scan LJK</em> agar Paket A/B langsung jadi kunci aktif di Koreksi LJK Presisi. Di pembuka <strong>Modul Ajar</strong>, klik <em>Ringkas RPP 1-Hal &amp; LKPD</em> untuk cetak RPP/LKPD siap bawa ke kelas.</p>
+          <strong>2. Ekstraktor Bank Soal, Kisi-Kisi, Kartu Soal Satuan &amp; Word Paket A/B</strong>
+          <p>Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), cetak <em>Paket A/B</em>, unduh <em>Word (.doc)</em>, buat <em>Kisi-Kisi PDF/Excel</em>, cetak <em>Kartu Soal Satuan ANBK (PDF/Word)</em>, atau klik <em>Kirim Kunci ke Scan LJK</em>.</p>
         </div>
         <div class="item-card">
-          <strong>3. Kisi-Kisi Soal, Program Remedial &amp; Bundel Supervisi Kepsek (1-Klik PDF)</strong>
-          <p>Dari <strong>Bank Soal Modul</strong>, cetak <em>Kisi-Kisi Soal PDF/Excel</em> (Indikator &amp; L1–L3). Dari <strong>Nilai</strong>, pantau <em>Grafik SVG Tren Nilai &amp; Kehadiran</em> per rombel serta jalankan <em>Analisis Butir &amp; Remedial LJK</em>. Di <strong>Lainnya</strong>, cetak <em>Bundel Supervisi PDF</em> siap tanda tangan Kepala Sekolah.</p>
+          <strong>3. Rubrik Keterampilan, Analisis Butir LJK, Remedial &amp; Bundel Supervisi PDF</strong>
+          <p>Di tab <strong>Nilai</strong>, nilai praktik menulis/berbicara lewat <em>Rubrik Keterampilan</em> (langsung masuk Rekap Nilai), pantau grafik SVG tren nilai/kehadiran, jalankan <em>Analisis Butir</em> &amp; <em>Remedial LJK</em>, serta kirim <em>Narasi P5 / WA Wali</em>.</p>
         </div>
         <div class="item-card">
-          <strong>4. Sinkron JadwalPro, Jurnal → Promes, Word Paket A/B &amp; Snapshot `.zip`</strong>
-          <p>Atur atau impor jadwal <code>.ics</code> dari <strong>JadwalPro</strong> agar jadwal mengajar hari ini + tombol <em>+ Isi Jurnal</em> tampil di Beranda (otomatis mencentang minggu di <strong>Promes</strong>). Di <strong>Bank Soal Modul</strong> tersedia ekspor <em>Word (.doc) Multi-Paket + Kisi-Kisi</em>, dan di <strong>Lainnya</strong> tersedia <em>Snapshot &amp; Restore 1-Klik (.zip)</em>.</p>
+          <strong>4. Pengingat JadwalPro Harian, Jurnal → Promes &amp; Snapshot `.zip`</strong>
+          <p>Impor jadwal <code>.ics</code> dari <strong>JadwalPro</strong> dan aktifkan <em>Pengingat Browser</em> harian di Beranda (klik <em>+ Isi Jurnal</em> langsung mencentang minggu di <strong>Promes</strong>). Di <strong>Lainnya</strong> tersedia <em>Bundel Supervisi PDF</em> &amp; <em>Snapshot .zip</em>.</p>
         </div>
         <div class="item-card">
           <strong>5. Parade Foto Sinar Mitra &amp; Sinkron Cloud Real-Time</strong>
@@ -646,19 +646,28 @@
             <h3>Jadwal Mengajar Hari Ini (${esc(schedInfo.dayName)})</h3>
             <p style="font-size:0.75rem;color:var(--text-muted);">${schedInfo.slots.length ? `${schedInfo.slots.length} kelas terjadwal siap isi jurnal` : "Belum ada jam Bahasa Indonesia hari ini (atur atau impor dari JadwalPro)."}</p>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" id="home-sync-sched">Sinkron JadwalPro</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="home-notif-sched">Pengingat Browser</button>
+            <button type="button" class="btn btn-outline btn-sm" id="home-sync-sched">Sinkron JadwalPro</button>
+          </div>
         </div>
         ${schedInfo.slots.length ? `<div class="item-list">${schedInfo.slots.map((sl, i) => `
           <div class="item-card">
             <div class="card-row">
               <div><strong>${esc(sl.classGroup)} • ${esc(sl.period)}</strong><p style="font-size:0.75rem;">${esc(sl.babHint || "Bahasa Indonesia")}</p></div>
-              ${isPublicMode ? "" : `<button type="button" class="btn btn-primary btn-sm" data-sched-jr="${i}">+ Isi Jurnal</button>`}
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline btn-sm" data-sched-rpp="${i}">Buka Modul</button>
+                ${isPublicMode ? "" : `<button type="button" class="btn btn-primary btn-sm" data-sched-jr="${i}">+ Isi Jurnal</button>`}
+              </div>
             </div>
           </div>`).join("")}</div>` : ""}
       </div>`;
 
     el.innerHTML = `
       <div class="tab-pane">
+        <!-- Pilar 9 & 26: Parade Foto Sinar Memancar & Infinite Logo Slider Mitra (Paling Atas Halaman Utama) -->
+        <div id="partner-slider-root"></div>
+
         <!-- Editorial 2 Kolom + Magic Border (Pilar 1 & 5) -->
         <div class="magic-card">
           <div class="magic-card-inner editorial-grid">
@@ -788,19 +797,30 @@
             }).join("")}
           </div>
         </div>
-
-        <!-- Pilar 9 & 26: Parade Foto Sinar Memancar & Infinite Logo Slider Mitra -->
-        <div id="partner-slider-root"></div>
       </div>`;
 
     animateKpiCounters(el);
     if (window.MitraShowcase && typeof window.MitraShowcase.refresh === "function") {
       setTimeout(() => window.MitraShowcase.refresh(), 50);
     }
+    if (window.SiAdminFeatures && window.SiAdminFeatures.triggerScheduleBrowserReminder) {
+      setTimeout(() => window.SiAdminFeatures.triggerScheduleBrowserReminder(false), 1800);
+    }
 
     el.querySelector("#home-open-dl").addEventListener("click", () => { state.activeTab = "perangkat"; saveState(); setActiveView(); });
     const syncSchedBtn = el.querySelector("#home-sync-sched");
     if (syncSchedBtn) syncSchedBtn.addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openScheduleSyncModal());
+    const notifSchedBtn = el.querySelector("#home-notif-sched");
+    if (notifSchedBtn) notifSchedBtn.addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.triggerScheduleBrowserReminder(true));
+    el.querySelectorAll("[data-sched-rpp]").forEach((b) => b.addEventListener("click", () => {
+      const slot = schedInfo.slots[Number(b.dataset.schedRpp)];
+      if (!slot) return;
+      const g = String(slot.classGroup).toUpperCase().startsWith("IX") ? 9 : String(slot.classGroup).toUpperCase().startsWith("VIII") ? 8 : 7;
+      state.selectedGrade = g;
+      state.selectedCategory = "Modul Ajar";
+      state.activeTab = "perangkat";
+      saveState(); setActiveView();
+    }));
     el.querySelectorAll("[data-sched-jr]").forEach((b) => b.addEventListener("click", () => {
       const slot = schedInfo.slots[Number(b.dataset.schedJr)];
       if (!slot) return;
@@ -1601,6 +1621,7 @@
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-item-analysis" style="color:#5EEAD4;border-color:#5EEAD4;">Analisis Butir</button>
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-remedial" style="color:#FCA5A5;border-color:#FCA5A5;">Remedial LJK</button>
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-p5-narasi" style="color:#93C5FD;border-color:#93C5FD;">Narasi P5</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-rubric" style="color:#FDE68A;border-color:#F59E0B;">Rubrik Keterampilan</button>
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-all-tools" style="color:#E0C06E;border-color:#8C7743;">Semua Alat</button>
             </div>
           </div>
@@ -1613,6 +1634,7 @@
     el.querySelector("#btn-nilai-item-analysis").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openItemAnalysisModal());
     el.querySelector("#btn-nilai-remedial").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openRemedialEnrichmentModal());
     el.querySelector("#btn-nilai-p5-narasi").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openP5NarrativeModal());
+    el.querySelector("#btn-nilai-rubric").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openWritingSpeakingRubricModal());
     el.querySelector("#btn-nilai-all-tools").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openAllToolsModal());
     el.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => {
       state.nilaiSubTab = b.dataset.sub; saveState(); renderNilai(el);
