@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.9.0";
-  const BUILD_NUMBER = "32";
+  const VERSION = "3.10.0";
+  const BUILD_NUMBER = "33";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -417,12 +417,12 @@
           <p>Panggung <strong>Parade Foto &amp; Sinar Mitra</strong> tampil di bagian paling atas Beranda &amp; Halaman Awal. Gunakan bilah navigasi bawah untuk berpindah cepat antara <strong>Beranda</strong>, <strong>Jurnal</strong>, <strong>Nilai</strong>, <strong>Scan LJK</strong>, dan <strong>Lainnya</strong> (pusat <strong>33 Perangkat Deep Learning</strong> &amp; Pengaturan).</p>
         </div>
         <div class="item-card">
-          <strong>2. Ekstraktor Bank Soal, Kisi-Kisi, Kartu Soal, Word A/B &amp; Slide LCD Modul</strong>
-          <p>Di setiap pembuka <strong>Modul Ajar</strong>, klik <em>Mode Presentasi LCD</em> untuk layar penuh proyektor kelas + timer. Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), cetak <em>Paket A/B</em>, unduh <em>Word (.doc)</em>, <em>Kisi-Kisi</em>, <em>Kartu Soal ANBK</em>, atau <em>Kirim Kunci ke LJK</em>.</p>
+          <strong>2. Ekstraktor Bank Soal, Timer Proktor, Kartu Soal, Word A/B &amp; Slide LCD</strong>
+          <p>Di <strong>Modul Ajar</strong>, klik <em>Mode Presentasi LCD</em> untuk proyektor kelas. Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), jalankan kuis ber-<em>Timer Proktor (10/15/30m)</em> dengan auto-kumpul, cetak <em>Paket A/B</em>, unduh <em>Word (.doc)</em>, <em>Kisi-Kisi</em>, <em>Kartu Soal ANBK</em>, atau <em>Kirim Kunci ke LJK</em>.</p>
         </div>
         <div class="item-card">
-          <strong>3. Rubrik Keterampilan, CSV Dapodik/e-Rapor, Analisis Butir &amp; Bundel Kepsek</strong>
-          <p>Di tab <strong>Nilai</strong>, nilai praktik lewat <em>Rubrik Keterampilan</em>, ekspor <em>CSV Dapodik/e-Rapor</em>, pantau grafik SVG, jalankan <em>Analisis Butir &amp; Remedial LJK</em>, serta kirim <em>Narasi P5 / WA Wali</em>.</p>
+          <strong>3. Template Siswa Dapodik, Portofolio Kokurikuler, Rubrik &amp; CSV e-Rapor</strong>
+          <p>Di tab <strong>Nilai</strong>, unduh <em>Template Excel Siswa Dapodik</em>, nilai praktik via <em>Rubrik Keterampilan</em>, ekspor <em>CSV Dapodik/e-Rapor</em>, cetak <em>Portofolio Kokurikuler (GLS, Mading, Ekskul &amp; Prestasi)</em>, serta jalankan <em>Analisis Butir &amp; Remedial LJK</em>.</p>
         </div>
         <div class="item-card">
           <strong>4. Pengingat JadwalPro Harian, Jurnal → Promes &amp; Snapshot `.zip`</strong>
@@ -1622,27 +1622,6 @@
       ["ekskul", "Ekskul & Peer"],
       ["majas", "Kuis Majas"]
     ];
-    const schedInfo = (window.SiAdminFeatures && window.SiAdminFeatures.getTodayScheduleSlots)
-      ? window.SiAdminFeatures.getTodayScheduleSlots()
-      : { dayName: "Hari Ini", slots: [] };
-    const todaySchedHtml = `
-      <div class="card">
-        <div class="card-row">
-          <div>
-            <h3>Jadwal Mengajar Hari Ini (${esc(schedInfo.dayName)})</h3>
-            <p style="font-size:0.75rem;color:var(--text-muted);">${schedInfo.slots.length ? `${schedInfo.slots.length} kelas terjadwal siap isi jurnal` : "Belum ada jam Bahasa Indonesia hari ini (atur atau impor dari JadwalPro)."}</p>
-          </div>
-          <button type="button" class="btn btn-outline btn-sm" id="home-sync-sched">Sinkron JadwalPro</button>
-        </div>
-        ${schedInfo.slots.length ? `<div class="item-list">${schedInfo.slots.map((sl, i) => `
-          <div class="item-card">
-            <div class="card-row">
-              <div><strong>${esc(sl.classGroup)} • ${esc(sl.period)}</strong><p style="font-size:0.75rem;">${esc(sl.babHint || "Bahasa Indonesia")}</p></div>
-              ${isPublicMode ? "" : `<button type="button" class="btn btn-primary btn-sm" data-sched-jr="${i}">+ Isi Jurnal</button>`}
-            </div>
-          </div>`).join("")}</div>` : ""}
-      </div>`;
-
     el.innerHTML = `
       <div class="tab-pane">
         <div class="h-scroll">
@@ -1828,6 +1807,7 @@
         ${isPublicMode ? "" : `<div class="card-row">
           <button type="button" class="btn btn-primary btn-sm" id="btn-add-st">+ Tambah Siswa</button>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-tpl-xlsx-st">Template Excel Dapodik</button>
             <button type="button" class="btn btn-outline btn-sm" id="btn-import-xlsx-st">Impor Excel (.xlsx)</button>
             <label class="btn btn-outline btn-sm" style="cursor:pointer;">Impor CSV<input type="file" accept=".csv,text/csv" id="in-csv-st" class="hidden" /></label>
           </div>
@@ -1881,6 +1861,12 @@
           saveState(); closeModal(); showToast("Siswa ditambahkan."); renderNilaiSiswa(body);
         });
       });
+    });
+    const tplXlsxSt = body.querySelector("#btn-tpl-xlsx-st");
+    if (tplXlsxSt) tplXlsxSt.addEventListener("click", () => {
+      if (window.SiAdminFeatures && window.SiAdminFeatures.downloadExcelImportTemplate) {
+        window.SiAdminFeatures.downloadExcelImportTemplate("students");
+      }
     });
     const impXlsxSt = body.querySelector("#btn-import-xlsx-st");
     if (impXlsxSt) impXlsxSt.addEventListener("click", () => {

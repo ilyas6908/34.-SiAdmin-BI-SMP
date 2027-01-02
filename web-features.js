@@ -287,14 +287,15 @@
         const pr = (st.peers || []).filter((p) => eq(p.target || p.targetName));
         const grad = extra.graduate.filter((g) => eq(g.studentName));
         const mt = extra.meetings.filter((x) => eq(x.studentName));
-        return { s, scores, att, gls, mad, ex, pr, grad, mt };
+        const ach = (extra.achievements || []).filter((a) => eq(a.studentName));
+        return { s, scores, att, gls, mad, ex, pr, grad, mt, ach };
       };
       const draw = () => {
         const b = getBundle();
         m.querySelector("#pf-summary").innerHTML = `
           <strong>${esc(b.s.name)}</strong> (${esc(b.s.classGroup)}) • NISN: ${esc(b.s.nisn || "-")}<br>
           Nilai: ${b.scores.length} • Presensi: ${b.att.length} hr • GLS: ${b.gls.length} buku • Mading: ${b.mad.length} karya<br>
-          Ekskul: ${b.ex.length} • Peer: ${b.pr.length} • 8 Dimensi: ${b.grad.length} • Wali Murid: ${b.mt.length}`;
+          Prestasi BI: ${b.ach.length} • Ekskul: ${b.ex.length} • Peer: ${b.pr.length} • 8 Dimensi: ${b.grad.length} • Wali Murid: ${b.mt.length}`;
       };
       draw();
       sel.addEventListener("change", draw);
@@ -304,14 +305,22 @@
         const avg = b.scores.length ? (b.scores.reduce((t, a) => t + Number(a.score || 0), 0) / b.scores.length).toFixed(1) : "-";
         const h = b.att.filter((c) => c === "H").length;
         const scRows = b.scores.map((a, i) => `<tr><td>${i + 1}</td><td>${esc(a.type)}</td><td>${esc(a.title)}</td><td>${a.score}</td></tr>`).join("") || `<tr><td colspan="4">Belum ada nilai.</td></tr>`;
-        bridge.print("PORTOFOLIO DIGITAL SISWA PER SEMESTER", `
+        const kokurikulerRows = [
+          ...b.gls.map((g) => `<tr><td>GLS Membaca</td><td>${esc(g.bookTitle || g.title || "Buku Bacaan")} (${esc(g.pages || 0)} hlm)</td><td>Aktif Membaca</td></tr>`),
+          ...b.mad.map((x) => `<tr><td>Mading Literasi</td><td>${esc(x.title || "Karya")} (${esc(x.category || "Sastra")})</td><td>Terbit / Dinilai</td></tr>`),
+          ...b.ex.map((e) => `<tr><td>Ekskul</td><td>${esc(e.activity || "Literasi")}</td><td>${esc(e.predicate || "Baik")}</td></tr>`),
+          ...b.ach.map((a) => `<tr><td>Prestasi BI</td><td>${esc(a.competitionName)}</td><td><strong>${esc(a.rank)}</strong></td></tr>`)
+        ].join("") || `<tr><td colspan="3">Belum ada catatan kokurikuler, GLS, mading, atau prestasi pada periode ini.</td></tr>`;
+        bridge.print("PORTOFOLIO DIGITAL & KOKURIKULER SISWA PER SEMESTER", `
           <div style="border:1px solid #8C7743;padding:8px;margin-bottom:8px;">
             <strong>${esc(b.s.name)}</strong> • NISN: ${esc(b.s.nisn || "-")} • Kelas: ${esc(b.s.classGroup)}
           </div>
-          <h4>1. Akademik (Rata-rata: ${avg})</h4>
+          <h4>1. Nilai Akademik (Rata-rata: ${avg})</h4>
           <table class="print-table"><thead><tr><th>No</th><th>Jenis</th><th>Judul</th><th>Skor</th></tr></thead><tbody>${scRows}</tbody></table>
-          <h4 style="margin-top:8px;">2. Presensi, Literasi &amp; Karakter</h4>
-          <p style="font-size:11px;">Kehadiran Hadir: ${h}/${b.att.length} hari • GLS: ${b.gls.length} buku • Karya Mading: ${b.mad.length} karya • Ekskul: ${b.ex.map((e) => `${esc(e.activity)} (${esc(e.predicate)})`).join(", ") || "-"} • Peer: ${b.pr.length} catatan • 8 Dimensi: ${b.grad.length} observasi • Wali Murid: ${b.mt.length} pertemuan.</p>`);
+          <h4 style="margin-top:10px;">2. Kokurikuler Literasi, GLS, Mading, Ekskul &amp; Prestasi BI</h4>
+          <table class="print-table"><thead><tr><th>Ranah</th><th>Kegiatan / Karya / Kejuaraan</th><th>Capaian / Predikat</th></tr></thead><tbody>${kokurikulerRows}</tbody></table>
+          <h4 style="margin-top:8px;">3. Presensi &amp; Karakter</h4>
+          <p style="font-size:11px;">Kehadiran Hadir: ${h}/${b.att.length} hari • Peer Assessment: ${b.pr.length} catatan • 8 Dimensi Lulusan: ${b.grad.length} observasi • Konsultasi Wali Murid: ${b.mt.length} pertemuan.</p>`);
       });
     });
   }
@@ -1440,6 +1449,12 @@
     let mode = "list"; // "list" | "quiz"
     let quizAnswers = {};
     let quizSubmitted = false;
+    let quizLimitMin = 15;
+    let quizSecLeft = 0;
+    let quizTimerId = null;
+
+    const fmtQuizTimer = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    const stopQuizTimer = () => { if (quizTimerId) { clearInterval(quizTimerId); quizTimerId = null; } };
 
     const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
 
@@ -1508,7 +1523,19 @@
         const correct = pgList.filter((q) => Number(quizAnswers[q.id]) === Number(q.ans)).length;
         const score = total ? Math.round((correct / total) * 100) : 0;
         contentHtml = `
-          <div class="item-list" style="max-height:46vh;overflow-y:auto;">
+          <div class="card-row" style="margin-bottom:6px;flex-wrap:wrap;">
+            <label style="font-size:0.76rem;display:flex;align-items:center;gap:6px;">
+              <span>Durasi Proktor:</span>
+              <select id="qb-timer-sel" ${quizSubmitted ? "disabled" : ""} style="width:auto;padding:4px 8px;">
+                <option value="0" ${quizLimitMin === 0 ? "selected" : ""}>Tanpa Timer</option>
+                <option value="10" ${quizLimitMin === 10 ? "selected" : ""}>10 Menit</option>
+                <option value="15" ${quizLimitMin === 15 ? "selected" : ""}>15 Menit</option>
+                <option value="30" ${quizLimitMin === 30 ? "selected" : ""}>30 Menit</option>
+              </select>
+            </label>
+            <span class="badge ${quizSecLeft > 0 && quizSecLeft <= 60 ? "badge-danger" : "badge-ready"}" id="qb-timer-badge">${quizLimitMin > 0 ? "Sisa Waktu: " + fmtQuizTimer(quizSecLeft) : "Mode Bebas Waktu"}</span>
+          </div>
+          <div class="item-list" style="max-height:42vh;overflow-y:auto;">
             ${pgList.map((q, idx) => `
               <div class="item-card">
                 <strong style="font-size:0.82rem;">${idx + 1}. [${esc(q.code)}] ${esc(q.q)}</strong>
@@ -1524,11 +1551,13 @@
               </div>`).join("") || `<p>Belum ada soal pada filter ini.</p>`}
           </div>
           ${quizSubmitted ? `<div class="badge badge-ready" style="font-size:0.88rem;padding:8px 12px;">Skor Akhir: ${score} (${correct}/${total} benar)</div>` : ""}
-          <div class="card-row">
+          <div class="card-row" style="flex-wrap:wrap;">
             <button type="button" class="btn btn-outline btn-sm" id="qb-mode-list">Kembali ke Daftar</button>
-            ${quizSubmitted
-              ? `<button type="button" class="btn btn-primary btn-sm" id="qb-save-score">Simpan Nilai (${score}) ke Rekap</button>`
-              : `<button type="button" class="btn btn-primary btn-sm" id="qb-submit-quiz">Periksa Jawaban</button>`}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${quizSubmitted
+                ? `<button type="button" class="btn btn-outline btn-sm" id="qb-to-ia">Analisis Butir</button><button type="button" class="btn btn-primary btn-sm" id="qb-save-score">Simpan Nilai (${score}) ke Rekap</button>`
+                : `<button type="button" class="btn btn-primary btn-sm" id="qb-submit-quiz">Periksa Jawaban</button>`}
+            </div>
           </div>`;
       } else {
         contentHtml = `
@@ -1569,18 +1598,44 @@
         ${contentHtml}
         <button type="button" class="btn btn-outline btn-sm" id="qb-close">Tutup</button>`;
 
-      m.querySelector("#qb-close").addEventListener("click", bridge.closeModal);
-      m.querySelector("#qb-grade").addEventListener("change", (ev) => { grade = Number(ev.target.value); modCode = "SEMUA"; quizAnswers = {}; quizSubmitted = false; render(m); });
-      m.querySelector("#qb-mod").addEventListener("change", (ev) => { modCode = ev.target.value; quizAnswers = {}; quizSubmitted = false; render(m); });
+      m.querySelector("#qb-close").addEventListener("click", () => { stopQuizTimer(); bridge.closeModal(); });
+      m.querySelector("#qb-grade").addEventListener("change", (ev) => { stopQuizTimer(); grade = Number(ev.target.value); modCode = "SEMUA"; quizAnswers = {}; quizSubmitted = false; render(m); });
+      m.querySelector("#qb-mod").addEventListener("change", (ev) => { stopQuizTimer(); modCode = ev.target.value; quizAnswers = {}; quizSubmitted = false; render(m); });
 
       if (mode === "quiz") {
+        const startProctorCountdown = () => {
+          stopQuizTimer();
+          if (quizLimitMin <= 0 || quizSubmitted) return;
+          if (quizSecLeft <= 0) quizSecLeft = quizLimitMin * 60;
+          quizTimerId = setInterval(() => {
+            const b = m.querySelector("#qb-timer-badge");
+            if (!b || quizSubmitted) { stopQuizTimer(); return; }
+            quizSecLeft--;
+            if (quizSecLeft <= 0) {
+              stopQuizTimer();
+              quizSubmitted = true;
+              bridge.toast("Waktu habis! Jawaban dikumpulkan otomatis.");
+              render(m);
+            } else {
+              b.textContent = "Sisa Waktu: " + fmtQuizTimer(quizSecLeft);
+            }
+          }, 1000);
+        };
+        startProctorCountdown();
+        const tSel = m.querySelector("#qb-timer-sel");
+        if (tSel) tSel.addEventListener("change", (ev) => {
+          quizLimitMin = Number(ev.target.value);
+          quizSecLeft = quizLimitMin * 60;
+          render(m);
+        });
         m.querySelectorAll("input[type=radio]").forEach((rad) => rad.addEventListener("change", (ev) => {
           const qid = ev.target.name.replace(/^qb_/, "");
           quizAnswers[qid] = Number(ev.target.value);
         }));
-        m.querySelector("#qb-mode-list").addEventListener("click", () => { mode = "list"; render(m); });
+        m.querySelector("#qb-mode-list").addEventListener("click", () => { stopQuizTimer(); mode = "list"; render(m); });
         const subBtn = m.querySelector("#qb-submit-quiz");
         if (subBtn) subBtn.addEventListener("click", () => {
+          stopQuizTimer();
           quizSubmitted = true;
           const total = pgList.length;
           const correct = pgList.filter((q) => Number(quizAnswers[q.id]) === Number(q.ans)).length;
@@ -1588,6 +1643,8 @@
           if (score >= 80) launchConfetti();
           render(m);
         });
+        const iaBtn = m.querySelector("#qb-to-ia");
+        if (iaBtn) iaBtn.addEventListener("click", () => { stopQuizTimer(); openItemAnalysisModal(); });
         const saveBtn = m.querySelector("#qb-save-score");
         if (saveBtn) saveBtn.addEventListener("click", () => {
           const st = bridge.getState();
@@ -1609,7 +1666,9 @@
           bridge.toast(`Nilai ${score} (${student.name}) disimpan ke Rekap Nilai!`);
         });
       } else {
-        m.querySelector("#qb-mode-quiz").addEventListener("click", () => { mode = "quiz"; quizAnswers = {}; quizSubmitted = false; render(m); });
+        m.querySelector("#qb-mode-quiz").addEventListener("click", () => {
+          mode = "quiz"; quizAnswers = {}; quizSubmitted = false; quizSecLeft = quizLimitMin * 60; render(m);
+        });
         m.querySelector("#qb-print-ab").addEventListener("click", () => {
           if (!pgList.length) { bridge.toast("Tidak ada soal PG pada filter ini."); return; }
           const pA = buildPacketHtml("A", pgList, esList);
@@ -1663,6 +1722,28 @@
       }
     };
     bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
+  async function downloadExcelImportTemplate(kind) {
+    const bridge = B();
+    await bridge.loadScriptOnce("lib/xlsx.full.min.js");
+    const XLSX = window.XLSX;
+    if (!XLSX) { bridge.toast("Gagal memuat modul Excel."); return; }
+    const aoa = kind === "scores"
+      ? [
+          ["Nama Lengkap", "NISN", "JK", "Kelas/Rombel", "Nilai Akhir"],
+          ["Ahmad Fajar Ramadhan", "0123456001", "L", "VII-A", 88],
+          ["Aulia Rahmawati", "0123456002", "P", "VII-A", 92]
+        ]
+      : [
+          ["NISN", "Nama Lengkap", "JK (L/P)", "Kelas/Rombel"],
+          ["0123456010", "Bima Sakti Putra", "L", "VII-A"],
+          ["0123456011", "Citra Kirana Dewi", "P", "VII-A"]
+        ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), kind === "scores" ? "Template Nilai" : "Template Siswa");
+    XLSX.writeFile(wb, `Template_${kind === "scores" ? "Nilai" : "Siswa_Dapodik"}_SiAdmin.xlsx`);
+    bridge.toast(`Template Excel ${kind === "scores" ? "Nilai" : "Siswa Dapodik"} diunduh.`);
   }
 
   /* ==================== 8C. IMPOR EXCEL MASTER (.XLSX / .XLS) ROMBEL & NILAI ==================== */
@@ -1731,11 +1812,15 @@
           </table>
         </div>` : `<div class="empty-state"><p style="font-size:0.8rem;">Pilih berkas Excel (.xlsx / .xls) Anda untuk melihat pratinjau otomatis.</p></div>`}
         <div class="card-row">
-          <button type="button" class="btn btn-outline btn-sm" id="ix-close">Tutup</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="ix-close">Tutup</button>
+            <button type="button" class="btn btn-outline btn-sm" id="ix-tpl">Unduh Template Siap Isi (.xlsx)</button>
+          </div>
           ${dataRows.length ? `<button type="button" class="btn btn-primary btn-sm" id="ix-apply">Impor ${dataRows.length} Baris Sekarang</button>` : ""}
         </div>`;
 
       m.querySelector("#ix-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#ix-tpl").addEventListener("click", () => downloadExcelImportTemplate(targetMode));
       m.querySelector("#ix-mode").addEventListener("change", (ev) => { targetMode = ev.target.value; render(m); });
       m.querySelector("#ix-file").addEventListener("change", async (ev) => {
         const f = ev.target.files[0];
@@ -3391,6 +3476,7 @@
     triggerScheduleBrowserReminder,
     openDapodikEraporCsvModal,
     openPresentationModeModal,
+    downloadExcelImportTemplate,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,

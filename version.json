@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.9.0",
-  "build": 32,
-  "swVersion": "siadmin-bi-smp-v32",
+  "version": "3.10.0",
+  "build": 33,
+  "swVersion": "siadmin-bi-smp-v33",
   "releasedAt": "2027-01-02",
-  "notes": "Ekspor CSV Siap Unggah Dapodik & e-Rapor (Nilai, Deskripsi P5 & Rekap Presensi ber-NISN), Mode Presentasi Mengajar Layar Penuh (Slide/Focus Mode LCD + Timer) dari 18 Modul Ajar, serta sinkronisasi Parade Foto Sinar Mitra paling atas Halaman Utama lintas ekosistem.",
+  "notes": "Unduh Template Excel Siswa Dapodik siap isi, Rekap Kokurikuler Literasi/GLS/Mading/Ekskul/Prestasi di Portofolio Siswa PDF, serta Timer Proktor & auto-kumpul pada Kuis Bank Soal Modul.",
   "history": [
+    {
+      "version": "3.10.0",
+      "build": 33,
+      "date": "2027-01-02",
+      "notes": "Template Excel Siswa Dapodik & Nilai siap isi (.xlsx), penyatuan ranah Kokurikuler (GLS, Mading, Ekskul & Prestasi BI) ke Portofolio Digital Siswa PDF, serta Timer Proktor (10/15/30m + auto-kumpul) pada Kuis Bank Soal Modul."
+    },
     {
       "version": "3.9.0",
       "build": 32,
