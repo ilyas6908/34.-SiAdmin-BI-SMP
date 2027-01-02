@@ -1,27 +1,37 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark" data-font="normal">
+<html lang="id" data-theme="dark" data-font="normal" data-accent="gold">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>SiAdmin BI SMP — Administrasi Guru Bahasa Indonesia</title>
-  <meta name="description" content="Ruang Kerja Administrasi Guru Bahasa Indonesia SMP (Kurikulum Merdeka Fase D) untuk Kelas 7, 8, dan 9 dengan penyimpanan lokal, cadangan JSON, dan cetak PDF resmi SMPN 1 Gondang." />
-  <link rel="icon" type="image/jpeg" href="web-assets/ic_siadmin_mark.jpg" />
-  <link rel="manifest" href="manifest.webmanifest" />
+  <title>SiAdmin BI SMP — Administrasi Guru Bahasa Indonesia Deep Learning</title>
+  <meta name="description" content="Ruang Kerja Administrasi Guru Bahasa Indonesia SMP (Kurikulum Merdeka Deep Learning Fase D) Kelas 7, 8 & 9: 33 Perangkat Nyata, Jurnal, Nilai, Koreksi LJK Presisi, Kalender Agenda, Ekspor Excel & Cetak PDF Resmi SMPN 1 Gondang." />
   <meta name="theme-color" content="#07111F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SiAdmin BI" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/mitra-showcase.css" />
   <style>
+    @property --magic-angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+
     :root {
       --ink-blue: #1B365D;
-      --ink-blue-deep: #12243F;
+      --ink-blue-deep: #0E1D34;
       --ink-blue-divider: #2D4F7C;
       --pill-active-bg: #1F3D66;
       --pill-active-border: #8C7743;
       --pill-active-text: #F6EBD0;
       --pill-inactive-text: #B9C8DC;
       --gold: #E0C06E;
-      --gold-container: #F6EBD0;
       --ready-bg: #154E38;
       --ready-fg: #7FD1AE;
       --draft-bg: #4D3A11;
@@ -29,13 +39,15 @@
       --danger-bg: #601410;
       --danger-fg: #F2B8B5;
       --font-scale: 1;
+      --accent-glow: rgba(45, 212, 191, 0.25);
     }
 
     html[data-theme="dark"] {
       --bg: #07111F;
-      --surface: #0E1B2E;
+      --surface: rgba(14, 27, 46, 0.9);
+      --surface-solid: #0E1B2E;
       --surface-variant: #162842;
-      --border: #2B4364;
+      --border: rgba(43, 67, 100, 0.9);
       --text: #F4EFE6;
       --text-muted: #BAC6D6;
       --primary: #AAC7F0;
@@ -44,12 +56,14 @@
       --secondary: #E0C06E;
       --chip-active-bg: #1F3D66;
       --chip-active-fg: #F6EBD0;
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      --glass: rgba(14, 27, 46, 0.72);
     }
 
     html[data-theme="light"] {
       --bg: #FAF6EE;
-      --surface: #FFFDF9;
+      --surface: rgba(255, 253, 249, 0.94);
+      --surface-solid: #FFFDF9;
       --surface-variant: #F1EADE;
       --border: #DDD4C2;
       --text: #1E2430;
@@ -66,12 +80,23 @@
       --draft-fg: #8C5808;
       --danger-bg: #F9DEDC;
       --danger-fg: #B3261E;
-      --shadow: 0 6px 20px rgba(18, 36, 63, 0.08);
+      --shadow: 0 8px 24px rgba(18, 36, 63, 0.08);
+      --glass: rgba(255, 253, 249, 0.8);
     }
 
+    /* Accent Color Switcher (Pilar 4 & 25) */
+    html[data-accent="teal"] { --secondary: #2DD4BF; --pill-active-border: #0D9488; --accent-glow: rgba(45,212,191,0.32); }
+    html[data-accent="emerald"] { --secondary: #34D399; --pill-active-border: #059669; --accent-glow: rgba(52,211,153,0.32); }
+    html[data-accent="indigo"] { --secondary: #818CF8; --pill-active-border: #4F46E5; --accent-glow: rgba(129,140,248,0.32); }
+    html[data-accent="rose"] { --secondary: #FB7185; --pill-active-border: #E11D48; --accent-glow: rgba(251,113,133,0.32); }
+    html[data-theme="light"][data-accent="teal"] { --primary: #0F766E; --secondary: #0D9488; }
+    html[data-theme="light"][data-accent="emerald"] { --primary: #047857; --secondary: #059669; }
+    html[data-theme="light"][data-accent="indigo"] { --primary: #3730A3; --secondary: #4F46E5; }
+    html[data-theme="light"][data-accent="rose"] { --primary: #9F1239; --secondary: #E11D48; }
+
     html[data-font="normal"] { --font-scale: 1; }
-    html[data-font="large"] { --font-scale: 1.1; }
-    html[data-font="extra"] { --font-scale: 1.2; }
+    html[data-font="large"] { --font-scale: 1.09; }
+    html[data-font="extra"] { --font-scale: 1.18; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { font-size: calc(15px * var(--font-scale)); scroll-behavior: smooth; }
@@ -83,23 +108,97 @@
       min-height: 100vh;
       overflow-x: hidden;
     }
-
     .hidden { display: none !important; }
 
-    /* ================= LOGIN / WELCOME SCREEN (EXACT MATCH TO PHOTO) ================= */
+    /* Pilar 1: Linear Magic Border */
+    .magic-card {
+      position: relative;
+      border-radius: 20px;
+      padding: 1.5px;
+      background: conic-gradient(from var(--magic-angle), rgba(45,212,191,0.12), var(--secondary), #38BDF8, rgba(224,192,110,0.9), rgba(45,212,191,0.12));
+      animation: magicSpin 5.5s linear infinite;
+      box-shadow: var(--shadow);
+    }
+    .magic-card-inner {
+      background: #071019;
+      color: #F4EFE6;
+      border-radius: 18.5px;
+      padding: 16px 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .magic-card-inner::after {
+      content: "";
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 180px; height: 180px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    @keyframes magicSpin { to { --magic-angle: 360deg; } }
+
+    /* Pilar 2: Gradient Text Effect */
+    .gradient-text {
+      background: linear-gradient(120deg, #F6EBD0, #2DD4BF, #60A5FA, #E0C06E, #F6EBD0);
+      background-size: 260% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: gradShift 7s ease infinite;
+    }
+    html[data-theme="light"] .gradient-text.on-light {
+      background: linear-gradient(120deg, #1B365D, #0D9488, #2563EB, #9C7A2C, #1B365D);
+      background-size: 260% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    @keyframes gradShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    /* Pilar 3: Hero Typing Cursor */
+    .typing-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.05em;
+      background: var(--secondary);
+      margin-left: 3px;
+      vertical-align: -2px;
+      animation: blinkCursor 0.9s steps(2, start) infinite;
+    }
+    @keyframes blinkCursor { 50% { opacity: 0; } }
+
+    /* Pilar 6: Avatar Initials Generator */
+    .avatar-initials {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0D9488, #1B365D);
+      color: #FAF6EE;
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: grid;
+      place-items: center;
+      border: 1.5px solid rgba(224,192,110,0.65);
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+
+    /* ================= WELCOME / AUTH SCREEN ================= */
     #auth-screen {
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       background: var(--bg);
-      padding-bottom: 118px;
+      padding-bottom: 135px;
     }
     .auth-scroll {
       flex: 1;
       width: 100%;
-      max-width: 560px;
+      max-width: 680px;
       margin: 0 auto;
-      padding: 20px 20px 28px;
+      padding: 20px 18px 28px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -110,144 +209,173 @@
       width: 100%;
       border-radius: 24px;
       overflow: hidden;
-      background: var(--ink-blue-deep);
-      aspect-ratio: 16 / 9;
+      background: #071019;
+      min-height: 215px;
       box-shadow: var(--shadow);
-      border: 1px solid rgba(170, 199, 240, 0.16);
+      border: 1px solid rgba(170, 199, 240, 0.18);
     }
     .hero-banner img.hero-bg {
       position: absolute;
       inset: 0;
-      width: 100%;
-      height: 100%;
+      width: 100%; height: 100%;
       object-fit: cover;
+      opacity: 0.48;
     }
     .hero-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, rgba(18, 36, 63, 0.96) 0%, rgba(27, 54, 93, 0.84) 56%, rgba(18, 36, 63, 0.08) 100%);
+      background: radial-gradient(circle at 92% 12%, rgba(45, 212, 191, 0.28), transparent 44%),
+                  linear-gradient(100deg, rgba(7, 16, 25, 0.96) 0%, rgba(18, 36, 63, 0.88) 58%, rgba(7, 16, 25, 0.35) 100%);
     }
     .hero-content {
       position: relative;
       z-index: 2;
-      height: 100%;
-      width: 72%;
-      padding: 18px 20px;
+      padding: 20px 22px;
       display: flex;
       flex-direction: column;
       justify-content: center;
       gap: 8px;
+      max-width: 92%;
     }
+    .hero-app-row { display: flex; align-items: center; gap: 12px; }
     .hero-app-icon {
-      width: 52px;
-      height: 52px;
+      width: 52px; height: 52px;
       border-radius: 14px;
       overflow: hidden;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-      border: 1px solid rgba(246, 235, 208, 0.3);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+      border: 1px solid rgba(246, 235, 208, 0.35);
       flex-shrink: 0;
     }
     .hero-app-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .hero-content h1 {
       font-family: "Playfair Display", Georgia, serif;
-      font-size: 1.65rem;
+      font-size: clamp(1.38rem, 3.2vw, 1.9rem);
       line-height: 1.15;
-      color: #FAF6EE;
     }
-    .hero-content p {
+    .hero-typing-line {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: #7FD1AE;
+      min-height: 1.35em;
+    }
+    .hero-content p.hero-sub {
       font-size: 0.78rem;
-      color: #F6EBD0;
-      line-height: 1.35;
+      color: #D7E3F4;
+      line-height: 1.4;
     }
     .auth-heading {
       font-family: "Playfair Display", Georgia, serif;
-      font-size: 1.45rem;
-      font-weight: 600;
-      line-height: 1.25;
+      font-size: clamp(1.35rem, 3vw, 1.7rem);
+      font-weight: 700;
+      line-height: 1.24;
       text-align: center;
-      color: var(--text);
-      margin-top: 2px;
     }
     .auth-sub {
       text-align: center;
       font-size: 0.86rem;
       color: var(--text-muted);
-      max-width: 440px;
+      max-width: 520px;
     }
-    .auth-features { width: 100%; display: grid; gap: 11px; }
+    .auth-features { width: 100%; display: grid; gap: 10px; }
+    @media (min-width: 640px) { .auth-features { grid-template-columns: repeat(3, 1fr); } }
     .auth-feature-card {
-      background: var(--surface);
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 13px 14px;
       display: flex;
-      align-items: center;
-      gap: 12px;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
     }
+    .auth-feature-card:hover { transform: translateY(-2px); border-color: var(--secondary); }
     .auth-feature-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
+      width: 38px; height: 38px;
+      border-radius: 12px;
       background: var(--primary-container);
       color: var(--primary);
       display: grid;
       place-items: center;
-      flex-shrink: 0;
     }
-    .auth-feature-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .auth-feature-card h3 { font-size: 0.9rem; font-weight: 600; color: var(--text); }
-    .auth-feature-card p { font-size: 0.78rem; color: var(--text-muted); line-height: 1.35; }
+    .auth-feature-icon svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .auth-feature-card h3 { font-size: 0.88rem; font-weight: 700; color: var(--text); }
+    .auth-feature-card p { font-size: 0.76rem; color: var(--text-muted); line-height: 1.38; }
+
+    .auth-cta-row { width: 100%; display: grid; gap: 10px; }
+    @media (min-width: 540px) { .auth-cta-row { grid-template-columns: 1.5fr 1fr; } }
     .auth-cta {
       width: 100%;
-      min-height: 54px;
+      min-height: 52px;
       border: none;
       border-radius: 14px;
-      background: var(--primary);
+      background: linear-gradient(135deg, var(--primary), #274C82);
       color: var(--on-primary);
       font-family: inherit;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 9px;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-      margin-top: 6px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+      transition: transform 0.16s ease, filter 0.16s ease;
     }
-    .auth-cta:hover { filter: brightness(1.06); }
-    .auth-cta svg { width: 22px; height: 22px; fill: currentColor; }
-    .auth-note { font-size: 0.76rem; color: var(--text-muted); text-align: center; }
+    .auth-cta:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    .auth-cta-pub {
+      min-height: 52px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: border-color 0.16s ease;
+    }
+    .auth-cta-pub:hover { border-color: var(--secondary); }
+    .auth-note { font-size: 0.75rem; color: var(--text-muted); text-align: center; }
 
     /* ================= APP SHELL ================= */
     #app-shell {
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      padding-bottom: 185px;
+      padding-bottom: 196px;
     }
     .topbar {
       position: sticky;
       top: 0;
       z-index: 25;
-      background: var(--surface);
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
     }
     .topbar-inner {
-      max-width: 960px;
+      max-width: 1040px;
       margin: 0 auto;
-      padding: 12px 16px;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-    .topbar-title h2 { font-size: 1.15rem; font-weight: 700; color: var(--primary); line-height: 1.2; }
-    .topbar-title span { font-size: 0.74rem; color: var(--text-muted); }
-    .topbar-actions { display: flex; align-items: center; gap: 6px; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-title { min-width: 0; }
+    .topbar-title h2 { font-size: 1.06rem; font-weight: 800; color: var(--primary); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-title span { font-size: 0.72rem; color: var(--text-muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .icon-btn {
-      width: 44px;
-      height: 44px;
+      position: relative;
+      width: 42px; height: 42px;
       border-radius: 12px;
       border: 1px solid transparent;
       background: transparent;
@@ -255,34 +383,114 @@
       display: grid;
       place-items: center;
       cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
     }
-    .icon-btn:hover { background: var(--surface-variant); }
-    .icon-btn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-btn:hover { background: var(--surface-variant); border-color: var(--border); }
+    .icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Pulsing red notification badge (Pilar 8) */
+    .pulse-badge {
+      position: absolute;
+      top: 4px; right: 4px;
+      min-width: 18px; height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #EF4444;
+      color: #FFFFFF;
+      font-size: 0.62rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75);
+      animation: badgePulse 1.8s infinite;
+    }
+    @keyframes badgePulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
+      70% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      background: rgba(21, 78, 56, 0.45);
+      color: #7FD1AE;
+      border: 1px solid rgba(127, 209, 174, 0.35);
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #22C55E;
+      animation: liveBlink 1.6s ease-in-out infinite;
+    }
+    @keyframes liveBlink { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.8); } }
+
+    .pub-banner {
+      background: linear-gradient(90deg, #1E3A8A, #0F766E);
+      color: #FFFFFF;
+      padding: 7px 14px;
+      font-size: 0.76rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
 
     main#app-main {
       flex: 1;
       width: 100%;
-      max-width: 960px;
+      max-width: 1040px;
       margin: 0 auto;
-      padding: 14px 16px 24px;
+      padding: 14px 14px 28px;
     }
     .tab-pane { display: flex; flex-direction: column; gap: 14px; }
 
-    /* Cards & Controls */
+    /* Cards, Bento & Glassmorphism (Pilar 12) */
     .card {
-      background: var(--surface);
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      box-shadow: var(--shadow);
     }
     .card-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    /* Editorial Mix 2 Columns (Pilar 5) */
+    .editorial-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 720px) { .editorial-grid { grid-template-columns: 1.45fr 1fr; } }
+    .editorial-serif { font-family: "Playfair Display", Georgia, serif; font-size: 1.25rem; font-weight: 700; line-height: 1.22; }
+    .mono-panel {
+      background: rgba(7, 16, 25, 0.85);
+      color: #A7F3D0;
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      border-radius: 14px;
+      padding: 12px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      line-height: 1.55;
+    }
+    html[data-theme="light"] .mono-panel {
+      background: #0F172A;
+      color: #5EEAD4;
+    }
+
+    /* Bento KPI Grid + Sparklines (Pilar 17) */
     .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     @media (min-width: 720px) { .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .kpi-card {
-      background: var(--surface);
+      background: var(--glass);
+      backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 13px 14px;
@@ -290,17 +498,62 @@
       text-align: left;
       color: var(--text);
       font-family: inherit;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
-    .kpi-card:hover { border-color: var(--primary); }
-    .kpi-val { font-size: 1.45rem; font-weight: 700; color: var(--primary); font-family: "JetBrains Mono", monospace; }
-    .kpi-label { font-size: 0.78rem; font-weight: 600; margin-top: 2px; }
+    .kpi-card:hover { transform: translateY(-2px); border-color: var(--secondary); box-shadow: 0 10px 24px rgba(0,0,0,0.2); }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .kpi-val { font-size: 1.5rem; font-weight: 800; color: var(--primary); font-family: "JetBrains Mono", monospace; }
+    .kpi-label { font-size: 0.78rem; font-weight: 700; }
     .kpi-sub { font-size: 0.7rem; color: var(--text-muted); }
+    .kpi-spark { width: 56px; height: 22px; flex-shrink: 0; }
+
+    /* Pilar 8: Calendar Grid 1 Bulan Interaktif */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .cal-dow {
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 4px 0;
+    }
+    .cal-cell {
+      min-height: 44px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .cal-cell:hover { border-color: var(--secondary); transform: scale(1.03); }
+    .cal-cell.is-empty { opacity: 0.25; cursor: default; pointer-events: none; }
+    .cal-cell.is-today { border-color: var(--secondary); background: var(--primary-container); color: var(--primary); font-weight: 800; }
+    .cal-cell.is-selected { outline: 2px solid var(--secondary); }
+    .cal-dots { display: flex; gap: 3px; height: 5px; }
+    .cal-dot { width: 5px; height: 5px; border-radius: 50%; background: #EF4444; }
+    .cal-dot.ok { background: #22C55E; }
 
     .h-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
     .h-scroll::-webkit-scrollbar { height: 4px; }
     .chip {
       border: 1px solid var(--border);
-      background: var(--surface);
+      background: var(--surface-solid);
       color: var(--text);
       font-family: inherit;
       font-size: 0.78rem;
@@ -313,7 +566,9 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      transition: all 0.16s ease;
     }
+    .chip:hover { border-color: var(--secondary); }
     .chip.active { background: var(--chip-active-bg); border-color: var(--pill-active-border); color: var(--chip-active-fg); }
 
     .btn {
@@ -329,9 +584,13 @@
       font-weight: 600;
       cursor: pointer;
       border: 1px solid transparent;
+      transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease;
     }
+    .btn:active { transform: scale(0.97); }
     .btn-primary { background: var(--primary); color: var(--on-primary); }
+    .btn-primary:hover { filter: brightness(1.08); }
     .btn-outline { background: transparent; color: var(--primary); border-color: var(--border); }
+    .btn-outline:hover { border-color: var(--secondary); background: var(--surface-variant); }
     .btn-danger { background: var(--danger-bg); color: var(--danger-fg); }
     .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 0.76rem; }
 
@@ -351,14 +610,16 @@
 
     .item-list { display: grid; gap: 10px; }
     .item-card {
-      background: var(--surface);
+      background: var(--surface-solid);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
       gap: 6px;
+      transition: border-color 0.16s ease, transform 0.16s ease;
     }
+    .item-card:hover { border-color: var(--secondary); }
     .item-card h4 { font-size: 0.92rem; color: var(--text); }
     .item-card p { font-size: 0.79rem; color: var(--text-muted); }
 
@@ -381,6 +642,7 @@
       min-height: 40px;
       border-radius: 9px;
       cursor: pointer;
+      transition: all 0.16s ease;
     }
     .seg-btn.active { background: var(--chip-active-bg); color: var(--chip-active-fg); }
 
@@ -399,7 +661,28 @@
     .form-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
     @media (min-width: 640px) { .form-grid.cols-2 { grid-template-columns: 1fr 1fr; } }
 
-    /* Kop Surat Preview */
+    /* Empty State & Skeleton */
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-muted);
+    }
+    .skeleton-shimmer {
+      height: 64px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, var(--surface-variant) 25%, rgba(170,199,240,0.12) 50%, var(--surface-variant) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* Kop Surat Preview (2 Baris + Opsional SK) */
     .kop-preview {
       background: #FFFFFF;
       color: #1E2430;
@@ -414,14 +697,9 @@
       border-bottom: 3px double #1B365D;
     }
     .kop-preview img { width: 46px; height: 46px; object-fit: contain; }
-    .kop-preview .kop-gov { font-size: 0.68rem; font-family: "Playfair Display", Georgia, serif; color: #12243F; }
-    .kop-preview .kop-dept { font-size: 0.74rem; font-weight: 700; font-family: "Playfair Display", Georgia, serif; color: #12243F; }
-    .kop-preview .kop-school { font-size: 0.96rem; font-weight: 700; font-family: "Playfair Display", Georgia, serif; color: #1B365D; }
+    .kop-preview .kop-line1 { font-size: 0.72rem; font-weight: 700; font-family: "Playfair Display", Georgia, serif; color: #12243F; }
+    .kop-preview .kop-line2 { font-size: 0.96rem; font-weight: 700; font-family: "Playfair Display", Georgia, serif; color: #1B365D; }
     .kop-preview .kop-addr { font-size: 0.63rem; color: #4A5568; }
-    .kop-placeholder {
-      width: 44px; height: 44px; border: 1px dashed #9AA5B1; border-radius: 8px;
-      display: grid; place-items: center; font-size: 0.56rem; color: #64748B;
-    }
 
     /* Attendance row */
     .att-btn {
@@ -434,7 +712,74 @@
     .att-btn.active-I { background: var(--primary-container); color: var(--primary); border-color: var(--primary); }
     .att-btn.active-A { background: var(--danger-bg); color: var(--danger-fg); border-color: var(--danger-fg); }
 
-    /* ================= BOTTOM SHELL (EXACT PAKETAPLIKASI.MD) ================= */
+    /* Pilar 7: Floating WhatsApp CTA */
+    .wa-float-wrap {
+      position: fixed;
+      right: 16px;
+      bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .wa-bubble {
+      width: min(280px, calc(100vw - 32px));
+      background: var(--surface-solid);
+      color: var(--text);
+      border: 1px solid rgba(37, 211, 102, 0.45);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.35);
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .wa-fab {
+      position: relative;
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      border: none;
+      background: #25D366;
+      color: #FFFFFF;
+      box-shadow: 0 8px 22px rgba(37, 211, 102, 0.42);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.16s ease;
+    }
+    .wa-fab:hover { transform: scale(1.06); }
+    .wa-fab svg { width: 26px; height: 26px; fill: currentColor; }
+
+    /* Pilar 10: Smart Floating Menu Tooltip Engine (.sim-hover-tip) */
+    .sim-hover-tip {
+      position: fixed;
+      z-index: 15000;
+      max-width: 260px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      line-height: 1.35;
+      pointer-events: none;
+      background: #0F172A;
+      color: #F8FAFC;
+      border: 1px solid rgba(45, 212, 191, 0.38);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    html[data-theme="light"] .sim-hover-tip {
+      background: #FFFFFF;
+      color: #0F172A;
+      border-color: rgba(27, 54, 93, 0.28);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+    }
+    .sim-hover-tip.is-visible { opacity: 1; transform: translateY(0); }
+
+    /* ================= BOTTOM SHELL (5-SLOT PILL + BUILD + FOOTER) ================= */
     .bottom-shell {
       position: fixed;
       left: 0; right: 0; bottom: 0;
@@ -446,10 +791,10 @@
     .pill-nav-bar {
       background: var(--ink-blue-deep);
       border-top: 1px solid var(--ink-blue-divider);
-      padding: 7px 8px;
+      padding: 6px 8px;
     }
     .pill-nav-inner {
-      max-width: 720px;
+      max-width: 760px;
       margin: 0 auto;
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -463,8 +808,8 @@
       font-family: inherit;
       font-size: 0.68rem;
       font-weight: 500;
-      min-height: 52px;
-      padding: 6px 3px;
+      min-height: 50px;
+      padding: 5px 3px;
       border-radius: 16px;
       display: flex;
       flex-direction: column;
@@ -472,6 +817,7 @@
       justify-content: center;
       gap: 3px;
       cursor: pointer;
+      transition: all 0.16s ease;
     }
     .pill-nav-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
     .pill-nav-item.active {
@@ -484,8 +830,8 @@
       background: #4E3C12;
       color: #F6EBD0;
       border-top: 1px solid #8C7743;
-      padding: 6px 12px;
-      font-size: 0.7rem;
+      padding: 5px 12px;
+      font-size: 0.69rem;
       cursor: pointer;
     }
     .app-build-strip-inner {
@@ -496,131 +842,159 @@
     footer.app-footer {
       background: var(--ink-blue-deep);
       border-top: 1px solid rgba(45, 79, 124, 0.7);
-      padding: 9px 12px;
+      padding: 7px 12px;
       text-align: center;
     }
     .app-footer-inner {
       max-width: 960px; margin: 0 auto;
       display: flex; flex-direction: column; align-items: center; gap: 2px;
     }
-    .footer-title-line { font-size: 0.74rem; font-weight: 700; color: #F6EBD0; }
-    .footer-meta-line { font-size: 0.63rem; color: #B9C8DC; }
+    .footer-title-line { font-size: 0.73rem; font-weight: 700; color: #F6EBD0; }
+    .footer-meta-line { font-size: 0.62rem; color: #B9C8DC; }
     .footer-update-pill {
-      margin-top: 4px;
+      margin-top: 3px;
       border: 1px solid var(--pill-active-border);
       background: var(--pill-active-bg);
       color: #F6EBD0;
       border-radius: 999px;
-      padding: 5px 14px;
+      padding: 4px 13px;
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       font-weight: 600;
       cursor: pointer;
     }
 
-    /* ================= MODAL & TOAST ================= */
+    /* ================= MODAL, COMMAND PALETTE, SPOTLIGHT & TOAST ================= */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 80;
-      background: rgba(5, 12, 24, 0.72);
+      background: rgba(5, 12, 24, 0.74);
+      backdrop-filter: blur(4px);
       display: none; align-items: center; justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
-      background: var(--surface);
+      background: var(--surface-solid);
       border: 1px solid var(--border);
       border-radius: 20px;
       width: 100%;
-      max-width: 560px;
-      max-height: 86vh;
+      max-width: 680px;
+      max-height: 88vh;
       overflow-y: auto;
       padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
     }
+    .modal-box.wide { max-width: 880px; }
     .modal-box h3 { font-family: "Playfair Display", Georgia, serif; color: var(--primary); font-size: 1.2rem; }
     .modal-list { padding-left: 18px; font-size: 0.82rem; color: var(--text-muted); display: grid; gap: 6px; }
+
     .toast {
       position: fixed;
       top: 16px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 120;
+      z-index: 16000;
       background: #1B365D;
       color: #FAF6EE;
       border: 1px solid #8C7743;
-      padding: 10px 18px;
+      padding: 9px 16px;
       border-radius: 999px;
       font-size: 0.8rem;
       font-weight: 600;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      max-width: calc(100vw - 24px);
+    }
+    .toast-undo {
+      background: #E0C06E;
+      color: #0E1B2E;
+      border: 0;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
     }
 
-    /* ================= EMBEDDED KOREKSI LJK OVERLAY ================= */
-    .ljk-overlay {
+    /* Spotlight Onboarding Tour */
+    .spotlight-overlay {
       position: fixed;
       inset: 0;
-      z-index: 100;
-      background: #07111F;
+      z-index: 14000;
+      background: rgba(2, 6, 23, 0.7);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 20px;
+    }
+    .spotlight-card {
+      width: min(460px, 100%);
+      background: var(--surface-solid);
+      border: 1.5px solid var(--secondary);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
       display: flex;
       flex-direction: column;
-    }
-    .ljk-overlay-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       gap: 10px;
-      padding: 10px 14px;
-      background: #12243F;
-      border-bottom: 1px solid #2D4F7C;
-      color: #FAF6EE;
     }
-    .ljk-overlay-title {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .ljk-overlay-title strong {
-      font-size: 0.92rem;
-      color: #FAF6EE;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .ljk-overlay-title span {
-      font-size: 0.72rem;
-      color: #E0C06E;
-    }
-    .ljk-overlay-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .ljk-overlay-frame {
-      flex: 1;
-      width: 100%;
-      border: 0;
-      background: #FFFFFF;
+    .spotlight-ring {
+      outline: 3px solid #2DD4BF !important;
+      outline-offset: 4px;
+      position: relative;
+      z-index: 14001 !important;
     }
 
-    /* ================= PRINT DOCUMENT (A4 OFFICIAL PDF) ================= */
+    /* Deep Learning Document Tables inside Viewer */
+    .dl-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    .dl-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .dl-table th, .dl-table td { border-bottom: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    .dl-table th { background: var(--surface-variant); color: var(--primary); font-weight: 700; position: sticky; top: 0; }
+    .dl-pre {
+      white-space: pre-wrap;
+      font-family: inherit;
+      font-size: 0.82rem;
+      line-height: 1.62;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      max-height: 52vh;
+      overflow-y: auto;
+    }
+
+    /* Embedded Koreksi LJK Overlay */
+    .ljk-overlay { position: fixed; inset: 0; z-index: 100; background: #07111F; display: flex; flex-direction: column; }
+    .ljk-overlay-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; background: #12243F; border-bottom: 1px solid #2D4F7C; color: #FAF6EE;
+    }
+    .ljk-overlay-title { display: flex; flex-direction: column; min-width: 0; }
+    .ljk-overlay-title strong { font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ljk-overlay-title span { font-size: 0.72rem; color: #E0C06E; }
+    .ljk-overlay-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .ljk-overlay-frame { flex: 1; width: 100%; border: 0; background: #FFFFFF; }
+
+    /* Print Document (A4 Official PDF) */
     #print-area { display: none; }
     @media print {
       body { background: #FFFFFF !important; color: #000000 !important; }
-      #auth-screen, #app-shell, .bottom-shell, .modal-backdrop, .toast { display: none !important; }
+      #auth-screen, #app-shell, .bottom-shell, .modal-backdrop, .toast, .wa-float-wrap, .sim-hover-tip, .spotlight-overlay { display: none !important; }
       #print-area {
         display: block !important;
-        padding: 18mm 14mm 18mm;
+        padding: 16mm 14mm 20mm;
         font-family: "Plus Jakarta Sans", Arial, sans-serif;
         color: #1E2430;
       }
-      .print-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 11px; }
-      .print-table th, .print-table td { border: 1px solid #999; padding: 6px 8px; text-align: left; }
+      .print-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 10.5px; }
+      .print-table th, .print-table td { border: 1px solid #888; padding: 5px 7px; text-align: left; vertical-align: top; }
       .print-table th { background: #EAEFF6; }
-      .print-sig { display: flex; justify-content: space-between; margin-top: 28px; font-size: 11.5px; }
+      .print-sig { display: flex; justify-content: space-between; margin-top: 26px; font-size: 11px; page-break-inside: avoid; }
       .print-sig > div { width: 44%; }
       .print-footer {
         position: fixed;
@@ -629,91 +1003,116 @@
         padding-top: 4px;
         display: flex;
         justify-content: space-between;
-        font-size: 10px;
+        font-size: 9.5px;
         color: #444;
       }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
 <body>
-  <!-- ================= WELCOME / LOGIN SCREEN (SAMA PERSIS FOTO) ================= -->
+  <!-- ================= WELCOME / FLAGSHIP LANDING SCREEN ================= -->
   <section id="auth-screen">
     <div class="auth-scroll">
       <div class="hero-banner">
         <img class="hero-bg" src="web-assets/img_hero_academic.jpg" alt="Meja belajar Bahasa Indonesia" />
         <div class="hero-overlay"></div>
         <div class="hero-content">
-          <div class="hero-app-icon">
-            <img src="web-assets/ic_siadmin_mark.jpg" alt="Logo SiAdmin BI SMP" />
+          <div class="hero-app-row">
+            <div class="hero-app-icon">
+              <img src="web-assets/ic_siadmin_mark.jpg" alt="Logo SiAdmin BI SMP" />
+            </div>
+            <div>
+              <span class="live-pill"><span class="live-dot"></span> Deep Learning Fase D • v3.0.0</span>
+              <h1 class="gradient-text">SiAdmin BI SMP</h1>
+            </div>
           </div>
-          <h1>SiAdmin BI SMP</h1>
-          <p>Kurikulum Merdeka Fase D<br />Kelas VII • VIII • IX</p>
+          <div class="hero-typing-line"><span id="hero-typing-text">Kurikulum Merdeka Deep Learning Fase D</span><span class="typing-cursor"></span></div>
+          <p class="hero-sub">33 Perangkat Ajar Nyata (CP BSKAP 046/2025, ATP, Prota, Promes, KKTP &amp; 18 Modul Ajar Kelas VII–IX) + Jurnal, Nilai, Koreksi LJK &amp; Cetak Resmi.</p>
         </div>
       </div>
 
-      <h2 class="auth-heading">Ruang Kerja Administrasi Guru<br />Bahasa Indonesia</h2>
-      <p class="auth-sub">
-        Kelola CP/ATP, Prota, Promes, Modul Ajar, Jurnal Mengajar, serta Rekap Nilai siap cetak PDF yang tersinkronisasi aman di semua perangkat Anda.
-      </p>
+      <div class="magic-card" style="width:100%;">
+        <div class="magic-card-inner" style="text-align:center;">
+          <h2 class="auth-heading gradient-text" style="margin-bottom:6px;">Ruang Kerja Administrasi Guru<br />Bahasa Indonesia SMP</h2>
+          <p style="font-size:0.82rem;color:#BAC6D6;">Terintegrasi penuh pendekatan <strong>Mindful, Meaningful &amp; Joyful Learning</strong>, arsip lintas semester/tahun pelajaran, Kalender Agenda interaktif, Ekspor Excel multi-sheet, serta PDF resmi SMPN 1 Gondang.</p>
+        </div>
+      </div>
 
       <div class="auth-features">
         <div class="auth-feature-card">
           <div class="auth-feature-icon">
             <svg viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2Z"/><path d="M22 6a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2Z"/></svg>
           </div>
-          <div>
-            <h3>Perangkat Kelas 7, 8 &amp; 9</h3>
-            <p>Terstruktur per jenjang lengkap dengan templat awal Kurikulum Merdeka.</p>
-          </div>
+          <h3>33 Perangkat Deep Learning</h3>
+          <p>CP, ATP, Prota, Promes, KKTP &amp; 18 Modul Ajar Kelas VII, VIII, IX siap baca, edit, cetak PDF &amp; Excel.</p>
         </div>
         <div class="auth-feature-card">
           <div class="auth-feature-icon">
             <svg viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9 13 2 2 4-4"/></svg>
           </div>
-          <div>
-            <h3>Sinkron Multi-Perangkat</h3>
-            <p>Masuk dari ponsel, tablet, atau laptop; cadangan JSON kompatibel Android &amp; Web.</p>
-          </div>
+          <h3>Lintas Periode &amp; Offline PWA</h3>
+          <p>Arsip aman per Semester &amp; Tahun Pelajaran, sinkron Firebase/JSON Android &amp; instalasi PWA multi-device.</p>
         </div>
         <div class="auth-feature-card">
           <div class="auth-feature-icon">
             <svg viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           </div>
-          <div>
-            <h3>Siap Cetak PDF Resmi</h3>
-            <p>Kop sekolah, logo Kabupaten/Sekolah, tanda tangan kepsek, dan footer otomatis.</p>
-          </div>
+          <h3>LJK Presisi &amp; Cetak Resmi</h3>
+          <p>Koreksi LJK optik, Kop Surat 2 baris, tanda tangan pejabat, footer instansi &amp; ekspor `.xlsx`.</p>
         </div>
       </div>
 
-      <button type="button" class="auth-cta" id="btn-enter-app">
-        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 14.2a7.6 7.6 0 0 1-6.2-3.2c.04-2.06 4.14-3.2 6.2-3.2s6.16 1.14 6.2 3.2A7.6 7.6 0 0 1 12 20.2Z"/></svg>
-        <span>Masuk ke Ruang Kerja Guru</span>
-      </button>
-      <p class="auth-note">Tersimpan otomatis di perangkat ini &amp; dapat diekspor ke cadangan JSON.</p>
+      <div class="auth-cta-row">
+        <button type="button" class="auth-cta" id="btn-enter-app" data-tip="Masuk ke Ruang Kerja Guru SiAdmin BI SMP">
+          <svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:currentColor;"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm0 14.2a7.6 7.6 0 0 1-6.2-3.2c.04-2.06 4.14-3.2 6.2-3.2s6.16 1.14 6.2 3.2A7.6 7.6 0 0 1 12 20.2Z"/></svg>
+          <span>Masuk ke Ruang Kerja Guru</span>
+        </button>
+        <button type="button" class="auth-cta-pub" id="btn-enter-public" data-tip="Buka dalam Mode Baca Publik (tanpa edit)">
+          <span>Mode Baca Publik</span>
+        </button>
+      </div>
+      <p class="auth-note">Tersimpan otomatis per periode di perangkat &amp; mendukung cadangan JSON / Firebase Cloud.</p>
     </div>
   </section>
 
   <!-- ================= ACTIVE WORKSPACE SHELL ================= -->
   <div id="app-shell" class="hidden">
+    <div id="public-mode-bar" class="pub-banner hidden">
+      <span><strong>Mode Baca Publik (?mode=publik)</strong> — Tampilan hanya-baca untuk Kepala Sekolah, Pengawas &amp; Tamu.</span>
+      <button type="button" class="btn btn-sm" id="btn-exit-public" style="background:#FFF;color:#0F172A;min-height:28px;padding:3px 10px;">Masuk Mode Edit</button>
+    </div>
     <header class="topbar">
       <div class="topbar-inner">
-        <div class="topbar-title">
-          <h2 id="topbar-heading">SiAdmin BI SMP</h2>
-          <span id="topbar-subtitle">Bahasa Indonesia • Kurikulum Merdeka</span>
+        <div class="topbar-left">
+          <div class="avatar-initials" id="topbar-avatar" data-tip="Inisial Guru Aktif">IL</div>
+          <div class="topbar-title">
+            <h2 id="topbar-heading">SiAdmin BI SMP</h2>
+            <span id="topbar-subtitle">Bahasa Indonesia • Deep Learning Fase D</span>
+          </div>
         </div>
         <div class="topbar-actions">
-          <button type="button" class="icon-btn" id="btn-topbar-search" title="Pencarian Cepat Lintas Modul" aria-label="Pencarian Cepat">
+          <button type="button" class="icon-btn" id="btn-topbar-search" data-tip="Command Palette & Pencarian AI (Ctrl+K)" aria-label="Pencarian Cepat">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           </button>
-          <button type="button" class="icon-btn" id="btn-topbar-tools" title="Semua Alat SiAdmin" aria-label="Semua Alat">
+          <button type="button" class="icon-btn" id="btn-topbar-bell" data-tip="Notifikasi Agenda Kalender & Tenggat" aria-label="Notifikasi Agenda">
+            <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span class="pulse-badge hidden" id="topbar-bell-badge">0</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-topbar-tools" data-tip="Semua Alat SiAdmin (25+ Modul)" aria-label="Semua Alat">
             <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>
           </button>
-          <button type="button" class="icon-btn" id="btn-topbar-theme" title="Ganti Mode Gelap / Terang" aria-label="Ganti Mode Tema">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <button type="button" class="icon-btn" id="btn-topbar-guide" data-tip="Petunjuk Penggunaan & Pintasan (Guide)" aria-label="Petunjuk">
+            <svg viewBox="0 0 24 24"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="12" r="10"/><path d="M12 17h.01"/></svg>
           </button>
-          <button type="button" class="icon-btn" id="btn-topbar-release" title="Riwayat Versi &amp; Build" aria-label="Riwayat Versi">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <button type="button" class="icon-btn" id="btn-topbar-theme" data-tip="Ganti Mode Gelap / Terang" aria-label="Ganti Mode Tema">
+            <svg id="theme-toggle-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-topbar-release" data-tip="Riwayat Versi & Pembaruan" aria-label="Riwayat Versi">
+            <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
           </button>
         </div>
       </div>
@@ -721,27 +1120,46 @@
     <main id="app-main"></main>
   </div>
 
-  <!-- ================= FIXED BOTTOM SHELL (PAKETAPLIKASI.MD) ================= -->
+  <!-- ================= FLOATING WHATSAPP CTA (PILAR 7 & 8) ================= -->
+  <div class="wa-float-wrap" id="wa-float-wrap">
+    <div class="wa-bubble hidden" id="wa-bubble">
+      <div class="card-row">
+        <strong>Asisten &amp; Agenda WA</strong>
+        <button type="button" class="btn btn-outline btn-sm" id="wa-bubble-close" style="min-height:26px;padding:2px 8px;">&times;</button>
+      </div>
+      <p id="wa-bubble-summary" style="color:var(--text-muted);font-size:0.75rem;">Siap kirim rekap agenda &amp; konsultasi administrasi Bahasa Indonesia SMP.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary btn-sm" id="wa-send-btn" style="background:#25D366;color:#052E16;">Kirim ke WhatsApp</button>
+        <button type="button" class="btn btn-outline btn-sm" id="wa-agenda-jump">Lihat Kalender</button>
+      </div>
+    </div>
+    <button type="button" class="wa-fab" id="wa-fab-btn" data-tip="Buka Layanan WhatsApp & Notifikasi Agenda" aria-label="WhatsApp CTA">
+      <svg viewBox="0 0 24 24"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.47 0 .11 5.36.11 11.95c0 2.11.55 4.17 1.6 5.98L0 24l6.25-1.64a11.9 11.9 0 0 0 5.8 1.48h.01c6.59 0 11.95-5.36 11.95-11.95 0-3.19-1.24-6.19-3.49-8.41Zm-8.46 18.35h-.01a9.9 9.9 0 0 1-5.05-1.38l-.36-.22-3.71.97.99-3.61-.24-.37a9.9 9.9 0 0 1-1.52-5.27c0-5.48 4.46-9.94 9.95-9.94 2.65 0 5.15 1.03 7.02 2.91a9.87 9.87 0 0 1 2.91 7.03c0 5.49-4.46 9.94-9.94 9.94Zm5.45-7.45c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.05 1.02-1.05 2.49s1.07 2.89 1.22 3.09c.15.2 2.11 3.22 5.11 4.52.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z"/></svg>
+      <span class="pulse-badge hidden" id="wa-badge-count">0</span>
+    </button>
+  </div>
+
+  <!-- ================= FIXED BOTTOM SHELL (5-SLOT PILL + BUILD + FOOTER) ================= -->
   <div class="bottom-shell">
     <nav class="pill-nav-bar hidden" id="bottom-nav" aria-label="Navigasi Utama">
       <div class="pill-nav-inner">
-        <button type="button" class="pill-nav-item active" data-tab="home">
+        <button type="button" class="pill-nav-item active" data-tab="home" data-tip="Beranda, KPI, Kalender & Mitra">
           <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
           <span>Beranda</span>
         </button>
-        <button type="button" class="pill-nav-item" data-tab="perangkat">
+        <button type="button" class="pill-nav-item" data-tab="perangkat" data-tip="33 Perangkat Deep Learning Kelas 7, 8 & 9">
           <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           <span>Perangkat</span>
         </button>
-        <button type="button" class="pill-nav-item" data-tab="jurnal">
+        <button type="button" class="pill-nav-item" data-tab="jurnal" data-tip="Jurnal Mengajar Harian & Realisasi JP">
           <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           <span>Jurnal</span>
         </button>
-        <button type="button" class="pill-nav-item" data-tab="nilai">
+        <button type="button" class="pill-nav-item" data-tab="nilai" data-tip="Nilai, Siswa, Presensi, Ekskul & Koreksi LJK">
           <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m9 14 2 2 4-4"/><path d="M8 8h8"/></svg>
           <span>Nilai</span>
         </button>
-        <button type="button" class="pill-nav-item" data-tab="lainnya">
+        <button type="button" class="pill-nav-item" data-tab="lainnya" data-tip="Pengaturan, Periode, Ekspor Excel, Foto Mitra & Alat">
           <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
           <span>Lainnya</span>
         </button>
@@ -749,7 +1167,7 @@
     </nav>
     <div class="app-build-strip" id="build-strip" role="button" tabindex="0">
       <div class="app-build-strip-inner">
-        <span class="strip-text">Build #22 • v2.9.0 — Piagam Batch, Daftar Hadir &amp; BA Ujian, Analisis KKTP/RTL &amp; PWA Offline</span>
+        <span class="strip-text">Build #23 • v3.0.0 — 33 Perangkat Deep Learning Nyata VII–IX, Lintas Periode, Kalender, Excel .xlsx &amp; 26 Pilar SaaS</span>
         <span>&rsaquo;</span>
       </div>
     </div>
@@ -758,7 +1176,7 @@
         <span class="footer-title-line" id="footer-copyright"></span>
         <span class="footer-meta-line" id="footer-school-line"></span>
         <span class="footer-meta-line" id="footer-teacher-line"></span>
-        <button type="button" class="footer-update-pill" id="btn-check-update">Seri Versi v2.9.0 • Build 22 • Cek Update</button>
+        <button type="button" class="footer-update-pill" id="btn-check-update" data-tip="Cek pembaruan & riwayat build">Seri Versi v3.0.0 • Build 23 • Cek Update</button>
       </div>
     </footer>
   </div>
@@ -780,17 +1198,24 @@
     <iframe id="ljk-iframe" class="ljk-overlay-frame" title="Mesin Koreksi LJK Presisi" allow="camera; clipboard-write"></iframe>
   </div>
 
-  <!-- ================= MODALS & TOAST ================= -->
+  <!-- ================= MODALS, SPOTLIGHT & TOAST ================= -->
   <div class="modal-backdrop" id="app-modal" role="dialog" aria-modal="true">
     <div class="modal-box" id="app-modal-body"></div>
   </div>
-  <div id="toast-box" class="toast hidden" role="status" aria-live="polite"></div>
+  <div id="spotlight-overlay" class="spotlight-overlay hidden" role="dialog" aria-modal="true"></div>
+  <div id="toast-box" class="toast hidden" role="status" aria-live="polite">
+    <span id="toast-msg"></span>
+    <button type="button" class="toast-undo hidden" id="toast-undo-btn">Urungkan</button>
+  </div>
 
   <!-- ================= PRINT TARGET ================= -->
   <div id="print-area"></div>
 
+  <script src="deep-learning-data.js" defer></script>
   <script src="app.js" defer></script>
   <script src="web-features.js" defer></script>
+  <script src="lib/mitra-showcase.js" defer data-target="#partner-slider-root" data-logo-base="assets/logos/" data-storage-prefix="siadmin_mitra_" data-default-name="ILYAS, S.Pd." data-role-label="Guru / Tim"></script>
+  <script src="lib/update-notifier.js" defer data-app-name="SiAdmin BI SMP" data-version="3.0.0" data-build="23" data-version-url="version.json" data-storage-key="jp_seen_version_siadmin"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {

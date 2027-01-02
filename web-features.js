@@ -273,8 +273,8 @@
         const att = Object.values(st.attendance || {}).filter((rec) => rec && rec[s.id]).map((rec) => rec[s.id]);
         const gls = extra.gls.filter((g) => eq(g.studentName));
         const mad = extra.mading.filter((x) => eq(x.author));
-        const ex = (st.extras || []).filter((e) => eq(e.studentName));
-        const pr = (st.peers || []).filter((p) => eq(p.targetName));
+        const ex = (st.extras || []).filter((e) => eq(e.student || e.studentName));
+        const pr = (st.peers || []).filter((p) => eq(p.target || p.targetName));
         const grad = extra.graduate.filter((g) => eq(g.studentName));
         const mt = extra.meetings.filter((x) => eq(x.studentName));
         return { s, scores, att, gls, mad, ex, pr, grad, mt };
@@ -1159,10 +1159,203 @@
       </table>`);
   }
 
-  /* ==================== 9. SEMUA ALAT & PENCARIAN GLOBAL ==================== */
+  /* ==================== 9. EKSPOR EXCEL (.XLSX), CONFETTI, KARTU PNG, SEMUA ALAT & COMMAND PALETTE ==================== */
+  async function exportAllExcelXlsx() {
+    const bridge = B();
+    if (!bridge) return;
+    bridge.toast("Menyiapkan Ekspor Excel (.xlsx)...");
+    try {
+      await bridge.loadScriptOnce("lib/xlsx.full.min.js");
+      const XLSX = window.XLSX;
+      if (!XLSX) { bridge.toast("Pustaka Excel gagal dimuat."); return; }
+      const st = bridge.getState();
+      const p = st.profile;
+      const yr = new Date().getFullYear();
+      const footerLeft = `${bridge.appName || "SiAdmin BI SMP"} by ${bridge.developer || "Ilyas Auliya Alqarany"} @${yr} • Seri Versi v${bridge.version || "3.0.0"} (Build ${bridge.buildNumber || "23"})`;
+      const footerRight = `Waktu Unduh / Cetak: ${bridge.nowStampId ? bridge.nowStampId() : new Date().toLocaleString("id-ID")}`;
+
+      const withHeaderFooter = (headers, rows, title) => [
+        [p.governmentName + " — " + p.departmentName],
+        [p.schoolName + " • NPSN: " + p.schoolNpsn],
+        [title + ` — TP ${p.academicYear} (Semester ${p.semester})`],
+        [],
+        headers,
+        ...rows,
+        [],
+        [footerLeft, "", "", footerRight]
+      ];
+
+      const wb = XLSX.utils.book_new();
+      const devRows = st.devices.map((d, i) => [i + 1, `Kelas ${d.grade}`, d.category, d.code, d.title, Number(d.jp || 0), d.semester || "-", d.status]);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(withHeaderFooter(["No", "Kelas", "Jenis", "Kode", "Judul Perangkat", "JP", "Semester", "Status"], devRows, "PERANGKAT AJAR DEEP LEARNING")), "Perangkat Deep Learning");
+
+      const jrRows = st.journals.map((j, i) => [i + 1, j.date, j.classGroup, j.period, Number(j.jp || 0), j.topic, j.activity, j.absent || "Nihil", j.reflection || "-"]);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(withHeaderFooter(["No", "Tanggal", "Rombel", "Jam", "JP", "Materi", "Kegiatan", "Absen", "Refleksi"], jrRows, "JURNAL MENGAJAR HARIAN")), "Jurnal Mengajar");
+
+      const stRows = st.students.map((s, i) => [i + 1, s.name, s.nisn || "-", s.gender, s.classGroup]);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(withHeaderFooter(["No", "Nama Siswa", "NISN", "JK", "Rombel"], stRows, "DATA SISWA")), "Data Siswa");
+
+      const scRows = st.assessments.map((a, i) => [i + 1, a.date, a.studentName, a.classGroup, a.type, a.title, Number(a.score || 0), Number(a.score || 0) >= 75 ? "Tuntas" : "Remedial"]);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(withHeaderFooter(["No", "Tanggal", "Nama Siswa", "Rombel", "Jenis", "Materi", "Nilai", "Status"], scRows, "REKAP NILAI SISWA")), "Rekap Nilai");
+
+      const calRows = (st.calendarEvents || []).map((c, i) => [i + 1, c.dateIso, c.category, c.title, c.notes || "-"]);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(withHeaderFooter(["No", "Tanggal", "Kategori", "Agenda", "Catatan"], calRows, "AGENDA KALENDER")), "Agenda Kalender");
+
+      const fname = `SiAdmin_BI_SMP_${p.academicYear.replace("/", "-")}_${p.semester}.xlsx`;
+      XLSX.writeFile(wb, fname);
+      launchConfetti();
+      bridge.toast(`Berhasil mengekspor ${fname}!`);
+    } catch (e) {
+      bridge.toast("Gagal mengekspor Excel: " + (e && e.message ? e.message : "Error"));
+    }
+  }
+
+  function launchConfetti() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = document.createElement("canvas");
+    c.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:20000;";
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+    document.body.appendChild(c);
+    const ctx = c.getContext("2d");
+    const colors = ["#2DD4BF", "#E0C06E", "#60A5FA", "#F472B6", "#34D399"];
+    const parts = Array.from({ length: 65 }, () => ({
+      x: Math.random() * c.width,
+      y: -20 - Math.random() * 140,
+      vx: (Math.random() - 0.5) * 4,
+      vy: 3 + Math.random() * 4.5,
+      r: 4 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rot: Math.random() * Math.PI
+    }));
+    let frames = 0;
+    const tick = () => {
+      ctx.clearRect(0, 0, c.width, c.height);
+      parts.forEach((p) => {
+        p.x += p.vx; p.y += p.vy; p.rot += 0.08;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 0.65);
+        ctx.restore();
+      });
+      if (++frames < 110) requestAnimationFrame(tick);
+      else c.remove();
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function openSummaryCardModal() {
+    const bridge = B();
+    const st = bridge.getState();
+    const p = st.profile;
+    const readyCount = st.devices.filter((d) => d.status === "Siap").length;
+    const totalJp = st.journals.reduce((s, j) => s + Number(j.jp || 0), 0);
+    const avg = st.assessments.length ? (st.assessments.reduce((s, a) => s + Number(a.score || 0), 0) / st.assessments.length).toFixed(1) : "-";
+
+    bridge.openModal(`
+      <h3>Kartu Ringkasan Visual (PNG Share)</h3>
+      <p style="font-size:0.78rem;color:var(--text-muted);">Unduh kartu ringkasan modern atau bagikan langsung ke WhatsApp Kepala Sekolah / MGMP.</p>
+      <canvas id="summary-png-canvas" width="960" height="540" style="width:100%;height:auto;border-radius:14px;border:1px solid var(--border);"></canvas>
+      <div class="card-row">
+        <button type="button" class="btn btn-outline btn-sm" id="c-sum-png">Tutup</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-share-png">Bagikan</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-dl-png">Unduh PNG</button>
+        </div>
+      </div>`, (m) => {
+      const cvs = m.querySelector("#summary-png-canvas");
+      const ctx = cvs.getContext("2d");
+      const grad = ctx.createLinearGradient(0, 0, 960, 540);
+      grad.addColorStop(0, "#071019");
+      grad.addColorStop(0.55, "#12243F");
+      grad.addColorStop(1, "#0F766E");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 960, 540);
+
+      ctx.strokeStyle = "rgba(224,192,110,0.45)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(24, 24, 912, 492);
+
+      ctx.fillStyle = "#2DD4BF";
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillText("SIADMIN BI SMP • KURIKULUM MERDEKA DEEP LEARNING FASE D", 54, 78);
+
+      ctx.fillStyle = "#FAF6EE";
+      ctx.font = "bold 42px Georgia, serif";
+      ctx.fillText(p.schoolName, 54, 134);
+
+      ctx.fillStyle = "#E0C06E";
+      ctx.font = "22px sans-serif";
+      ctx.fillText(`Guru: ${p.teacherName} • TP ${p.academicYear} (Semester ${p.semester})`, 54, 174);
+
+      const cards = [
+        ["PERANGKAT DL", `${readyCount}/${st.devices.length}`, "Dokumen Siap"],
+        ["JURNAL & JP", `${totalJp} JP`, `${st.journals.length} Pertemuan`],
+        ["SISWA AKTIF", `${st.students.length}`, "Kelas VII–IX"],
+        ["RATA-RATA", `${avg}`, `${st.assessments.length} Asesmen`]
+      ];
+      cards.forEach(([lbl, val, sub], idx) => {
+        const x = 54 + idx * 218;
+        ctx.fillStyle = "rgba(14,27,46,0.85)";
+        ctx.fillRect(x, 224, 200, 175);
+        ctx.strokeStyle = "rgba(45,212,191,0.35)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, 224, 200, 175);
+        ctx.fillStyle = "#BAC6D6";
+        ctx.font = "bold 15px sans-serif";
+        ctx.fillText(lbl, x + 18, 260);
+        ctx.fillStyle = "#E0C06E";
+        ctx.font = "bold 40px monospace";
+        ctx.fillText(val, x + 18, 324);
+        ctx.fillStyle = "#7FD1AE";
+        ctx.font = "15px sans-serif";
+        ctx.fillText(sub, x + 18, 366);
+      });
+
+      ctx.fillStyle = "#BAC6D6";
+      ctx.font = "16px sans-serif";
+      ctx.fillText(`${bridge.appName || "SiAdmin BI SMP"} by ${bridge.developer || "Ilyas Auliya Alqarany"} @${new Date().getFullYear()} • v${bridge.version || "3.0.0"}`, 54, 480);
+
+      m.querySelector("#c-sum-png").addEventListener("click", bridge.closeModal);
+      m.querySelector("#btn-dl-png").addEventListener("click", () => {
+        const a = document.createElement("a");
+        a.href = cvs.toDataURL("image/png");
+        a.download = `Ringkasan_SiAdmin_BI_${new Date().toISOString().slice(0, 10)}.png`;
+        a.click();
+        launchConfetti();
+        bridge.toast("Kartu Ringkasan PNG berhasil diunduh.");
+      });
+      m.querySelector("#btn-share-png").addEventListener("click", () => {
+        cvs.toBlob(async (blob) => {
+          if (blob && navigator.share && navigator.canShare) {
+            const file = new File([blob], "Ringkasan_SiAdmin_BI.png", { type: "image/png" });
+            if (navigator.canShare({ files: [file] })) {
+              try {
+                await navigator.share({ title: "Ringkasan SiAdmin BI SMP", text: `Laporan ${p.schoolName}`, files: [file] });
+                return;
+              } catch (e) {}
+            }
+          }
+          const a = document.createElement("a");
+          a.href = cvs.toDataURL("image/png");
+          a.download = `Ringkasan_SiAdmin_BI_${new Date().toISOString().slice(0, 10)}.png`;
+          a.click();
+          bridge.toast("Perangkat tidak mendukung Share langsung; PNG diunduh.");
+        });
+      });
+    });
+  }
+
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["xlsx_export", "Ekspor Excel Multi-Sheet (.xlsx)", "Unduh Perangkat, Jurnal, Siswa, Nilai & Kalender berfooter resmi"],
+      ["summary_png", "Buat Kartu Ringkasan Visual (PNG)", "Siap unduh & bagikan ke WhatsApp / Kepala Sekolah"],
+      ["qr_public", "QR Code & Mode Baca Publik", "Tautan ?mode=publik aman dibagikan tanpa izin edit"],
+      ["mitra_showcase", "Parade Foto & Galeri Sinar Mitra", "Pita nama, 3 bingkai (Emas/Cyan/Merdeka) & galeri 6 guru"],
+      ["guide_tour", "Petunjuk Penggunaan & Tur Sorot", "Panduan interaktif seluruh fitur SiAdmin BI SMP"],
       ["pwa_reminders", "PWA Offline & Pengingat Tenggat", "Pasang ke layar utama + notifikasi tenggat"],
       ["kktp_rtl", "Analisis KKTP & RTL", "Peta remedial/pengayaan + draf RTL PDF"],
       ["cert_batch", "Piagam Juara Batch (Landscape A4)", "Cetak seluruh prestasi bernomor urut"],
@@ -1187,7 +1380,7 @@
       ["monthly", "Laporan Bulanan Kepsek (PDF)", "Agregasi 1-klik siap tanda tangan"]
     ];
     bridge.openModal(`
-      <h3>Semua Alat SiAdmin BI SMP</h3>
+      <h3>Semua Alat SiAdmin BI SMP (${tools.length} Modul)</h3>
       <div class="item-list">
         ${tools.map(([k, t, d]) => `<button type="button" class="item-card" style="text-align:left;cursor:pointer;font-family:inherit;" data-wt="${k}"><strong>${esc(t)}</strong><p>${esc(d)}</p></button>`).join("")}
       </div>
@@ -1200,7 +1393,12 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "pwa_reminders") openPwaRemindersModal();
+    if (key === "xlsx_export") { bridge.closeModal(); exportAllExcelXlsx(); }
+    else if (key === "summary_png") openSummaryCardModal();
+    else if (key === "qr_public") bridge.openQrPublic && bridge.openQrPublic();
+    else if (key === "mitra_showcase") { bridge.closeModal(); window.MitraShowcase && window.MitraShowcase.openModal(); }
+    else if (key === "guide_tour") bridge.openGuide && bridge.openGuide();
+    else if (key === "pwa_reminders") openPwaRemindersModal();
     else if (key === "kktp_rtl") openKktpRtlModal();
     else if (key === "cert_batch") printCertificateBatchWeb(bridge, extra.achievements || []);
     else if (key === "cloud_sync") openCloudSyncModal();
@@ -1228,19 +1426,42 @@
     const bridge = B();
     const st = bridge.getState();
     bridge.openModal(`
-      <h3>Pencarian Cepat Lintas Modul</h3>
-      <input id="gs-input" placeholder="Cari perangkat, siswa, jurnal, atau alat..." autofocus />
+      <h3>Command Palette &amp; Pencarian AI (Ctrl+K)</h3>
+      <p style="font-size:0.76rem;color:var(--text-muted);">Cari 33 perangkat Deep Learning, siswa, jurnal, atau ketik perintah cepat: <code>kelas 8</code>, <code>mode terang</code>, <code>ekspor excel</code>, <code>ljk</code>, <code>semester genap</code>.</p>
+      <input id="gs-input" placeholder="Ketik kata kunci atau perintah..." autofocus />
       <div id="gs-results" class="item-list" style="max-height:52vh;overflow-y:auto;"></div>
       <button type="button" class="btn btn-outline" id="c-gs">Tutup</button>`, (m) => {
       const box = m.querySelector("#gs-results");
+      const smartActions = [
+        { kw: ["kelas 7", "vii"], t: "Perintah Cepat: Buka Perangkat Kelas 7", s: "Langsung ke 11 dokumen Deep Learning Kelas VII", go: () => bridge.gotoTab("perangkat", 7) },
+        { kw: ["kelas 8", "viii"], t: "Perintah Cepat: Buka Perangkat Kelas 8", s: "Langsung ke 11 dokumen Deep Learning Kelas VIII", go: () => bridge.gotoTab("perangkat", 8) },
+        { kw: ["kelas 9", "ix"], t: "Perintah Cepat: Buka Perangkat Kelas 9", s: "Langsung ke 11 dokumen Deep Learning Kelas IX", go: () => bridge.gotoTab("perangkat", 9) },
+        { kw: ["terang", "light", "siang"], t: "Perintah Cepat: Aktifkan Mode Terang", s: "Ubah tema menjadi Warm Light", go: () => bridge.setTheme && bridge.setTheme("light") },
+        { kw: ["gelap", "dark", "malam"], t: "Perintah Cepat: Aktifkan Mode Gelap", s: "Ubah tema menjadi Deep Ink Navy", go: () => bridge.setTheme && bridge.setTheme("dark") },
+        { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
+        { kw: ["ljk", "scan", "koreksi"], t: "Perintah Cepat: Buka Koreksi LJK Presisi", s: "Pindai LJK kamera/foto", go: () => bridge.openLjk() },
+        { kw: ["genap"], t: "Perintah Cepat: Pindah ke Semester Genap", s: "Beralih arsip periode Semester Genap", go: () => bridge.switchPeriod && bridge.switchPeriod(st.profile.academicYear, "Genap") },
+        { kw: ["ganjil"], t: "Perintah Cepat: Pindah ke Semester Ganjil", s: "Beralih arsip periode Semester Ganjil", go: () => bridge.switchPeriod && bridge.switchPeriod(st.profile.academicYear, "Ganjil") },
+        { kw: ["mitra", "foto", "sinar"], t: "Perintah Cepat: Atur Parade Foto Sinar Mitra", s: "Unggah foto profil, galeri 6 guru & tema bingkai", go: () => window.MitraShowcase && window.MitraShowcase.openModal() },
+        { kw: ["panduan", "petunjuk", "guide", "bantuan"], t: "Perintah Cepat: Buka Petunjuk Penggunaan", s: "Panduan lengkap & tur sorot interaktif", go: () => bridge.openGuide && bridge.openGuide() }
+      ];
       const draw = (q) => {
         const items = [];
-        st.devices.forEach((d) => { if (!q || d.title.toLowerCase().includes(q) || d.category.toLowerCase().includes(q)) items.push({ t: `Perangkat Kls ${d.grade}: ${d.title}`, s: d.category, go: () => { bridge.gotoTab("perangkat", d.grade); } }); });
+        smartActions.forEach((sa) => {
+          if (!q || sa.kw.some((k) => q.includes(k) || k.includes(q)) || sa.t.toLowerCase().includes(q)) {
+            items.push(sa);
+          }
+        });
+        st.devices.forEach((d) => {
+          const hay = `${d.title} ${d.category} ${d.code} ${d.bab || ""} ${d.notes || ""}`.toLowerCase();
+          if (!q || hay.includes(q)) items.push({ t: `Perangkat Kls ${d.grade}: ${d.title}`, s: `${d.category} • ${d.code} • ${d.jp || 0} JP`, go: () => { if (bridge.openDevice) bridge.openDevice(d); else bridge.gotoTab("perangkat", d.grade); } });
+        });
         st.students.forEach((s) => { if (!q || s.name.toLowerCase().includes(q) || s.classGroup.toLowerCase().includes(q)) items.push({ t: `Siswa: ${s.name}`, s: s.classGroup, go: () => { bridge.gotoTab("nilai", null, "siswa"); } }); });
         st.journals.forEach((j) => { if (!q || j.topic.toLowerCase().includes(q)) items.push({ t: `Jurnal: ${j.topic}`, s: j.date, go: () => { bridge.gotoTab("jurnal"); } }); });
+        (st.calendarEvents || []).forEach((c) => { if (!q || c.title.toLowerCase().includes(q)) items.push({ t: `Agenda Kalender: ${c.title}`, s: `${c.dateIso} • ${c.category}`, go: () => { bridge.gotoTab("home"); } }); });
         extra.agenda.forEach((a) => { if (!q || a.title.toLowerCase().includes(q)) items.push({ t: `Proyek: ${a.title}`, s: a.classGroup, go: openProjectAgendaModal }); });
         (extra.achievements || []).forEach((a) => { if (!q || a.studentName.toLowerCase().includes(q) || a.competitionName.toLowerCase().includes(q)) items.push({ t: `Prestasi: ${a.studentName}`, s: `${a.rank} — ${a.competitionName}`, go: openAchievementsModal }); });
-        box.innerHTML = items.slice(0, 18).map((it, idx) => `<button type="button" class="item-card" style="text-align:left;cursor:pointer;font-family:inherit;" data-gs-i="${idx}"><strong>${esc(it.t)}</strong><p>${esc(it.s)}</p></button>`).join("") || "<p>Tidak ditemukan hasil.</p>";
+        box.innerHTML = items.slice(0, 22).map((it, idx) => `<button type="button" class="item-card" style="text-align:left;cursor:pointer;font-family:inherit;" data-gs-i="${idx}"><strong>${esc(it.t)}</strong><p>${esc(it.s)}</p></button>`).join("") || `<div class="empty-state"><p>Tidak ditemukan hasil untuk "${esc(q)}".</p></div>`;
         box.querySelectorAll("[data-gs-i]").forEach((b) => b.addEventListener("click", () => { bridge.closeModal(); items[Number(b.dataset.gsI)].go(); }));
       };
       draw("");
@@ -1259,6 +1480,9 @@
     openKktpRtlModal,
     openPwaRemindersModal,
     openCloudSyncModal,
+    exportAllExcelXlsx,
+    launchConfetti,
+    openSummaryCardModal,
     openAllToolsModal,
     openGlobalSearchModal,
     runTool

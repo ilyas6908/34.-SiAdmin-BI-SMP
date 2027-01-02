@@ -1,0 +1,34 @@
+{
+  "name": "SiAdmin BI SMP",
+  "version": "3.0.0",
+  "build": 23,
+  "swVersion": "siadmin-bi-smp-v23",
+  "releasedAt": "2027-01-02",
+  "notes": "Reka ulang menyeluruh 26 Pilar PAKETAPLIKASI.MD + injeksi 33 Perangkat Deep Learning nyata (CP BSKAP 046/H/KR/2025, ATP, Prota, Promes, KKTP & 18 Modul Ajar Kelas VII–IX), Arsitektur Lintas Periode, Kalender 1 Bulan + Badge WA/Lonceng, Ekspor Excel .xlsx multi-sheet, Command Palette Ctrl+K, Mode Publik (?mode=publik) & Parade Foto Sinar Mitra.",
+  "history": [
+    {
+      "version": "3.0.0",
+      "build": 23,
+      "date": "2027-01-02",
+      "notes": "Integrasi penuh 33 dokumen Deep Learning nyata Kelas VII–IX (#DEEP LEARNING 7/8/9 BARU), pembaca/editor/cetak PDF/Word/Excel, Manajer Lintas Periode, Kalender Agenda + Badge WA/Lonceng, Parade Foto Sinar Mitra (Pilar 26), update-notifier.js, Command Palette AI (Ctrl+K), Tooltip Engine (Alt+H), Tur Sorot, Toast Undo, Mode Baca Publik (?mode=publik), QR Dinamis & perbaikan bug Portofolio Siswa."
+    },
+    {
+      "version": "2.9.0",
+      "build": 22,
+      "date": "2027-01-01",
+      "notes": "Piagam Juara Batch Landscape A4, Daftar Hadir & Berita Acara Ruang Ujian sinkron Label Meja (2 hal. A4), Analisis KKTP & RTL, serta Mode PWA Offline di GitHub Pages."
+    },
+    {
+      "version": "2.8.0",
+      "build": 21,
+      "date": "2027-01-01",
+      "notes": "Sinkronisasi Cloud Firebase & Bridge JSON Web-Android, Label Nama Meja (12/hal. A4), Rekap Prestasi BI & Bank Soal Multigenre ANBK Kelas 7–9."
+    },
+    {
+      "version": "2.7.0",
+      "build": 20,
+      "date": "2027-01-01",
+      "notes": "Impor hasil Koreksi LJK Presisi ke Rekap Nilai, Template Lembar LJK BI, Agenda Proyek & Bundel Portofolio Siswa 1-Klik PDF."
+    }
+  ]
+}
