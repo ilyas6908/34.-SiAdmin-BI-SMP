@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.17.0",
-  "build": 40,
-  "swVersion": "siadmin-bi-smp-v40",
+  "version": "3.18.0",
+  "build": 41,
+  "swVersion": "siadmin-bi-smp-v41",
   "releasedAt": "2027-01-02",
-  "notes": "Instalasi PWA Multi-Device penuh (HP Android, Tablet, iOS iPhone, iPad, Mac & PC/Laptop + perbaikan cache SW resilient & beforeinstallprompt awal), Lencana Status GAS Terhubung di Topbar, Sinkron Presensi 2-Arah (presenceMonthly & journalSave attendances), serta Ekspor Paket Soal Ujian (.cbt.json) ke Portal CBT SIM Sekolah Pro.",
+  "notes": "Dikte Suara Universal Bahasa Indonesia (id-ID) di seluruh menu teks & pencarian (Jurnal, Agenda Kalender, Pengumuman, Catatan Wali, Surat, Perangkat Deep Learning, Ctrl+K & KBBI), selaras penuh bersama tombol Dikte Suara pada Jurnal Mengajar & menu di SIM Sekolah Pro.",
   "history": [
+    {
+      "version": "3.18.0",
+      "build": 41,
+      "date": "2027-01-02",
+      "notes": "Build 41: Upgrade Dikte Suara (SpeechRecognition id-ID interim live + tombol toggle stop + dispatch input/change) menjadi Universal Auto-Enhancer di seluruh menu input teks & pencarian SiAdmin BI SMP, serasi dengan Dikte Suara baru di Jurnal & seluruh menu SIM Sekolah Pro."
+    },
     {
       "version": "3.17.0",
       "build": 40,

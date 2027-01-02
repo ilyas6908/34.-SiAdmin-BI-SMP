@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.17.0";
-  const BUILD_NUMBER = "40";
+  const VERSION = "3.18.0";
+  const BUILD_NUMBER = "41";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -425,8 +425,8 @@
           <p>Pantau status <em>GAS Terhubung / Mode Lokal</em> di bilah atas. Klik ikon Unduh/Instal App untuk memasang aplikasi di <strong>HP Android, Tablet, iOS iPhone, iPad, Mac, maupun Laptop/PC Windows</strong>. Di <em>Sync 2-Arah</em> &amp; <em>Bank Soal</em>, tersedia tarik/dorong Presensi Harian, Nilai SAS, Jadwal, dan ekspor paket ujian <code>.cbt.json</code>.</p>
         </div>
         <div class="item-card">
-          <strong>4. Pengingat JadwalPro Harian, Jurnal → Promes &amp; Snapshot `.zip`</strong>
-          <p>Impor jadwal <code>.ics</code> dari <strong>JadwalPro</strong> dan aktifkan <em>Pengingat Browser</em> harian di Beranda (klik <em>+ Isi Jurnal</em> langsung mencentang minggu di <strong>Promes</strong>). Di <strong>Lainnya</strong> tersedia <em>Bundel Supervisi PDF</em> &amp; <em>Snapshot .zip</em>.</p>
+          <strong>4. Dikte Suara Universal Bahasa Indonesia (<code>id-ID</code>) &amp; Pengingat JadwalPro</strong>
+          <p>Tombol <strong>Dikte Suara</strong> hadir di <em>Isi Jurnal</em> serta otomatis tersedia di seluruh menu input teks &amp; pencarian (Agenda, Surat, Catatan Wali, Pengumuman, Perangkat Ajar, <code>Ctrl+K</code> &amp; KBBI) pada <strong>SiAdmin BI SMP</strong> maupun <strong>SIM Sekolah Pro</strong>.</p>
         </div>
         <div class="item-card">
           <strong>5. Parade Foto Sinar Mitra &amp; Sinkron Cloud Real-Time</strong>
@@ -1494,32 +1494,131 @@
     });
   }
 
+  const MIC_SVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`;
+
   function startVoiceDictation(btn, targetInput) {
+    if (!targetInput || !btn) return;
+    if (btn._activeRec) {
+      try { btn._activeRec.stop(); } catch (e) {}
+      return;
+    }
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      showToast("Browser ini belum mendukung Web Speech API (gunakan Chrome/Edge).");
+      showToast("Browser ini belum mendukung Web Speech API (gunakan Chrome, Edge, atau Safari terbaru).");
       return;
     }
     const rec = new SpeechRec();
     rec.lang = "id-ID";
-    rec.interimResults = false;
+    rec.interimResults = true;
     rec.maxAlternatives = 1;
-    const origText = btn.textContent;
-    btn.textContent = "Mendengarkan...";
-    btn.disabled = true;
+    btn._activeRec = rec;
+    const origHtml = btn.innerHTML;
+    const baseVal = String(targetInput.value || "").trim();
+    let finalCaptured = "";
+    btn.classList.add("is-listening");
+    btn.innerHTML = `${MIC_SVG}<span>Mendengarkan...</span>`;
+
     rec.onresult = (ev) => {
-      const spoken = ev.results?.[0]?.[0]?.transcript || "";
-      if (spoken && targetInput) {
-        targetInput.value = targetInput.value ? (targetInput.value.trim() + " " + spoken) : spoken;
+      let interim = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const tr = (ev.results[i][0] && ev.results[i][0].transcript) || "";
+        if (ev.results[i].isFinal) finalCaptured = (finalCaptured ? (finalCaptured + " ") : "") + tr.trim();
+        else interim += tr;
       }
-      showToast("Dikte suara ditambahkan.");
+      const spoken = [finalCaptured, interim.trim()].filter(Boolean).join(" ").trim();
+      if (spoken) {
+        targetInput.value = baseVal ? `${baseVal} ${spoken}` : spoken;
+        try {
+          targetInput.dispatchEvent(new Event("input", { bubbles: true }));
+          targetInput.dispatchEvent(new Event("change", { bubbles: true }));
+        } catch (e) {}
+      }
     };
-    rec.onerror = () => showToast("Tidak ada suara terdeteksi atau izin mikrofon ditolak.");
+    rec.onerror = (ev) => {
+      if (ev && ev.error === "aborted") return;
+      showToast("Tidak ada suara terdeteksi atau izin mikrofon ditolak.");
+    };
     rec.onend = () => {
-      btn.textContent = origText;
-      btn.disabled = false;
+      btn._activeRec = null;
+      btn.classList.remove("is-listening");
+      btn.innerHTML = origHtml;
+      if (finalCaptured) showToast("Dikte suara Bahasa Indonesia ditambahkan.");
     };
-    try { rec.start(); } catch (e) { btn.textContent = origText; btn.disabled = false; }
+    try { rec.start(); } catch (e) { btn._activeRec = null; btn.classList.remove("is-listening"); btn.innerHTML = origHtml; }
+  }
+
+  function initUniversalVoiceDictation() {
+    const isEligibleField = (el) => {
+      if (!el || el.disabled || el.readOnly) return false;
+      if (el.dataset && (el.dataset.voiceReady === "1" || el.dataset.micBound === "1")) return false;
+      if (el.closest && el.closest("#auth-screen, .skip-voice")) return false;
+      if (el.tagName === "TEXTAREA") return true;
+      if (el.tagName !== "INPUT") return false;
+      const tp = String(el.type || "text").toLowerCase();
+      if (tp !== "text" && tp !== "search") return false;
+      const meta = `${el.id || ""} ${el.name || ""} ${el.placeholder || ""}`.toLowerCase();
+      if (/\b(pin|token|password|sandi|nis|nisn|nip|npsn|url|http|gas|synckey|apikey|projectid|appid|authdomain|json)\b/.test(meta)) return false;
+      if (/^(gs-input|kbbi-q)$/i.test(el.id || "")) return true;
+      return meta.length > 0 && !/\b(tanggal|date|jam|waktu|kode|nomor|wa|whatsapp|telepon|hp|email|periode)\b/.test(meta);
+    };
+
+    const enhance = (scope) => {
+      const root = scope || document;
+      root.querySelectorAll("[data-mic-for]").forEach((btn) => {
+        btn.classList.add("voice-mic-btn");
+        if (!btn.querySelector("svg")) btn.innerHTML = `${MIC_SVG}<span>${btn.textContent}</span>`;
+        const form = btn.closest("form") || root;
+        const inp = form.querySelector(`[name="${btn.dataset.micFor}"]`);
+        if (inp) inp.dataset.voiceReady = "1";
+      });
+
+      root.querySelectorAll("textarea, input[type='text'], input[type='search']").forEach((el) => {
+        if (!isEligibleField(el)) return;
+        el.dataset.voiceReady = "1";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-outline btn-sm voice-mic-btn";
+        btn.title = "Dikte Suara Bahasa Indonesia (id-ID)";
+        btn.innerHTML = `${MIC_SVG}<span>Dikte Suara</span>`;
+        btn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          startVoiceDictation(btn, el);
+        });
+
+        const fieldLbl = el.closest("label.field");
+        if (fieldLbl && !fieldLbl.querySelector(".voice-mic-btn")) {
+          const head = document.createElement("span");
+          head.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;";
+          const firstChild = fieldLbl.firstChild;
+          if (firstChild && firstChild.nodeType === 3 && firstChild.textContent.trim()) {
+            const lblSpan = document.createElement("span");
+            lblSpan.textContent = firstChild.textContent.trim();
+            fieldLbl.replaceChild(head, firstChild);
+            head.appendChild(lblSpan);
+            head.appendChild(btn);
+          } else {
+            fieldLbl.insertBefore(head, el);
+            head.appendChild(btn);
+          }
+        } else if (el.parentNode && !el.parentNode.querySelector(":scope > .voice-bar-auto")) {
+          const wrap = document.createElement("div");
+          wrap.className = "voice-bar-auto";
+          wrap.style.cssText = "display:flex;justify-content:flex-end;margin-bottom:4px;";
+          wrap.appendChild(btn);
+          el.parentNode.insertBefore(wrap, el);
+        }
+      });
+    };
+
+    enhance(document);
+    let pending = false;
+    const obs = new MutationObserver(() => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => { pending = false; enhance(document); });
+    });
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
   }
 
   function openAddJournalModal(containerEl, prefill) {
@@ -3060,6 +3159,7 @@
   } catch (e) {}
 
   initTooltipEngine();
+  initUniversalVoiceDictation();
   absorbGasParamsFromUrl();
   startHeroTyping();
   setActiveView();
