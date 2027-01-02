@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.8.0";
-  const BUILD_NUMBER = "31";
+  const VERSION = "3.9.0";
+  const BUILD_NUMBER = "32";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -417,12 +417,12 @@
           <p>Panggung <strong>Parade Foto &amp; Sinar Mitra</strong> tampil di bagian paling atas Beranda &amp; Halaman Awal. Gunakan bilah navigasi bawah untuk berpindah cepat antara <strong>Beranda</strong>, <strong>Jurnal</strong>, <strong>Nilai</strong>, <strong>Scan LJK</strong>, dan <strong>Lainnya</strong> (pusat <strong>33 Perangkat Deep Learning</strong> &amp; Pengaturan).</p>
         </div>
         <div class="item-card">
-          <strong>2. Ekstraktor Bank Soal, Kisi-Kisi, Kartu Soal Satuan &amp; Word Paket A/B</strong>
-          <p>Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), cetak <em>Paket A/B</em>, unduh <em>Word (.doc)</em>, buat <em>Kisi-Kisi PDF/Excel</em>, cetak <em>Kartu Soal Satuan ANBK (PDF/Word)</em>, atau klik <em>Kirim Kunci ke Scan LJK</em>.</p>
+          <strong>2. Ekstraktor Bank Soal, Kisi-Kisi, Kartu Soal, Word A/B &amp; Slide LCD Modul</strong>
+          <p>Di setiap pembuka <strong>Modul Ajar</strong>, klik <em>Mode Presentasi LCD</em> untuk layar penuh proyektor kelas + timer. Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), cetak <em>Paket A/B</em>, unduh <em>Word (.doc)</em>, <em>Kisi-Kisi</em>, <em>Kartu Soal ANBK</em>, atau <em>Kirim Kunci ke LJK</em>.</p>
         </div>
         <div class="item-card">
-          <strong>3. Rubrik Keterampilan, Analisis Butir LJK, Remedial &amp; Bundel Supervisi PDF</strong>
-          <p>Di tab <strong>Nilai</strong>, nilai praktik menulis/berbicara lewat <em>Rubrik Keterampilan</em> (langsung masuk Rekap Nilai), pantau grafik SVG tren nilai/kehadiran, jalankan <em>Analisis Butir</em> &amp; <em>Remedial LJK</em>, serta kirim <em>Narasi P5 / WA Wali</em>.</p>
+          <strong>3. Rubrik Keterampilan, CSV Dapodik/e-Rapor, Analisis Butir &amp; Bundel Kepsek</strong>
+          <p>Di tab <strong>Nilai</strong>, nilai praktik lewat <em>Rubrik Keterampilan</em>, ekspor <em>CSV Dapodik/e-Rapor</em>, pantau grafik SVG, jalankan <em>Analisis Butir &amp; Remedial LJK</em>, serta kirim <em>Narasi P5 / WA Wali</em>.</p>
         </div>
         <div class="item-card">
           <strong>4. Pengingat JadwalPro Harian, Jurnal → Promes &amp; Snapshot `.zip`</strong>
@@ -703,9 +703,29 @@
             </div>
           </div>
           <div class="auth-features">
-            <div class="item-card"><strong>1. Cek Perangkat Deep Learning</strong><p>Buka tab <em>Perangkat</em> untuk mengakses CP, ATP, Prota, Promes, KKTP &amp; 18 Modul Ajar VII–IX.</p></div>
-            <div class="item-card"><strong>2. Catat Jurnal &amp; Nilai/LJK</strong><p>Input jurnal mengajar &amp; nilai siswa, atau pindai lewat <em>Koreksi LJK Presisi</em>.</p></div>
-            <div class="item-card"><strong>3. Cetak PDF &amp; Ekspor Excel</strong><p>Cetak berkop SMPN 1 Gondang, unduh <code>.xlsx</code> multi-sheet &amp; bagikan Kartu PNG.</p></div>
+            <button type="button" class="item-card" data-onb-act="perangkat" style="text-align:left;cursor:pointer;font-family:inherit;width:100%;">
+              <strong>1. Cek Perangkat Deep Learning</strong>
+              <p>Buka tab <em>Perangkat</em> untuk mengakses CP, ATP, Prota, Promes, KKTP &amp; 18 Modul Ajar VII–IX.</p>
+              <span class="badge badge-ready" style="margin-top:6px;">Buka 33 Perangkat &rarr;</span>
+            </button>
+            <div class="item-card" data-onb-act="jurnal" style="cursor:pointer;">
+              <strong>2. Catat Jurnal &amp; Nilai/LJK</strong>
+              <p>Input jurnal mengajar &amp; nilai siswa, atau pindai lewat <em>Koreksi LJK Presisi</em>.</p>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                <button type="button" class="btn btn-primary btn-sm" data-onb-act="jurnal">Buka Jurnal</button>
+                <button type="button" class="btn btn-outline btn-sm" data-onb-act="nilai">Rekap Nilai</button>
+                <button type="button" class="btn btn-outline btn-sm" data-onb-act="ljk">Scan LJK</button>
+              </div>
+            </div>
+            <div class="item-card" data-onb-act="xlsx" style="cursor:pointer;">
+              <strong>3. Cetak PDF &amp; Ekspor Excel</strong>
+              <p>Cetak berkop SMPN 1 Gondang, unduh <code>.xlsx</code> multi-sheet &amp; bagikan Kartu PNG.</p>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                <button type="button" class="btn btn-primary btn-sm" data-onb-act="supervisi">Bundel PDF</button>
+                <button type="button" class="btn btn-outline btn-sm" data-onb-act="xlsx">Ekspor Excel</button>
+                <button type="button" class="btn btn-outline btn-sm" data-onb-act="png">Kartu PNG</button>
+              </div>
+            </div>
           </div>
         </div>` : ""}
 
@@ -836,9 +856,25 @@
     el.querySelector("#home-summary-png").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openSummaryCardModal());
 
     const onbDismiss = el.querySelector("#btn-dismiss-onb");
-    if (onbDismiss) onbDismiss.addEventListener("click", () => { localStorage.setItem(ONBOARDING_KEY, "1"); renderHome(el); });
+    if (onbDismiss) onbDismiss.addEventListener("click", () => { localStorage.setItem(ONBOARDING_KEY, "1"); showToast("Kartu Mulai Cepat disembunyikan."); renderHome(el); });
     const onbTour = el.querySelector("#btn-start-tour");
     if (onbTour) onbTour.addEventListener("click", startSpotlightTour);
+    el.querySelectorAll("[data-onb-act]").forEach((node) => node.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const act = node.dataset.onbAct;
+      const F = window.SiAdminFeatures;
+      if (act === "perangkat" || act === "jurnal" || act === "nilai") {
+        state.activeTab = act; saveState(); setActiveView();
+      } else if (act === "ljk") {
+        openLjkOverlay();
+      } else if (act === "supervisi" && F && F.openSupervisiBundleModal) {
+        F.openSupervisiBundleModal();
+      } else if (act === "xlsx" && F && F.exportAllExcelXlsx) {
+        F.exportAllExcelXlsx();
+      } else if (act === "png" && F && F.openSummaryCardModal) {
+        F.openSummaryCardModal();
+      }
+    }));
 
     // Calendar events
     el.querySelector("#cal-prev").addEventListener("click", () => {
@@ -1164,6 +1200,7 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn btn-primary btn-sm" id="dev-print-one">Cetak PDF Resmi</button>
           <button type="button" class="btn btn-outline btn-sm" id="dev-word-one">Unduh Word (.doc)</button>
+          ${d.category === "Modul Ajar" ? `<button type="button" class="btn btn-outline btn-sm" id="dev-present-one" style="color:#5EEAD4;border-color:#5EEAD4;">Mode Presentasi LCD</button>` : ""}
           ${d.category === "Modul Ajar" ? `<button type="button" class="btn btn-outline btn-sm" id="dev-rpp1-one" style="color:#7FD1AE;border-color:#7FD1AE;">Ringkas RPP 1-Hal &amp; LKPD</button>` : ""}
           ${d.category === "Modul Ajar" ? `<button type="button" class="btn btn-outline btn-sm" id="dev-qbank-one" style="color:var(--secondary);border-color:var(--secondary);">Ambil Soal Modul Ini</button>` : ""}
           ${isPublicMode ? "" : `<button type="button" class="btn btn-outline btn-sm" id="dev-edit-one">Edit Catatan / Isi</button>`}
@@ -1205,6 +1242,8 @@
         });
       };
       if (d.dlType === "promes") bindPromesEvents();
+      const presentBtn = box.querySelector("#dev-present-one");
+      if (presentBtn) presentBtn.addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openPresentationModeModal(d));
       const rpp1Btn = box.querySelector("#dev-rpp1-one");
       if (rpp1Btn) rpp1Btn.addEventListener("click", () => openOnePageRppModal(d));
       const qBankBtn = box.querySelector("#dev-qbank-one");
@@ -1622,6 +1661,7 @@
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-remedial" style="color:#FCA5A5;border-color:#FCA5A5;">Remedial LJK</button>
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-p5-narasi" style="color:#93C5FD;border-color:#93C5FD;">Narasi P5</button>
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-rubric" style="color:#FDE68A;border-color:#F59E0B;">Rubrik Keterampilan</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-dapodik-csv" style="color:#C4B5FD;border-color:#8B5CF6;">CSV Dapodik/e-Rapor</button>
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-all-tools" style="color:#E0C06E;border-color:#8C7743;">Semua Alat</button>
             </div>
           </div>
@@ -1635,6 +1675,7 @@
     el.querySelector("#btn-nilai-remedial").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openRemedialEnrichmentModal());
     el.querySelector("#btn-nilai-p5-narasi").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openP5NarrativeModal());
     el.querySelector("#btn-nilai-rubric").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openWritingSpeakingRubricModal());
+    el.querySelector("#btn-nilai-dapodik-csv").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openDapodikEraporCsvModal());
     el.querySelector("#btn-nilai-all-tools").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openAllToolsModal());
     el.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => {
       state.nilaiSubTab = b.dataset.sub; saveState(); renderNilai(el);

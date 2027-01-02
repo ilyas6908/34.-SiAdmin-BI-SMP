@@ -3016,9 +3016,196 @@
     }
   }
 
+  /* ==================== 8O. EKSPOR CSV SIAP DAPODIK & E-RAPOR ==================== */
+  function openDapodikEraporCsvModal() {
+    const bridge = B();
+    const st = bridge.getState();
+    let mode = "erapor"; // erapor | presensi | siswa
+    let sep = ";";
+
+    const csvEscape = (v) => {
+      const s = String(v == null ? "" : v).replace(/\r?\n/g, " ");
+      return (s.includes(sep) || s.includes('"')) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+
+    const buildCsvRows = () => {
+      const students = st.students || [];
+      if (mode === "siswa") {
+        return [
+          ["NISN", "Nama Lengkap", "L/P", "Tingkat", "Rombel"],
+          ...students.map((s) => [s.nisn || "", s.name, s.gender || "L", s.grade || 7, s.classGroup || "VII-A"])
+        ];
+      }
+      if (mode === "presensi") {
+        const dates = Object.keys(st.attendance || {});
+        return [
+          ["NISN", "Nama Siswa", "Rombel", "Hadir (H)", "Sakit (S)", "Izin (I)", "Alpha (A)", "Hari Tercatat"],
+          ...students.map((s) => {
+            let H = 0, S = 0, I = 0, A = 0;
+            dates.forEach((dk) => {
+              const code = (st.attendance[dk] && st.attendance[dk][s.id]) || "";
+              if (code === "H") H++; else if (code === "S") S++; else if (code === "I") I++; else if (code === "A") A++;
+            });
+            return [s.nisn || "", s.name, s.classGroup || "", H, S, I, A, dates.length];
+          })
+        ];
+      }
+      return [
+        ["NISN", "Nama Siswa", "Rombel", "Nilai Rerata BI", "Predikat e-Rapor", "Deskripsi Capaian Kompetensi & P5"],
+        ...students.map((s) => {
+          const sc = (st.assessments || []).filter((a) => a.studentName === s.name);
+          const avg = sc.length ? Math.round(sc.reduce((t, x) => t + Number(x.score || 0), 0) / sc.length) : 80;
+          const pred = avg >= 88 ? "Sangat Baik (SB)" : avg >= 78 ? "Baik (BSH)" : avg >= 75 ? "Cukup (MB)" : "Perlu Bimbingan (BB)";
+          const best = sc.slice().sort((a, b) => Number(b.score) - Number(a.score))[0];
+          const desc = `Ananda ${s.name} menunjukkan capaian ${pred} pada mata pelajaran Bahasa Indonesia${best ? ` terutama materi ${best.title}` : ""}.`;
+          return [s.nisn || "", s.name, s.classGroup || "", avg, pred, desc];
+        })
+      ];
+    };
+
+    const render = (m) => {
+      const rows = buildCsvRows();
+      const preview = rows.slice(0, 6);
+      m.innerHTML = `
+        <h3>Ekspor CSV Siap Unggah Dapodik &amp; e-Rapor</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Pilih jenis berkas CSV UTF-8 lengkap pemetaan NISN, Rombel, Rerata Nilai, Deskripsi e-Rapor, atau Rekap Presensi.</p>
+        <div class="form-grid cols-2">
+          <label class="field">Jenis Format CSV
+            <select id="csv-mode">
+              <option value="erapor" ${mode === "erapor" ? "selected" : ""}>Nilai &amp; Deskripsi Capaian e-Rapor</option>
+              <option value="presensi" ${mode === "presensi" ? "selected" : ""}>Rekap Kehadiran Dapodik (H/S/I/A)</option>
+              <option value="siswa" ${mode === "siswa" ? "selected" : ""}>Master Data Siswa (NISN &amp; Rombel)</option>
+            </select>
+          </label>
+          <label class="field">Pemisah Kolom CSV
+            <select id="csv-sep">
+              <option value=";" ${sep === ";" ? "selected" : ""}>Titik Koma ( ; ) — Excel Indonesia</option>
+              <option value="," ${sep === "," ? "selected" : ""}>Koma ( , ) — Standar Internasional</option>
+            </select>
+          </label>
+        </div>
+        <div class="dl-table-wrap" style="max-height:34vh;">
+          <table class="dl-table">
+            <thead><tr>${preview[0].map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>
+            <tbody>${preview.slice(1).map((r) => `<tr>${r.map((c) => `<td style="font-size:0.74rem;">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody>
+          </table>
+        </div>
+        <div class="card-row">
+          <button type="button" class="btn btn-outline btn-sm" id="csv-close">Tutup</button>
+          <button type="button" class="btn btn-primary btn-sm" id="csv-dl">Unduh File .CSV (${rows.length - 1} Baris)</button>
+        </div>`;
+
+      m.querySelector("#csv-mode").addEventListener("change", (ev) => { mode = ev.target.value; render(m); });
+      m.querySelector("#csv-sep").addEventListener("change", (ev) => { sep = ev.target.value; render(m); });
+      m.querySelector("#csv-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#csv-dl").addEventListener("click", () => {
+        const csvText = "\ufeff" + rows.map((r) => r.map(csvEscape).join(sep)).join("\r\n");
+        const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `SiAdmin_${mode}_Dapodik_eRapor_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        bridge.toast(`CSV ${mode.toUpperCase()} (${rows.length - 1} data) diunduh!`);
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
+  /* ==================== 8P. MODE PRESENTASI MENGAJAR LAYAR PENUH (SLIDE / FOCUS MODE) ==================== */
+  function openPresentationModeModal(defaultDevice) {
+    const bridge = B();
+    const st = bridge.getState();
+    const moduls = (st.devices || []).filter((d) => d.category === "Modul Ajar");
+    let selMod = (defaultDevice && defaultDevice.category === "Modul Ajar") ? defaultDevice : (moduls.find((d) => Number(d.grade) === Number(st.selectedGrade)) || moduls[0]);
+    if (!selMod) { bridge.toast("Belum ada Modul Ajar."); return; }
+    let slideIdx = 0;
+    let timerSec = 0;
+    let timerId = null;
+
+    const buildSlides = (mod) => {
+      const txt = String(mod.fullText || mod.notes || "");
+      const blocks = txt.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+      return [
+        { tag: `SLIDE 1 / 4 • IDENTITAS & TUJUAN`, title: mod.title, body: `${mod.bab || ""} • Kelas ${mod.grade} • Elemen: ${mod.element || "Menyimak/Membaca/Menulis"}\nAlokasi Waktu: ${Number(mod.jp || 12)} JP (${mod.semester || "Kurikulum Merdeka"}).\n\n${blocks[0] || mod.notes || ""}` },
+        { tag: `SLIDE 2 / 4 • PEMANTIK & MINDFUL LEARNING`, title: `Apersepsi & Pertanyaan Pemantik`, body: blocks[1] || "Ajak peserta didik mengamati fenomena nyata terkait materi, bernapas tenang (Mindful), dan menyampaikan pengalaman awal secara lisan." },
+        { tag: `SLIDE 3 / 4 • INTI & MEANINGFUL LEARNING`, title: `Eksplorasi Konsep & Kerja Kelompok`, body: blocks[2] || "Siswa menganalisis teks/model secara berkelompok, menyusun peta gagasan, dan mendiskusikan temuan berbasis bukti." },
+        { tag: `SLIDE 4 / 4 • JOYFUL REFLECTION & ASESMEN`, title: `Presentasi, Refleksi & Tindak Lanjut`, body: blocks[3] || "Setiap kelompok mempresentasikan karya/simpulan singkat, menulis refleksi 1 kalimat pencapaian hari ini, dan mengonfirmasi tugas rumah." }
+      ];
+    };
+
+    const fmtSec = (sec) => `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+
+    const render = (m) => {
+      const slides = buildSlides(selMod);
+      slideIdx = Math.max(0, Math.min(slides.length - 1, slideIdx));
+      const cur = slides[slideIdx];
+      m.innerHTML = `
+        <div class="card-row">
+          <select id="pres-mod" style="max-width:260px;">${moduls.map((md) => `<option value="${esc(md.id)}" ${md.id === selMod.id ? "selected" : ""}>${esc(md.code)} (Kls ${md.grade}) — ${esc(md.title.slice(0, 34))}</option>`).join("")}</select>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="badge badge-ready" id="pres-timer-lbl">${timerSec > 0 ? "Timer: " + fmtSec(timerSec) : "Timer Siap"}</span>
+            <button type="button" class="btn btn-outline btn-sm" id="pres-t5">5m</button>
+            <button type="button" class="btn btn-outline btn-sm" id="pres-t15">15m</button>
+            <button type="button" class="btn btn-primary btn-sm" id="pres-fs">Layar Penuh LCD</button>
+          </div>
+        </div>
+        <div id="pres-stage" style="background:linear-gradient(145deg,#071422,#0f2634);color:#f8fafc;border:1px solid rgba(94,234,212,0.38);border-radius:20px;padding:24px 22px;min-height:240px;display:flex;flex-direction:column;justify-content:center;gap:12px;">
+          <span style="font-size:0.74rem;letter-spacing:0.12em;font-weight:800;color:#5eead4;">${esc(cur.tag)}</span>
+          <h2 style="margin:0;font-size:1.45rem;line-height:1.25;color:#ffffff;">${esc(cur.title)}</h2>
+          <p style="margin:0;font-size:1rem;line-height:1.62;color:#dbeafe;white-space:pre-line;">${esc(cur.body)}</p>
+        </div>
+        <div class="card-row">
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-outline btn-sm" id="pres-prev" ${slideIdx === 0 ? "disabled" : ""}>&larr; Sebelumnya</button>
+            <button type="button" class="btn btn-primary btn-sm" id="pres-next" ${slideIdx === slides.length - 1 ? "disabled" : ""}>Berikutnya &rarr;</button>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="pres-close">Tutup</button>
+        </div>`;
+
+      const startTimer = (mins) => {
+        if (timerId) clearInterval(timerId);
+        timerSec = mins * 60;
+        const lbl = m.querySelector("#pres-timer-lbl");
+        if (lbl) lbl.textContent = "Timer: " + fmtSec(timerSec);
+        timerId = setInterval(() => {
+          timerSec--;
+          const l2 = m.querySelector("#pres-timer-lbl");
+          if (!l2) { clearInterval(timerId); return; }
+          if (timerSec <= 0) {
+            clearInterval(timerId);
+            l2.textContent = "Waktu Selesai!";
+            bridge.toast("Waktu aktivitas slide selesai!");
+          } else l2.textContent = "Timer: " + fmtSec(timerSec);
+        }, 1000);
+      };
+
+      m.querySelector("#pres-mod").addEventListener("change", (ev) => {
+        const found = moduls.find((x) => x.id === ev.target.value);
+        if (found) { selMod = found; slideIdx = 0; render(m); }
+      });
+      m.querySelector("#pres-t5").addEventListener("click", () => startTimer(5));
+      m.querySelector("#pres-t15").addEventListener("click", () => startTimer(15));
+      m.querySelector("#pres-prev").addEventListener("click", () => { slideIdx = Math.max(0, slideIdx - 1); render(m); });
+      m.querySelector("#pres-next").addEventListener("click", () => { slideIdx = Math.min(slides.length - 1, slideIdx + 1); render(m); });
+      m.querySelector("#pres-fs").addEventListener("click", () => {
+        const stage = m.querySelector("#pres-stage");
+        if (stage && stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
+      });
+      m.querySelector("#pres-close").addEventListener("click", () => {
+        if (timerId) clearInterval(timerId);
+        bridge.closeModal();
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["dapodik_csv", "Ekspor CSV Siap Dapodik & e-Rapor", "Unduh CSV Nilai, Deskripsi e-Rapor & Rekap Presensi H/S/I/A ber-NISN"],
+      ["slide_focus", "Mode Presentasi Mengajar LCD (18 Modul)", "Layar penuh Slide/Focus Mode untuk proyektor kelas + timer aktivitas"],
       ["writing_rubric", "Bank Rubrik Menulis & Berbicara (PDF + Skor)", "Nilai praktik pidato, puisi, deskripsi, LHO & cerpen langsung masuk Rekap Nilai"],
       ["kartu_soal", "Kartu Soal Satuan Standar ANBK (PDF & .doc)", "Konversi soal modul jadi kartu soal resmi lengkap indikator & L1–L3"],
       ["schedule_sync", "Sinkron JadwalPro → Jadwal Mengajar Harian", "Impor .ics/.json JadwalPro atau atur slot kelas mingguan di Beranda"],
@@ -3073,7 +3260,9 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "writing_rubric") openWritingSpeakingRubricModal();
+    if (key === "dapodik_csv") openDapodikEraporCsvModal();
+    else if (key === "slide_focus") openPresentationModeModal();
+    else if (key === "writing_rubric") openWritingSpeakingRubricModal();
     else if (key === "kartu_soal") openKartuSoalModal();
     else if (key === "schedule_sync") openScheduleSyncModal();
     else if (key === "zip_backup") openPeriodZipBackupModal();
@@ -3140,6 +3329,8 @@
         { kw: ["zip", "snapshot", "restore", "backup"], t: "Perintah Cepat: Arsip Snapshot & Restore 1-Klik (.zip)", s: "Ekspor atau pulihkan cadangan periode lengkap dalam file .zip", go: openPeriodZipBackupModal },
         { kw: ["rubrik", "menulis", "berbicara", "pidato"], t: "Perintah Cepat: Bank Rubrik Menulis & Berbicara", s: "Nilai keterampilan 1–4 langsung masuk ke Rekap Nilai + PDF", go: openWritingSpeakingRubricModal },
         { kw: ["kartu soal", "anbk satuan"], t: "Perintah Cepat: Kartu Soal Satuan ANBK (PDF/.doc)", s: "Kartu soal satuan resmi lengkap indikator, level & kunci", go: () => openKartuSoalModal() },
+        { kw: ["dapodik", "csv", "e-rapor"], t: "Perintah Cepat: Ekspor CSV Dapodik & e-Rapor", s: "Unduh CSV Nilai, Deskripsi Capaian & Presensi ber-NISN", go: openDapodikEraporCsvModal },
+        { kw: ["presentasi", "lcd", "slide", "focus"], t: "Perintah Cepat: Mode Presentasi Mengajar LCD", s: "Tampilan slide 18 Modul proyektor kelas + timer 5/15 menit", go: () => openPresentationModeModal() },
         { kw: ["impor excel", "import excel", "rombel"], t: "Perintah Cepat: Impor Massal Excel (.xlsx)", s: "Tarik daftar siswa atau nilai langsung dari file Excel", go: () => openImportExcelModal("students") },
         { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + kirim kunci LJK", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
@@ -3198,6 +3389,8 @@
     openWritingSpeakingRubricModal,
     openKartuSoalModal,
     triggerScheduleBrowserReminder,
+    openDapodikEraporCsvModal,
+    openPresentationModeModal,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,

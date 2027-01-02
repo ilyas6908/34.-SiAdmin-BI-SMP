@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.8.0",
-  "build": 31,
-  "swVersion": "siadmin-bi-smp-v31",
+  "version": "3.9.0",
+  "build": 32,
+  "swVersion": "siadmin-bi-smp-v32",
   "releasedAt": "2027-01-02",
-  "notes": "Panggung Parade Foto Sinar Memancar Mitra dipindahkan ke paling atas Halaman Utama (Welcome & Beranda), Bank Rubrik Keterampilan Menulis & Berbicara (PDF + skor langsung ke Rekap Nilai), Kartu Soal Satuan Standar ANBK (PDF & .doc), serta Pengingat Browser Jadwal Mengajar Harian.",
+  "notes": "Ekspor CSV Siap Unggah Dapodik & e-Rapor (Nilai, Deskripsi P5 & Rekap Presensi ber-NISN), Mode Presentasi Mengajar Layar Penuh (Slide/Focus Mode LCD + Timer) dari 18 Modul Ajar, serta sinkronisasi Parade Foto Sinar Mitra paling atas Halaman Utama lintas ekosistem.",
   "history": [
+    {
+      "version": "3.9.0",
+      "build": 32,
+      "date": "2027-01-02",
+      "notes": "Ekspor CSV Siap Unggah Dapodik & e-Rapor (Nilai, Deskripsi P5 & Presensi H/S/I/A), Mode Presentasi Mengajar Layar Penuh (Slide/Focus Mode + Timer) untuk 18 Modul Ajar, dan sinkronisasi standar Parade Foto Sinar Mitra paling atas Halaman Utama lintas ekosistem."
+    },
     {
       "version": "3.8.0",
       "build": 31,
