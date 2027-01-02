@@ -422,7 +422,7 @@
         </div>
         <div class="item-card">
           <strong>3. Analisis Butir Soal LJK, Impor Excel &amp; Matriks Promes</strong>
-          <p>Pada <strong>Nilai → Analisis Butir LJK</strong>, hitung otomatis Indeks Kesukaran (<em>P</em>), Daya Pembeda (<em>DP</em>) &amp; efektivitas pengecoh langsung dari hasil Scan LJK (`ljk1`) lengkap cetak PDF/Excel. Tersedia juga <em>Impor Excel (.xlsx)</em> dan ceklis matriks <strong>Promes</strong>.</p>
+          <p>Pada <strong>Nilai → Analisis Butir LJK</strong>, hitung otomatis Indeks Kesukaran (<em>P</em>), Daya Pembeda (<em>DP</em>) &amp; efektivitas pengecoh langsung dari hasil Scan LJK (<code>ljk1</code>) lengkap cetak PDF/Excel. Tersedia juga <em>Impor Excel (.xlsx)</em> dan ceklis matriks <strong>Promes</strong>.</p>
         </div>
         <div class="item-card">
           <strong>4. Dikte Suara Jurnal, Kalender Agenda &amp; Command Palette (Ctrl+K)</strong>
