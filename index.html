@@ -6,12 +6,22 @@
   <title>SiAdmin BI SMP — Administrasi Guru Bahasa Indonesia Deep Learning</title>
   <meta name="description" content="Ruang Kerja Administrasi Guru Bahasa Indonesia SMP (Kurikulum Merdeka Deep Learning Fase D) Kelas 7, 8 & 9: 33 Perangkat Nyata, Jurnal, Nilai, Koreksi LJK Presisi, Kalender Agenda, Ekspor Excel & Cetak PDF Resmi SMPN 1 Gondang." />
   <meta name="theme-color" content="#07111F" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SiAdmin BI" />
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <script>
+    window.__deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      window.__deferredInstallPrompt = e;
+      document.documentElement.setAttribute("data-pwa-installable", "1");
+    });
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1090,6 +1100,9 @@
         <button type="button" class="auth-cta-pub" id="btn-enter-public" data-tip="Buka dalam Mode Baca Publik (tanpa edit)">
           <span>Mode Baca Publik</span>
         </button>
+        <button type="button" class="auth-cta-pub" id="btn-enter-install" data-tip="Instal aplikasi ke HP, Tablet, iOS, iPad, Mac atau PC">
+          <span>Instal App</span>
+        </button>
       </div>
       <p class="auth-note">Tersimpan otomatis per periode di perangkat &amp; mendukung cadangan JSON / Firebase Cloud.</p>
     </div>
@@ -1111,6 +1124,13 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-topbar-conn" data-tip="Status Koneksi Endpoint GAS SIM Sekolah Pro (Klik untuk atur)" style="min-height:34px;padding:4px 10px;font-size:0.72rem;border-radius:999px;gap:5px;white-space:nowrap;">
+            <span id="topbar-conn-dot" style="width:7px;height:7px;border-radius:50%;background:#94A3B8;display:inline-block;"></span>
+            <span id="topbar-conn-label">Mode Lokal</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-topbar-install" data-tip="Instal Aplikasi (HP, Tablet, iOS, iPad, Mac, PC)" aria-label="Instal Aplikasi PWA">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          </button>
           <button type="button" class="icon-btn" id="btn-topbar-search" data-tip="Command Palette & Pencarian AI (Ctrl+K)" aria-label="Pencarian Cepat">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           </button>
@@ -1186,7 +1206,7 @@
     </nav>
     <div class="app-build-strip" id="build-strip" role="button" tabindex="0">
       <div class="app-build-strip-inner">
-        <span class="strip-text">Build #39 • v3.16.0 — Auto-Connect Bolak-Balik (?gas=&amp;sync=), Sync Kolektif Nilai LJK/SAS &amp; Tarik Jadwal Mengajar SIM Sekolah Pro</span>
+        <span class="strip-text">Build #40 • v3.17.0 — Instal Multi-Device PWA (HP/Tablet/iOS/iPad/Mac/PC), Sync Presensi 2-Arah, Ekspor CBT &amp; Lencana GAS</span>
         <span>&rsaquo;</span>
       </div>
     </div>
@@ -1195,7 +1215,7 @@
         <span class="footer-title-line" id="footer-copyright"></span>
         <span class="footer-meta-line" id="footer-school-line"></span>
         <span class="footer-meta-line" id="footer-teacher-line"></span>
-        <button type="button" class="footer-update-pill" id="btn-check-update" data-tip="Cek pembaruan & riwayat build">Seri Versi v3.16.0 • Build 39 • Cek Update</button>
+        <button type="button" class="footer-update-pill" id="btn-check-update" data-tip="Cek pembaruan & riwayat build">Seri Versi v3.17.0 • Build 40 • Cek Update</button>
       </div>
     </footer>
   </div>
@@ -1251,7 +1271,7 @@
   <script src="app.js" defer></script>
   <script src="web-features.js" defer></script>
   <script src="lib/mitra-showcase.js" defer data-target="#partner-slider-root, #partner-slider-auth" data-logo-base="assets/logos/" data-storage-prefix="siadmin_mitra_" data-default-name="ILYAS, S.Pd." data-role-label="Guru / Tim"></script>
-  <script src="lib/update-notifier.js" defer data-app-name="SiAdmin BI SMP" data-version="3.16.0" data-build="39" data-version-url="version.json" data-storage-key="jp_seen_version_siadmin"></script>
+  <script src="lib/update-notifier.js" defer data-app-name="SiAdmin BI SMP" data-version="3.17.0" data-build="40" data-version-url="version.json" data-storage-key="jp_seen_version_siadmin"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {

@@ -1156,26 +1156,48 @@
     bridge.openModal(`<div></div>`, render);
   }
 
-  /* ==================== 7D. PWA OFFLINE & PENGINGAT TENGGAT (v2.27) ==================== */
-  let deferredInstallPrompt = null;
+  /* ==================== 7D. PWA OFFLINE MULTI-DEVICE & PENGINGAT TENGGAT (v3.17) ==================== */
   window.addEventListener("beforeinstallprompt", (ev) => {
     ev.preventDefault();
-    deferredInstallPrompt = ev;
+    window.__deferredInstallPrompt = ev;
   });
+
+  function detectDeviceInstallSteps() {
+    const ua = String(navigator.userAgent || "").toLowerCase();
+    const isIos = /iphone|ipad|ipod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isMac = /macintosh|mac os x/.test(ua) && !isIos;
+    const isAndroid = /android/.test(ua);
+    const isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+    return {
+      isStandalone,
+      osLabel: isIos ? "iPhone / iPad (iOS / iPadOS)" : (isMac ? "Mac (macOS)" : (isAndroid ? "HP / Tablet Android" : "PC / Laptop Windows & Linux")),
+      steps: [
+        "HP / Tablet Android (Chrome / Edge / Samsung Internet): Klik tombol 'Pasang Aplikasi Web' di atas atau menu (⋮) → Instal aplikasi.",
+        "iPhone & iPad (Safari): Ketuk ikon Bagikan (Share / kotak panah atas) → gulir ke bawah → pilih 'Tambahkan ke Layar Utama (Add to Home Screen)'.",
+        "Mac (Chrome / Edge / Safari macOS Sonoma+): Klik ikon Instal (+) di ujung kanan bilah alamat Chrome/Edge, atau menu File → Add to Dock di Safari.",
+        "PC / Laptop Windows & Linux (Chrome / Edge): Klik ikon Instal App (monitor+panah) di kanan atas bilah alamat browser agar terbuka di jendela terpisah."
+      ]
+    };
+  }
 
   function openPwaRemindersModal() {
     const bridge = B();
     const upcoming = (extra.agenda || []).filter((a) => a.status !== "Selesai" && daysLeft(a.dueDateIso) <= 7);
     const swReady = "serviceWorker" in navigator;
     const notifPerm = ("Notification" in window) ? Notification.permission : "unsupported";
+    const devInfo = detectDeviceInstallSteps();
+    const promptReady = !!window.__deferredInstallPrompt;
     bridge.openModal(`
-      <h3>PWA Offline &amp; Pengingat Tenggat</h3>
-      <p style="font-size:0.78rem;color:var(--text-muted);">Pasang versi web GitHub Pages ke layar utama agar dapat dibuka seperti aplikasi dan tetap aktif saat offline.</p>
+      <h3>Instal Multi-Device (PWA) &amp; Pengingat</h3>
+      <p style="font-size:0.78rem;color:var(--text-muted);">Perangkat terdeteksi: <strong>${esc(devInfo.osLabel)}</strong> ${devInfo.isStandalone ? `<span class="badge badge-ready">Sudah Terinstal</span>` : ""} — mendukung penuh HP, Tablet, iOS, iPad, Mac &amp; PC/Laptop.</p>
       <div class="item-card" style="margin-bottom:8px;">
-        <strong>Status Mode Offline (Service Worker)</strong>
-        <p style="font-size:0.76rem;color:var(--text-muted);">${swReady ? "Didukung browser ini — aset inti otomatis di-cache untuk akses offline." : "Browser ini tidak mendukung Service Worker."}</p>
-        <div class="card-row" style="margin-top:8px;">
-          <button type="button" class="btn btn-primary" id="btn-pwa-install">${deferredInstallPrompt ? "Pasang Aplikasi Web" : "Panduan Pasang (Menu Browser)"}</button>
+        <strong>Status Mode Offline &amp; Instalasi (${swReady ? "PWA Aktif" : "Terbatas"})</strong>
+        <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 6px;">${promptReady ? "Browser siap memasang aplikasi secara instan dengan 1 klik." : "Ikuti langkah singkat sesuai perangkat Anda di bawah ini bila tombol cepat belum muncul:"}</p>
+        <ul style="font-size:0.74rem;padding-left:18px;margin:4px 0 8px;color:var(--text-muted);line-height:1.5;">
+          ${devInfo.steps.map((s) => `<li>${esc(s)}</li>`).join("")}
+        </ul>
+        <div class="card-row" style="margin-top:6px;">
+          <button type="button" class="btn btn-primary" id="btn-pwa-install">${promptReady ? "Pasang Aplikasi Sekarang (1-Klik)" : "Coba Trigger Instal / Panduan"}</button>
         </div>
       </div>
       <div class="item-card" style="margin-bottom:8px;">
@@ -1188,13 +1210,14 @@
       <button type="button" class="btn btn-outline" id="c-pwa">Tutup</button>`, (m) => {
       m.querySelector("#c-pwa").addEventListener("click", bridge.closeModal);
       m.querySelector("#btn-pwa-install").addEventListener("click", async () => {
-        if (deferredInstallPrompt) {
-          deferredInstallPrompt.prompt();
-          await deferredInstallPrompt.userChoice;
-          deferredInstallPrompt = null;
+        const dp = window.__deferredInstallPrompt;
+        if (dp) {
+          dp.prompt();
+          try { await dp.userChoice; } catch (e) {}
+          window.__deferredInstallPrompt = null;
           bridge.toast("Proses pemasangan aplikasi web dimulai.");
         } else {
-          bridge.toast("Buka menu browser (⋮ / Bagikan) → pilih 'Tambahkan ke Layar Utama'.");
+          bridge.toast(`Untuk ${devInfo.osLabel}, ikuti langkah di atas (menu Share/Bagikan di iOS/iPad atau ikon + di Chrome/Edge).`);
         }
       });
       m.querySelector("#btn-notif-enable").addEventListener("click", async () => {
@@ -1465,18 +1488,19 @@
 
         <div class="item-card" style="margin-bottom:8px;">
           <strong>2. Tarik Data Sekolah → SiAdmin BI SMP</strong>
-          <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 8px;">Tarik daftar siswa resmi, jadwal mengajar Bahasa Indonesia (<code>scheduleGet</code>), nilai kolektif LJK/SAS, atau 25 tanggal Kaldik Jatim 2026/2027.</p>
+          <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 8px;">Tarik daftar siswa resmi, jadwal mengajar Bahasa Indonesia (<code>scheduleGet</code>), nilai kolektif LJK/SAS, rekap presensi bulanan, atau Kaldik Jatim 2026/2027.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" id="sp2-pull-students">Tarik Daftar Siswa (${st.students.length})</button>
-            <button type="button" class="btn btn-outline btn-sm" id="sp2-pull-schedule">Tarik Jadwal Mengajar (${(extra.teachingSchedule || []).length})</button>
-            <button type="button" class="btn btn-outline btn-sm" id="sp2-pull-grades">Tarik Nilai LJK / SAS (${st.assessments.length})</button>
+            <button type="button" class="btn btn-outline btn-sm" id="sp2-pull-schedule">Tarik Jadwal (${(extra.teachingSchedule || []).length})</button>
+            <button type="button" class="btn btn-outline btn-sm" id="sp2-pull-grades">Tarik Nilai LJK/SAS (${st.assessments.length})</button>
+            <button type="button" class="btn btn-outline btn-sm" id="sp2-pull-attendance">Tarik Presensi Bulanan</button>
             <button type="button" class="btn btn-outline btn-sm" id="sp2-import-kaldik">Impor Kaldik Jatim 2026/2027</button>
           </div>
         </div>
 
         <div class="item-card" style="margin-bottom:8px;">
-          <strong>3. Dorong Jurnal, Nilai &amp; LJK SiAdmin BI → SIM Sekolah Pro</strong>
-          <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 8px;">Jurnal terbaru: <strong>${esc(latestJournal.date)}</strong> — ${esc(latestJournal.topic)} (${latestJournal.jp || 2} JP).</p>
+          <strong>3. Dorong Jurnal, Presensi, Nilai, Soal CBT &amp; LJK → SIM Sekolah Pro</strong>
+          <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 8px;">Jurnal terbaru: <strong>${esc(latestJournal.date)}</strong> — ${esc(latestJournal.topic)} (${latestJournal.jp || 2} JP) + presensi hari terkait otomatis ikut terkirim.</p>
           ${gasClasses.length && gasSubjects.length ? `
           <div class="form-grid cols-2" style="margin-bottom:8px;">
             <label class="field">Kelas Tujuan di SIM Sekolah Pro<select id="sp2-cls">${targetClassOpts}</select></label>
@@ -1484,9 +1508,10 @@
           </div>` : `<p style="font-size:0.74rem;color:var(--secondary);margin-bottom:6px;">Klik "Tarik Daftar Siswa" atau "Muat Kelas &amp; Mapel" setelah login untuk memilih ID Kelas/Mapel GAS.</p>`}
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn btn-outline btn-sm" id="sp2-load-meta">Muat Kelas &amp; Mapel GAS</button>
-            <button type="button" class="btn btn-primary btn-sm" id="sp2-push-journal">Dorong Jurnal Terbaru</button>
+            <button type="button" class="btn btn-primary btn-sm" id="sp2-push-journal">Dorong Jurnal + Presensi</button>
             <button type="button" class="btn btn-primary btn-sm" id="sp2-push-grades">Dorong Nilai → gradeSave</button>
-            <button type="button" class="btn btn-outline btn-sm" id="sp2-push-ljk">Sinkron Kunci &amp; Hasil LJK</button>
+            <button type="button" class="btn btn-outline btn-sm" id="sp2-push-ljk">Sinkron Kunci &amp; LJK</button>
+            <button type="button" class="btn btn-outline btn-sm" id="sp2-push-cbt">Ekspor Soal → .cbt.json</button>
           </div>
         </div>
 
@@ -1504,8 +1529,10 @@
         syncKey = String(m.querySelector("#sp2-synckey").value || "").trim();
         try {
           if (gasUrl) localStorage.setItem("se26_gas_url", gasUrl);
+          else localStorage.removeItem("se26_gas_url");
           if (syncKey) localStorage.setItem("se26_sync_key", syncKey);
         } catch (e) {}
+        if (bridge && typeof bridge.refreshConnPill === "function") bridge.refreshConnPill();
       };
 
       m.querySelector("#sp2-close").addEventListener("click", bridge.closeModal);
@@ -1735,13 +1762,82 @@
         } catch (err) { setLog("Gagal tarik siswa: " + err.message); }
       });
 
+      m.querySelector("#sp2-pull-attendance").addEventListener("click", async () => {
+        saveCredInputs();
+        if (!gasUrl) return setLog("Masukkan URL GAS terlebih dahulu.");
+        setLog("Menarik rekap presensi bulanan dari SIM Sekolah Pro...");
+        try {
+          const curMonth = new Date().toISOString().slice(0, 7);
+          let stuDays = [];
+          if (token) {
+            if (!gasClasses.length || !gasSubjects.length) await loadClassesSubjects();
+            const clsSel = m.querySelector("#sp2-cls");
+            const subjSel = m.querySelector("#sp2-subj");
+            const clsId = clsSel ? clsSel.value : (gasClasses[0] && gasClasses[0].id);
+            const subId = subjSel ? subjSel.value : ((gasSubjects.find((x) => /indonesia/i.test(x.name || "")) || gasSubjects[0] || {}).id);
+            if (!clsId) throw new Error("Pilih/muat kelas terlebih dahulu.");
+            const pm = await callSimProGas(gasUrl, "presenceMonthly", { month: curMonth, class_id: clsId, subject_id: subId || "", academic_year: st.profile.academicYear, semester: st.profile.semester }, token);
+            stuDays = (pm && Array.isArray(pm.students)) ? pm.students : [];
+          } else if (syncKey) {
+            const snap = await callSimProGas(gasUrl, "simSnapshotGet", { scope: "simpro_default", syncKey });
+            const parsed = snap && snap.snapshotJson ? JSON.parse(snap.snapshotJson) : null;
+            const d = (parsed && parsed.data) || {};
+            if (d.attendance && typeof d.attendance === "object") {
+              st.attendance = st.attendance || {};
+              let mergedDays = 0;
+              Object.keys(d.attendance).forEach((dt) => {
+                st.attendance[dt] = Object.assign({}, d.attendance[dt], st.attendance[dt] || {});
+                mergedDays++;
+              });
+              bridge.saveAndRefresh();
+              statusMsg = `Presensi snapshot disinkron (${mergedDays} tanggal).`;
+              bridge.toast(`${mergedDays} tanggal presensi ditarik dari SIM Sekolah Pro!`);
+              return render(m);
+            }
+          } else {
+            return setLog("Login PIN/Akun GAS atau isi Kunci Sinkron untuk menarik presensi.");
+          }
+
+          st.attendance = st.attendance || {};
+          const localByName = {};
+          st.students.forEach((s) => { localByName[String(s.name || "").trim().toLowerCase()] = s.id; });
+          let syncedMarks = 0;
+          stuDays.forEach((s) => {
+            const localId = localByName[String(s.name || "").trim().toLowerCase()];
+            if (!localId || !s.days) return;
+            Object.entries(s.days).forEach(([dd, code]) => {
+              const iso = `${curMonth}-${String(dd).padStart(2, "0")}`;
+              st.attendance[iso] = st.attendance[iso] || {};
+              st.attendance[iso][localId] = code;
+              syncedMarks++;
+            });
+          });
+          bridge.saveAndRefresh();
+          statusMsg = `Tarik Presensi (${curMonth}): ${syncedMarks} entri kehadiran siswa disinkronkan!`;
+          bridge.toast(`${syncedMarks} status kehadiran ditarik ke Presensi!`);
+          render(m);
+        } catch (err) { setLog("Gagal tarik presensi: " + err.message); }
+      });
+
       m.querySelector("#sp2-push-journal").addEventListener("click", async () => {
         saveCredInputs();
         const clsEl = m.querySelector("#sp2-cls");
         const subjEl = m.querySelector("#sp2-subj");
         if (!token || !clsEl || !subjEl) return setLog("Login & klik 'Muat Kelas & Mapel GAS' terlebih dahulu.");
-        setLog("Mengirim jurnal terbaru ke SIM Sekolah Pro...");
+        setLog("Mengirim jurnal + presensi tanggal terkait ke SIM Sekolah Pro...");
         try {
+          const dayMap = (st.attendance && st.attendance[latestJournal.date]) || {};
+          let attPayload = [];
+          if (Object.keys(dayMap).length) {
+            const sData = await callSimProGas(gasUrl, "crudList", { table: "students", academic_year: st.profile.academicYear, semester: st.profile.semester }, token);
+            const remoteStudents = Array.isArray(sData) ? sData : (sData && Array.isArray(sData.rows) ? sData.rows : []);
+            const remoteByName = {};
+            remoteStudents.forEach((rs) => { remoteByName[String(rs.name || rs.full_name || "").trim().toLowerCase()] = rs.id; });
+            st.students.forEach((ls) => {
+              const rid = remoteByName[String(ls.name || "").trim().toLowerCase()];
+              if (rid && dayMap[ls.id]) attPayload.push({ student_id: rid, status: dayMap[ls.id], note: "" });
+            });
+          }
           await callSimProGas(gasUrl, "journalSave", {
             academic_year: st.profile.academicYear,
             semester: st.profile.semester,
@@ -1753,11 +1849,17 @@
               topic: latestJournal.topic,
               reflection: latestJournal.reflection || "",
               incident_note: latestJournal.notes || ""
-            }
+            },
+            attendances: attPayload
           }, token);
-          setLog(`Jurnal "${latestJournal.topic}" berhasil didorong ke Spreadsheet SIM Sekolah Pro!`);
-          bridge.toast("Jurnal tersinkron ke SIM Sekolah Pro!");
+          setLog(`Jurnal "${latestJournal.topic}" (+ ${attPayload.length} presensi siswa) berhasil didorong ke GAS!`);
+          bridge.toast("Jurnal & Presensi tersinkron ke SIM Sekolah Pro!");
         } catch (err) { setLog("Gagal kirim jurnal: " + err.message); }
+      });
+
+      m.querySelector("#sp2-push-cbt").addEventListener("click", () => {
+        bridge.closeModal();
+        openModulQuestionBankModal(7, "SEMUA");
       });
 
       m.querySelector("#sp2-push-ljk").addEventListener("click", async () => {
@@ -2406,6 +2508,7 @@
             <button type="button" class="btn btn-outline btn-sm" id="qb-kisi">Buat Kisi-Kisi PDF/Excel</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-kartu" style="color:#FDE68A;border-color:#F59E0B;">Kartu Soal ANBK (PDF/Word)</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-hots" style="color:#F9A8D4;border-color:#EC4899;">Uraian HOTS + Rubrik</button>
+            <button type="button" class="btn btn-outline btn-sm" id="qb-export-cbt" style="color:#67E8F9;border-color:#06B6D4;">Ekspor Paket CBT (.cbt.json)</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-send-ljk" style="color:#7FD1AE;border-color:#7FD1AE;">Kirim Kunci ke Scan LJK</button>
           </div>`;
       }
@@ -2539,6 +2642,38 @@
           a.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
           bridge.toast(`Word (.doc) Paket A/B + Kisi-Kisi Kelas ${grade} diunduh!`);
+        });
+        const exportCbtBtn = m.querySelector("#qb-export-cbt");
+        if (exportCbtBtn) exportCbtBtn.addEventListener("click", () => {
+          if (!pgList.length && !esList.length) { bridge.toast("Tidak ada soal untuk diekspor ke CBT."); return; }
+          const st = bridge.getState();
+          const tokenCbt = `BI${grade}${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+          const cbtQuestions = [
+            ...pgList.map((q, idx) => ({ id: `pg_${idx + 1}`, type: "PG", prompt: `[${q.code}] ${q.q}`, options: q.opts || [], answer: String.fromCharCode(65 + Number(q.ans || 0)) })),
+            ...esList.map((e, idx) => ({ id: `es_${idx + 1}`, type: "URAIAN", prompt: `[${e.code}] ${e.q}`, options: [], answer: "" }))
+          ];
+          const pkgObj = {
+            sessionId: `siadmin_cbt_${grade}_${Date.now()}`,
+            token: tokenCbt,
+            title: `Asesmen Bahasa Indonesia Kls ${grade} (${modCode})`,
+            subject: "Bahasa Indonesia",
+            className: grade === 9 ? "IX-A" : grade === 8 ? "VIII-A" : "VII-A",
+            schoolName: st.profile.schoolName || "SMPN 1 GONDANG",
+            durationMinutes: Math.max(20, cbtQuestions.length * 2),
+            shuffleQuestions: true,
+            shuffleOptions: true,
+            maxViolations: 3,
+            teacherWhatsApp: String(st.profile.whatsappNumber || "+6285645556908"),
+            questions: cbtQuestions
+          };
+          const jsonStr = JSON.stringify(pkgObj, null, 2);
+          const blob = new Blob([jsonStr], { type: "application/json" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `Paket_CBT_BI_Kls${grade}_${modCode}_${tokenCbt}.cbt.json`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+          bridge.toast(`Paket CBT (.cbt.json) diunduh • Token Siswa: ${tokenCbt} (siap buka di ujian.html SIM Sekolah Pro)!`);
         });
         const sendLjkBtn = m.querySelector("#qb-send-ljk");
         if (sendLjkBtn) sendLjkBtn.addEventListener("click", () => {
@@ -4908,6 +5043,7 @@
     openMojokertoLocalWisdomModal,
     openSimProTwoWaySyncModal,
     importKaldikJatimPreset,
+    openPwaRemindersModal,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,

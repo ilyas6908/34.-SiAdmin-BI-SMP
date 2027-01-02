@@ -1,10 +1,12 @@
 {
+  "id": "./",
   "name": "SiAdmin BI SMP — Administrasi Guru Bahasa Indonesia Deep Learning",
   "short_name": "SiAdmin BI",
   "description": "Ruang Kerja Administrasi Guru Bahasa Indonesia SMP (Kurikulum Merdeka Deep Learning Fase D) Kelas 7, 8 & 9 — SMPN 1 Gondang.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
   "background_color": "#07111F",
   "theme_color": "#07111F",
@@ -27,6 +29,20 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Koreksi LJK Presisi",
+      "short_name": "Scan LJK",
+      "url": "./koreksi-ljk.html",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Mode Baca Publik",
+      "short_name": "Mode Publik",
+      "url": "./index.html?mode=publik",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

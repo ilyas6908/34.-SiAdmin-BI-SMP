@@ -1,7 +1,7 @@
-/* SiAdmin BI SMP — Service Worker (Build 39 / v3.16.0)
- * Menyediakan mode PWA offline penuh untuk Vercel & GitHub Pages tanpa mengganggu permintaan Firebase/eksternal.
+/* SiAdmin BI SMP — Service Worker (Build 40 / v3.17.0)
+ * Menyediakan mode PWA offline penuh multi-device untuk Vercel & GitHub Pages tanpa mengganggu permintaan eksternal.
  */
-const CACHE_NAME = "siadmin-bi-smp-v39";
+const CACHE_NAME = "siadmin-bi-smp-v40";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -19,7 +19,7 @@ const APP_SHELL = [
   "./assets/logo-sekolah.png",
   "./assets/logos/kab-mojokerto.png",
   "./assets/logos/smpn1-gondang.png",
-  "./assets/logos/dies-natalis.png",
+  "./assets/logos/dies-natalis-44.png",
   "./lib/mitra-showcase.js",
   "./lib/update-notifier.js",
   "./lib/qrcode.min.js",
@@ -31,7 +31,9 @@ const APP_SHELL = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(APP_SHELL.map((u) => cache.add(u).catch(() => null)))
+    )
   );
   self.skipWaiting();
 });

@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.16.0",
-  "build": 39,
-  "swVersion": "siadmin-bi-smp-v39",
+  "version": "3.17.0",
+  "build": 40,
+  "swVersion": "siadmin-bi-smp-v40",
   "releasedAt": "2027-01-02",
-  "notes": "Auto-Connect Link (?gas=&sync=) Bolak-Balik dengan SIM Sekolah Pro, Impor Nilai Kolektif LJK/SAS & Dorong Nilai (gradeSheet/gradeSave) 2-Arah GAS, serta Tarik Otomatis Jadwal Mengajar Guru Bahasa Indonesia (scheduleGet / simSnapshotGet).",
+  "notes": "Instalasi PWA Multi-Device penuh (HP Android, Tablet, iOS iPhone, iPad, Mac & PC/Laptop + perbaikan cache SW resilient & beforeinstallprompt awal), Lencana Status GAS Terhubung di Topbar, Sinkron Presensi 2-Arah (presenceMonthly & journalSave attendances), serta Ekspor Paket Soal Ujian (.cbt.json) ke Portal CBT SIM Sekolah Pro.",
   "history": [
+    {
+      "version": "3.17.0",
+      "build": 40,
+      "date": "2027-01-02",
+      "notes": "Build 40: Perbaikan instalasi PWA Multi-Device penuh (HP/Tablet/iOS/iPad/Mac/PC), Service Worker resilient & fix asset logo, Lencana Status GAS di Topbar, Sync Presensi Bulanan 2-Arah, dan Ekspor Paket Soal .cbt.json siap pakai di ujian.html SIM Sekolah Pro."
+    },
     {
       "version": "3.16.0",
       "build": 39,

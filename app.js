@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.16.0";
-  const BUILD_NUMBER = "39";
+  const VERSION = "3.17.0";
+  const BUILD_NUMBER = "40";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -421,8 +421,8 @@
           <p>Di <strong>Modul Ajar</strong>, klik <em>Mode Presentasi LCD</em> untuk proyektor kelas. Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), buka <em>Uraian HOTS + Rubrik</em>, jalankan kuis ber-<em>Timer Proktor</em>, cetak <em>Paket A/B</em>, unduh <em>Word (.doc)</em>, <em>Kisi-Kisi</em>, <em>Kartu Soal ANBK</em>, atau <em>Kirim Kunci ke LJK</em>.</p>
         </div>
         <div class="item-card">
-          <strong>3. Koneksi Bolak-Balik Auto-Connect, Nilai SAS &amp; Jadwal SIM Sekolah Pro</strong>
-          <p>Klik ikon <strong>SIM Sekolah Pro</strong> di bilah atas atau menu <em>Lainnya</em>. Tautan <code>?gas=&amp;sync=</code> terhubung otomatis ke kedua arah. Di <em>Sync 2-Arah GAS</em> &amp; <em>Jadwal Mengajar</em>, Anda bisa menarik Daftar Siswa, Jadwal Mengajar Otomatis (<code>scheduleGet</code>), Nilai Kolektif LJK/SAS, mendorong Nilai (<code>gradeSave</code>) &amp; Jurnal/LJK, serta mengimpor <em>Kaldik Jatim 2026/2027</em>.</p>
+          <strong>3. Koneksi Bolak-Balik Live, Presensi, Nilai SAS &amp; Paket CBT + PWA Multi-Device</strong>
+          <p>Pantau status <em>GAS Terhubung / Mode Lokal</em> di bilah atas. Klik ikon Unduh/Instal App untuk memasang aplikasi di <strong>HP Android, Tablet, iOS iPhone, iPad, Mac, maupun Laptop/PC Windows</strong>. Di <em>Sync 2-Arah</em> &amp; <em>Bank Soal</em>, tersedia tarik/dorong Presensi Harian, Nilai SAS, Jadwal, dan ekspor paket ujian <code>.cbt.json</code>.</p>
         </div>
         <div class="item-card">
           <strong>4. Pengingat JadwalPro Harian, Jurnal → Promes &amp; Snapshot `.zip`</strong>
@@ -2970,6 +2970,27 @@
 
   const topSimProBtn = document.getElementById("btn-topbar-simpro");
   if (topSimProBtn) topSimProBtn.addEventListener("click", openSimProOverlay);
+  const topInstallBtn = document.getElementById("btn-topbar-install");
+  if (topInstallBtn) topInstallBtn.addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openPwaRemindersModal && window.SiAdminFeatures.openPwaRemindersModal());
+  const enterInstallBtn = document.getElementById("btn-enter-install");
+  if (enterInstallBtn) enterInstallBtn.addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openPwaRemindersModal && window.SiAdminFeatures.openPwaRemindersModal());
+
+  function refreshTopbarConnPill() {
+    const dot = document.getElementById("topbar-conn-dot");
+    const lbl = document.getElementById("topbar-conn-label");
+    const btn = document.getElementById("btn-topbar-conn");
+    if (!dot || !lbl || !btn) return;
+    let hasGas = false;
+    try { hasGas = !!(localStorage.getItem("se26_gas_url") || "").trim(); } catch (e) {}
+    dot.style.background = hasGas ? "#10B981" : "#94A3B8";
+    lbl.textContent = hasGas ? "GAS Terhubung" : "Mode Lokal";
+    btn.style.borderColor = hasGas ? "rgba(16,185,129,0.55)" : "var(--border)";
+    btn.style.color = hasGas ? "#7FD1AE" : "var(--text-muted)";
+  }
+  const topConnBtn = document.getElementById("btn-topbar-conn");
+  if (topConnBtn) topConnBtn.addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openSimProTwoWaySyncModal && window.SiAdminFeatures.openSimProTwoWaySyncModal());
+  refreshTopbarConnPill();
+  window.addEventListener("storage", refreshTopbarConnPill);
   const closeSimProBtn = document.getElementById("btn-close-simpro");
   if (closeSimProBtn) closeSimProBtn.addEventListener("click", closeSimProOverlay);
   const twoWaySimProBtn = document.getElementById("btn-simpro-2way");
@@ -3003,6 +3024,7 @@
     openLjk: openLjkOverlay,
     openSimPro: openSimProOverlay,
     getSimProUrl: buildSimProTargetUrl,
+    refreshConnPill: refreshTopbarConnPill,
     openGuide: openGuideModal,
     openQrPublic: openQrPublicModal,
     openDevice: (d) => openDeviceDetailModal(d),
