@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.5.0";
-  const BUILD_NUMBER = "28";
+  const VERSION = "3.6.0";
+  const BUILD_NUMBER = "29";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -421,12 +421,12 @@
           <p>Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), klik <em>Kirim Kunci ke Scan LJK</em> agar Paket A/B langsung jadi kunci aktif di Koreksi LJK Presisi. Di pembuka <strong>Modul Ajar</strong>, klik <em>Ringkas RPP 1-Hal &amp; LKPD</em> untuk cetak RPP/LKPD siap bawa ke kelas.</p>
         </div>
         <div class="item-card">
-          <strong>3. Analisis Butir LJK, Program Remedial &amp; Kisi-Kisi Soal PDF/Excel</strong>
-          <p>Pada <strong>Nilai</strong>, gunakan <em>Analisis Butir</em> lalu <em>Program Remedial &amp; Soal Ulang</em>. Dari <strong>Bank Soal Modul</strong> atau <strong>Semua Alat</strong>, buka <em>Generator Kisi-Kisi Soal</em> untuk ekspor kisi-kisi otomatis Kurikulum Merdeka (Level L1–L3, Indikator &amp; Kunci) ke PDF/Excel.</p>
+          <strong>3. Kisi-Kisi Soal, Program Remedial &amp; Bundel Supervisi Kepsek (1-Klik PDF)</strong>
+          <p>Dari <strong>Bank Soal Modul</strong>, cetak <em>Kisi-Kisi Soal PDF/Excel</em> (Indikator &amp; L1–L3). Dari <strong>Nilai</strong>, pantau <em>Grafik SVG Tren Nilai &amp; Kehadiran</em> per rombel serta jalankan <em>Analisis Butir &amp; Remedial LJK</em>. Di <strong>Lainnya</strong>, cetak <em>Bundel Supervisi PDF</em> siap tanda tangan Kepala Sekolah.</p>
         </div>
         <div class="item-card">
-          <strong>4. Narasi P5 e-Rapor, Kartu Kendali WA Wali &amp; Progres 18 Modul ↔ Jurnal</strong>
-          <p>Di <strong>Narasi P5</strong>, cetak <em>Kartu Kendali Mini PDF</em> atau kirim langsung rekap &amp; narasi ke WhatsApp Wali Murid. Di <strong>Progres 18 Modul</strong>, klik <em>+ Isi Jurnal Bab Ini</em> agar topik &amp; JP modul langsung terisi otomatis ke Jurnal Mengajar.</p>
+          <strong>4. Sinkron Otomatis Jurnal → Promes, Narasi P5 WA Wali &amp; Progres 18 Modul</strong>
+          <p>Saat menyimpan <strong>Jurnal Mengajar</strong>, centang minggu berjalan di <strong>Promes Interaktif</strong> ikut tercentang (✓) otomatis. Di <strong>Progres 18 Modul</strong>, klik <em>+ Isi Jurnal Bab Ini</em>; di <strong>Narasi P5</strong>, kirim laporan &amp; <em>Kartu Kendali Mini PDF</em> ke WhatsApp Wali Murid.</p>
         </div>
         <div class="item-card">
           <strong>5. Parade Foto Sinar Mitra &amp; Sinkron Cloud Real-Time</strong>
@@ -1408,6 +1408,10 @@
             <input name="reflection" value="Berjalan lancar" />
           </label>
         </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.78rem;cursor:pointer;">
+          <input type="checkbox" name="syncPromes" checked style="width:16px;height:16px;" />
+          <span>Sinkronkan otomatis centang (✓) minggu berjalan di <strong>Promes Interaktif</strong></span>
+        </label>
         <div class="card-row">
           <button type="button" class="btn btn-outline" id="c-jr">Batal</button>
           <button type="submit" class="btn btn-primary">Simpan Jurnal</button>
@@ -1422,19 +1426,51 @@
         ev.preventDefault();
         const fd = new FormData(ev.target);
         const cg = String(fd.get("classGroup")).trim();
+        const gr = cg.startsWith("9") || cg.toUpperCase().startsWith("IX") ? 9 : cg.startsWith("8") || cg.toUpperCase().startsWith("VIII") ? 8 : 7;
+        const jDate = String(fd.get("date"));
+        const jTopic = String(fd.get("topic")).trim();
         state.journals.unshift({
           id: uid("j"),
-          date: String(fd.get("date")),
-          grade: cg.startsWith("9") || cg.toUpperCase().startsWith("IX") ? 9 : cg.startsWith("8") || cg.toUpperCase().startsWith("VIII") ? 8 : 7,
+          date: jDate,
+          grade: gr,
           classGroup: cg,
           period: String(fd.get("period")).trim(),
           jp: Number(fd.get("jp")) || 2,
-          topic: String(fd.get("topic")).trim(),
+          topic: jTopic,
           activity: String(fd.get("activity")).trim(),
           absent: String(fd.get("absent")).trim(),
           reflection: String(fd.get("reflection")).trim()
         });
-        saveState(); closeModal(); showToast("Jurnal mengajar tersimpan."); renderJurnal(containerEl);
+        let promesSyncedLabel = "";
+        if (fd.get("syncPromes")) {
+          const promesDoc = state.devices.find((d) => d.category === "Promes" && Number(d.grade) === gr && d.promes);
+          if (promesDoc) {
+            const dt = new Date(jDate + "T00:00:00");
+            const mo = isNaN(dt.getTime()) ? new Date().getMonth() : dt.getMonth();
+            const dy = isNaN(dt.getTime()) ? new Date().getDate() : dt.getDate();
+            const semKey = mo >= 6 ? "g1" : "g2";
+            const arr = semKey === "g1" ? (promesDoc.promes.ganjil || []) : (promesDoc.promes.genap || []);
+            const mIdx = mo >= 6 ? mo - 6 : mo;
+            const wIdx = Math.min(3, Math.floor((dy - 1) / 7));
+            const cellWi = mIdx * 4 + wIdx;
+            const lowTop = jTopic.toLowerCase();
+            let rIdx = arr.findIndex((r) => {
+              const babTag = String(r.bab || "").split(":")[0].trim().toLowerCase();
+              return babTag && lowTop.includes(babTag);
+            });
+            if (rIdx < 0) rIdx = 0;
+            if (arr.length) {
+              state.promesChecks = state.promesChecks || {};
+              state.promesChecks[promesDoc.id] = state.promesChecks[promesDoc.id] || {};
+              const rk = `${semKey}_${rIdx}`;
+              const prev = Array.isArray(state.promesChecks[promesDoc.id][rk]) ? state.promesChecks[promesDoc.id][rk] : [];
+              if (!prev.includes(cellWi)) prev.push(cellWi);
+              state.promesChecks[promesDoc.id][rk] = prev;
+              promesSyncedLabel = ` & minggu Promes ${promesDoc.code} tercentang ✓`;
+            }
+          }
+        }
+        saveState(); closeModal(); showToast(`Jurnal mengajar tersimpan${promesSyncedLabel}.`); renderJurnal(containerEl);
       });
     });
   }
@@ -1489,9 +1525,47 @@
     else renderNilaiMajasQuiz(body);
   }
 
+  function buildGradeTrendSvgHtml() {
+    if (!state.assessments.length) return "";
+    const byClass = new Map();
+    state.assessments.forEach((a) => {
+      const grp = a.classGroup || "Umum";
+      if (!byClass.has(grp)) byClass.set(grp, []);
+      byClass.get(grp).push(Number(a.score || 0));
+    });
+    const rows = [...byClass.entries()].map(([grp, sc]) => {
+      const avg = Math.round(sc.reduce((s, v) => s + v, 0) / sc.length);
+      const passPct = Math.round((sc.filter((v) => v >= 75).length / sc.length) * 100);
+      return { grp, avg, passPct, n: sc.length };
+    });
+    const svgRows = rows.map((r, idx) => {
+      const y = idx * 34 + 6;
+      const wAvg = Math.max(4, Math.round((r.avg / 100) * 180));
+      const wPass = Math.max(4, Math.round((r.passPct / 100) * 180));
+      return `
+        <text x="0" y="${y + 11}" fill="currentColor" font-size="10.5" font-weight="700">${esc(r.grp)} (${r.n})</text>
+        <rect x="76" y="${y}" width="180" height="8" rx="4" fill="rgba(148,163,184,0.18)" />
+        <rect x="76" y="${y}" width="${wAvg}" height="8" rx="4" fill="#38BDF8" />
+        <text x="262" y="${y + 8}" fill="currentColor" font-size="9.5">Avg ${r.avg}</text>
+        <rect x="76" y="${y + 12}" width="180" height="8" rx="4" fill="rgba(148,163,184,0.18)" />
+        <rect x="76" y="${y + 12}" width="${wPass}" height="8" rx="4" fill="${r.passPct >= 75 ? "#34D399" : "#F59E0B"}" />
+        <text x="262" y="${y + 20}" fill="currentColor" font-size="9.5">${r.passPct}% Tuntas</text>`;
+    }).join("");
+    const h = rows.length * 34 + 10;
+    return `
+      <div class="card" style="padding:12px 14px;">
+        <div class="card-row" style="margin-bottom:6px;">
+          <strong style="font-size:0.84rem;">Tren Rerata &amp; Ketuntasan Per Rombel</strong>
+          <span style="font-size:0.7rem;color:var(--text-muted);">Biru: Rerata • Hijau/Kuning: % &ge;75</span>
+        </div>
+        <svg viewBox="0 0 330 ${h}" style="width:100%;height:auto;max-height:175px;color:var(--text);">${svgRows}</svg>
+      </div>`;
+  }
+
   function renderNilaiRekap(body) {
     body.innerHTML = `
       <div class="tab-pane">
+        ${buildGradeTrendSvgHtml()}
         <div class="card-row">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             ${isPublicMode ? "" : `<button type="button" class="btn btn-primary btn-sm" id="btn-add-score">+ Input Nilai</button>`}
@@ -1672,11 +1746,51 @@
     });
   }
 
+  function buildAttendanceChartHtml(key, dayMap) {
+    const byClass = new Map();
+    const dates = Object.keys(state.attendance || {});
+    const useDates = dates.length ? dates : [key];
+    state.students.forEach((s) => {
+      const grp = s.classGroup || "Umum";
+      if (!byClass.has(grp)) byClass.set(grp, { H: 0, S: 0, I: 0, A: 0 });
+      const bucket = byClass.get(grp);
+      useDates.forEach((dKey) => {
+        const map = dKey === key ? dayMap : (state.attendance[dKey] || {});
+        const st = map[s.id] || (dKey === key ? "H" : "");
+        if (st && bucket[st] !== undefined) bucket[st]++;
+      });
+    });
+    const rows = [...byClass.entries()];
+    const svgBars = rows.map(([grp, c], idx) => {
+      const tot = Math.max(1, c.H + c.S + c.I + c.A);
+      const pctH = Math.round((c.H / tot) * 100);
+      const wH = Math.round((c.H / tot) * 190);
+      const wI = Math.round(((c.S + c.I) / tot) * 190);
+      const y = idx * 26 + 6;
+      return `
+        <text x="0" y="${y + 11}" fill="currentColor" font-size="10.5" font-weight="700">${esc(grp)}</text>
+        <rect x="66" y="${y + 2}" width="190" height="10" rx="5" fill="rgba(239,68,68,0.35)" />
+        <rect x="66" y="${y + 2}" width="${wH}" height="10" rx="5" fill="#10B981" />
+        <rect x="${66 + wH}" y="${y + 2}" width="${wI}" height="10" rx="2" fill="#F59E0B" />
+        <text x="262" y="${y + 11}" fill="currentColor" font-size="10">${pctH}% Hadir</text>`;
+    }).join("");
+    const h = Math.max(36, rows.length * 26 + 8);
+    return `
+      <div class="card" style="padding:12px 14px;">
+        <div class="card-row" style="margin-bottom:6px;">
+          <strong style="font-size:0.84rem;">Grafik Kehadiran Per Rombel (${useDates.length} Hari Tercatat)</strong>
+          <span style="font-size:0.7rem;color:var(--text-muted);">Hijau: H • Kuning: S/I • Merah: A</span>
+        </div>
+        <svg viewBox="0 0 330 ${h}" style="width:100%;height:auto;max-height:150px;color:var(--text);">${svgBars}</svg>
+      </div>`;
+  }
+
   function renderNilaiPresensi(body) {
     const key = state.attendanceDate;
     const dayMap = state.attendance[key] || {};
     body.innerHTML = `
       <div class="tab-pane">
+        ${buildAttendanceChartHtml(key, dayMap)}
         <div class="card">
           <div class="form-grid cols-2">
             <label class="field">Tanggal Presensi<input type="date" id="att-date" value="${esc(key)}" /></label>
@@ -1865,6 +1979,7 @@
               <button type="button" class="btn btn-primary btn-sm" data-go-perangkat="7">Kelas 7</button>
               <button type="button" class="btn btn-primary btn-sm" data-go-perangkat="8">Kelas 8</button>
               <button type="button" class="btn btn-primary btn-sm" data-go-perangkat="9">Kelas 9</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-supervisi-kepsek" style="color:#E0C06E;border-color:#8C7743;">Bundel Supervisi PDF</button>
             </div>
           </div>
         </div>
@@ -1985,6 +2100,8 @@
       state.activeTab = "perangkat";
       saveState(); setActiveView();
     }));
+    const supBtn = el.querySelector("#btn-supervisi-kepsek");
+    if (supBtn) supBtn.addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openSupervisiBundleModal());
 
     const applyPerBtn = el.querySelector("#btn-apply-period");
     if (applyPerBtn) applyPerBtn.addEventListener("click", () => {

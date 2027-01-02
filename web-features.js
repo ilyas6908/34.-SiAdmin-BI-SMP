@@ -2466,9 +2466,80 @@
     bridge.openModal(`<div></div>`, render, { wide: true });
   }
 
+  /* ==================== 8I. BUNDEL SUPERVISI KEPALA SEKOLAH (1-KLIK PDF) ==================== */
+  function openSupervisiBundleModal() {
+    const bridge = B();
+    const st = bridge.getState();
+    let selGrade = "SEMUA"; // SEMUA | 7 | 8 | 9
+    extra.moduleProgress = extra.moduleProgress || {};
+
+    const countPromesChecked = (doc) => {
+      const checks = (st.promesChecks && st.promesChecks[doc.id]) || {};
+      return Object.values(checks).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+    };
+
+    const render = (m) => {
+      const p = st.profile;
+      const devs = st.devices.filter((d) => selGrade === "SEMUA" || Number(d.grade) === Number(selGrade));
+      const mods = devs.filter((d) => d.category === "Modul Ajar");
+      const jrs = st.journals.filter((j) => selGrade === "SEMUA" || Number(j.grade) === Number(selGrade));
+      const scs = st.assessments.filter((a) => selGrade === "SEMUA" || Number(a.grade) === Number(selGrade));
+      const totalPromesMarks = devs.filter((d) => d.category === "Promes").reduce((s, d) => s + countPromesChecked(d), 0);
+      const tuntasPct = scs.length ? Math.round((scs.filter((a) => Number(a.score) >= 75).length / scs.length) * 100) : 0;
+
+      m.innerHTML = `
+        <h3>Paket Cetak Bundel Supervisi Kepala Sekolah (1-Klik PDF)</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Gabungkan ringkasan 33 Perangkat Deep Learning, realisasi Promes, Progres Modul, Jurnal Mengajar &amp; Ketuntasan Nilai ke dalam 1 berkas PDF resmi siap tanda tangan.</p>
+        <label class="field">Cakupan Jenjang
+          <select id="sup-grade">
+            <option value="SEMUA" ${selGrade === "SEMUA" ? "selected" : ""}>Semua Jenjang (Kelas VII, VIII &amp; IX)</option>
+            ${[7, 8, 9].map((g) => `<option value="${g}" ${String(selGrade) === String(g) ? "selected" : ""}>Khusus Kelas ${g}</option>`).join("")}
+          </select>
+        </label>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-val">${devs.length}</div><div class="kpi-label">Perangkat DL</div></div>
+          <div class="kpi-card"><div class="kpi-val">${totalPromesMarks}</div><div class="kpi-label">Minggu Promes ✓</div></div>
+          <div class="kpi-card"><div class="kpi-val">${jrs.length} / ${tuntasPct}%</div><div class="kpi-label">Jurnal / Tuntas</div></div>
+        </div>
+        <div class="card-row">
+          <button type="button" class="btn btn-outline btn-sm" id="sup-close">Tutup</button>
+          <button type="button" class="btn btn-primary btn-sm" id="sup-print">Cetak Bundel Supervisi Resmi (PDF)</button>
+        </div>`;
+
+      m.querySelector("#sup-grade").addEventListener("change", (ev) => { selGrade = ev.target.value; render(m); });
+      m.querySelector("#sup-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#sup-print").addEventListener("click", () => {
+        const devRows = devs.map((d, i) => `<tr><td>${i + 1}</td><td>Kls ${d.grade}</td><td>${esc(d.category)}</td><td>${esc(d.code)}</td><td>${esc(d.title)}</td><td>${Number(d.jp || 0)} JP</td><td>${esc(d.status)}</td></tr>`).join("");
+        const modRows = mods.map((md, i) => {
+          const mp = extra.moduleProgress[md.code] || {};
+          const realJp = jrs.filter((j) => Number(j.grade) === Number(md.grade) && String(j.topic || "").toLowerCase().includes(String(md.bab || md.title || "").split(":")[0].toLowerCase())).reduce((a, b) => a + Number(b.jp || 0), 0);
+          return `<tr><td>${i + 1}</td><td>${esc(md.code)}</td><td>${esc(md.title)}</td><td>${realJp}/${Number(md.jp || 0)} JP</td><td>${mp.readDone ? "✓ Dibaca" : "Proses"} • ${mp.taughtDone ? "✓ Diajarkan" : "Aktif"}</td></tr>`;
+        }).join("");
+        const jrRows = jrs.slice(0, 25).map((j, i) => `<tr><td>${i + 1}</td><td>${esc(j.date)}</td><td>${esc(j.classGroup)}</td><td>${esc(j.topic)}</td><td>${Number(j.jp || 0)} JP</td></tr>`).join("") || `<tr><td colspan="5">Belum ada jurnal tercatat pada periode ini.</td></tr>`;
+        const bodyHtml = `
+          <div style="border:1.5px solid #1e293b;padding:12px;margin-bottom:14px;">
+            <h4 style="margin:0 0 6px 0;">RINGKASAN EKSEKUTIF SUPERVISI AKADEMIK</h4>
+            <p style="font-size:11px;margin:2px 0;"><strong>Satuan Pendidikan:</strong> ${esc(p.schoolName)} (NPSN ${esc(p.schoolNpsn)})</p>
+            <p style="font-size:11px;margin:2px 0;"><strong>Guru Mata Pelajaran:</strong> ${esc(p.teacherName)} (NIP ${esc(p.teacherNip)})</p>
+            <p style="font-size:11px;margin:2px 0;"><strong>Tahun Pelajaran / Semester:</strong> ${esc(p.academicYear)} — ${esc(p.semester)} • <strong>Cakupan:</strong> ${selGrade === "SEMUA" ? "Kelas VII, VIII & IX" : "Kelas " + selGrade}</p>
+            <p style="font-size:11px;margin:2px 0;"><strong>Capaian:</strong> ${devs.length} Perangkat Siap/Draf • ${totalPromesMarks} Minggu Promes Tercentang ✓ • ${jrs.length} Jurnal Mengajar • Ketuntasan Nilai ${tuntasPct}%</p>
+          </div>
+          <h4>I. DAFTAR PERANGKAT PEMBELAJARAN DEEP LEARNING (${devs.length} DOKUMEN)</h4>
+          <table class="print-table"><thead><tr><th>No</th><th>Kls</th><th>Kategori</th><th>Kode</th><th>Judul Dokumen</th><th>JP</th><th>Status</th></tr></thead><tbody>${devRows}</tbody></table>
+          <h4 style="margin-top:14px;">II. REALISASI PROGRES MODUL AJAR</h4>
+          <table class="print-table"><thead><tr><th>No</th><th>Kode</th><th>Judul Modul</th><th>Realisasi JP</th><th>Status Mengajar</th></tr></thead><tbody>${modRows || `<tr><td colspan="5">Tidak ada modul pada cakupan ini.</td></tr>`}</tbody></table>
+          <h4 style="margin-top:14px;">III. REKAP JURNAL MENGAJAR TERBARU</h4>
+          <table class="print-table"><thead><tr><th>No</th><th>Tanggal</th><th>Rombel</th><th>Materi / TP</th><th>JP</th></tr></thead><tbody>${jrRows}</tbody></table>`;
+        bridge.print(`BUNDEL SUPERVISI AKADEMIK KEPALA SEKOLAH — BAHASA INDONESIA (${selGrade === "SEMUA" ? "VII–IX" : "KELAS " + selGrade})`, bodyHtml);
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["supervisi_bundle", "Bundel Supervisi Kepala Sekolah (1-Klik PDF)", "Gabungkan daftar 33 perangkat, Promes, progres 18 modul & jurnal siap tanda tangan Kepsek"],
       ["kisi_kisi", "Generator Kisi-Kisi Soal (PDF & Excel)", "Kisi-kisi Kurikulum Merdeka (Elemen CP, Indikator, L1–L3 & Kunci) dari 18 Modul"],
       ["p5_narrative", "Rapor P5 & Narasi e-Rapor + WA Wali", "Narasi capaian TP/P5 + kirim WhatsApp Wali Murid & Kartu Kendali Mini PDF"],
       ["remedial_auto", "Program Remedial & Pengayaan Otomatis", "Otomatis dari Scan LJK + pilih soal latihan ulang dari 72 PG Bank Soal"],
@@ -2518,7 +2589,8 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "kisi_kisi") openKisiKisiModal();
+    if (key === "supervisi_bundle") openSupervisiBundleModal();
+    else if (key === "kisi_kisi") openKisiKisiModal();
     else if (key === "p5_narrative") openP5NarrativeModal();
     else if (key === "remedial_auto") openRemedialEnrichmentModal();
     else if (key === "module_progress") openModuleProgressModal();
@@ -2575,6 +2647,7 @@
         { kw: ["remedial", "pengayaan", "latihan ulang"], t: "Perintah Cepat: Program Remedial & Pengayaan LJK", s: "Peserta remedial + soal latihan ulang PG otomatis + PDF", go: () => openRemedialEnrichmentModal() },
         { kw: ["progres", "selesai baca", "gap jp"], t: "Perintah Cepat: Pelacak Progres & Gap JP 18 Modul", s: "Status baca & mengajar Kelas VII–IX + isi jurnal otomatis", go: () => openModuleProgressModal() },
         { kw: ["kisi", "kisi-kisi", "indikator"], t: "Perintah Cepat: Generator Kisi-Kisi Soal PDF/Excel", s: "Indikator, Elemen CP, Level L1–L3 & Kunci dari 18 Modul", go: () => openKisiKisiModal() },
+        { kw: ["supervisi", "kepsek", "bundel"], t: "Perintah Cepat: Bundel Supervisi Kepala Sekolah PDF", s: "1-klik paket perangkat, Promes, progres modul & jurnal", go: openSupervisiBundleModal },
         { kw: ["impor excel", "import excel", "rombel"], t: "Perintah Cepat: Impor Massal Excel (.xlsx)", s: "Tarik daftar siswa atau nilai langsung dari file Excel", go: () => openImportExcelModal("students") },
         { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + kirim kunci LJK", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
@@ -2626,6 +2699,7 @@
     openRemedialEnrichmentModal,
     openModuleProgressModal,
     openKisiKisiModal,
+    openSupervisiBundleModal,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,
