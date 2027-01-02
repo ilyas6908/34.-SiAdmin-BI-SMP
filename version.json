@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.2.0",
-  "build": 25,
-  "swVersion": "siadmin-bi-smp-v25",
+  "version": "3.3.0",
+  "build": 26,
+  "swVersion": "siadmin-bi-smp-v26",
   "releasedAt": "2027-01-02",
-  "notes": "Navigasi bawah standar baku 5-Slot Pill-Glass (Beranda, Jurnal, Nilai, Scan LJK, Lainnya + PAKETAPLIKASI.MD), Kirim Kunci Jawaban Paket A/B langsung ke Scan LJK Presisi, Generator RPP Ringkas 1-Halaman & LKPD PDF, serta Impor Massal Excel (.xlsx/.xls) untuk Siswa & Nilai.",
+  "notes": "Analisis Butir Soal PG langsung di Web dari hasil Scan LJK (Indeks P, Daya Pembeda DP & Pengecoh A/B/C/D + PDF/Excel), Mode Dikte Suara Web Speech API (id-ID) di Jurnal Mengajar, serta sinkronisasi standar Navigasi Bawah 5-Slot Pill-Glass lintas ekosistem aplikasi.",
   "history": [
+    {
+      "version": "3.3.0",
+      "build": 26,
+      "date": "2027-01-02",
+      "notes": "Analisis Butir Soal PG dari Scan LJK (ljk1) menghitung Indeks Kesukaran P, Daya Pembeda DP & efektivitas pengecoh A/B/C/D + ekspor PDF & Excel, Mode Dikte Suara Bahasa Indonesia (Web Speech API) di Jurnal Mengajar, dan sinkronisasi standar Navigasi 5-Slot Pill-Glass PAKETAPLIKASI.MD."
+    },
     {
       "version": "3.2.0",
       "build": 25,
@@ -23,12 +29,6 @@
       "build": 23,
       "date": "2027-01-02",
       "notes": "Integrasi penuh 33 dokumen Deep Learning nyata Kelas VII–IX (#DEEP LEARNING 7/8/9 BARU), pembaca/editor/cetak PDF/Word/Excel, Manajer Lintas Periode, Kalender Agenda + Badge WA/Lonceng, Parade Foto Sinar Mitra (Pilar 26), update-notifier.js, Command Palette AI (Ctrl+K), Tooltip Engine (Alt+H), Tur Sorot, Toast Undo, Mode Baca Publik (?mode=publik), QR Dinamis & perbaikan bug Portofolio Siswa."
-    },
-    {
-      "version": "2.9.0",
-      "build": 22,
-      "date": "2027-01-01",
-      "notes": "Piagam Juara Batch Landscape A4, Daftar Hadir & Berita Acara Ruang Ujian sinkron Label Meja (2 hal. A4), Analisis KKTP & RTL, serta Mode PWA Offline di GitHub Pages."
     }
   ]
 }

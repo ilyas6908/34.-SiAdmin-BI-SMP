@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.2.0";
-  const BUILD_NUMBER = "25";
+  const VERSION = "3.3.0";
+  const BUILD_NUMBER = "26";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -421,12 +421,12 @@
           <p>Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), klik <em>Kirim Kunci ke Scan LJK</em> agar Paket A/B langsung jadi kunci aktif di Koreksi LJK Presisi. Di pembuka <strong>Modul Ajar</strong>, klik <em>Ringkas RPP 1-Hal &amp; LKPD</em> untuk cetak RPP/LKPD siap bawa ke kelas.</p>
         </div>
         <div class="item-card">
-          <strong>3. Impor Excel Master (.xlsx) &amp; Matriks Promes Interaktif</strong>
-          <p>Pada <strong>Nilai → Siswa / Rekap Nilai</strong> tersedia tombol <em>Impor Excel (.xlsx)</em> untuk memasukkan daftar siswa atau nilai langsung dari file Excel tanpa konversi CSV. Pada <strong>Promes</strong>, centang langsung matriks minggu efektif (Jul–Jun) atau klik <em>Isi Otomatis</em>.</p>
+          <strong>3. Analisis Butir Soal LJK, Impor Excel &amp; Matriks Promes</strong>
+          <p>Pada <strong>Nilai → Analisis Butir LJK</strong>, hitung otomatis Indeks Kesukaran (<em>P</em>), Daya Pembeda (<em>DP</em>) &amp; efektivitas pengecoh langsung dari hasil Scan LJK (`ljk1`) lengkap cetak PDF/Excel. Tersedia juga <em>Impor Excel (.xlsx)</em> dan ceklis matriks <strong>Promes</strong>.</p>
         </div>
         <div class="item-card">
-          <strong>4. Kalender Agenda, Command Palette (Ctrl+K) &amp; Mode Publik</strong>
-          <p>Klik tanggal pada Kalender 1 Bulan di <strong>Beranda</strong> untuk menambah agenda (otomatis terhubung ke badge merah lonceng &amp; WhatsApp). Tekan <strong>Ctrl+K</strong> untuk pencarian cerdas atau bagikan tautan <code>?mode=publik</code> &amp; QR Code.</p>
+          <strong>4. Dikte Suara Jurnal, Kalender Agenda &amp; Command Palette (Ctrl+K)</strong>
+          <p>Saat mengisi <strong>Jurnal Mengajar</strong>, tekan tombol mikrofon <em>Dikte Suara</em> untuk mendiktekan Materi, Kegiatan &amp; Refleksi dalam Bahasa Indonesia. Klik tanggal Kalender di Beranda untuk menambah agenda yang terhubung ke badge merah lonceng &amp; WhatsApp.</p>
         </div>
         <div class="item-card">
           <strong>5. Parade Foto Sinar Mitra &amp; Sinkron Cloud Real-Time</strong>
@@ -1344,9 +1344,38 @@
     });
   }
 
+  function startVoiceDictation(btn, targetInput) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      showToast("Browser ini belum mendukung Web Speech API (gunakan Chrome/Edge).");
+      return;
+    }
+    const rec = new SpeechRec();
+    rec.lang = "id-ID";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    const origText = btn.textContent;
+    btn.textContent = "Mendengarkan...";
+    btn.disabled = true;
+    rec.onresult = (ev) => {
+      const spoken = ev.results?.[0]?.[0]?.transcript || "";
+      if (spoken && targetInput) {
+        targetInput.value = targetInput.value ? (targetInput.value.trim() + " " + spoken) : spoken;
+      }
+      showToast("Dikte suara ditambahkan.");
+    };
+    rec.onerror = () => showToast("Tidak ada suara terdeteksi atau izin mikrofon ditolak.");
+    rec.onend = () => {
+      btn.textContent = origText;
+      btn.disabled = false;
+    };
+    try { rec.start(); } catch (e) { btn.textContent = origText; btn.disabled = false; }
+  }
+
   function openAddJournalModal(containerEl) {
     openModal(`
       <h3>Isi Jurnal Mengajar</h3>
+      <p style="font-size:0.75rem;color:var(--text-muted);">Ketik manual atau tekan tombol <strong>Dikte Suara</strong> untuk mendiktekan materi &amp; refleksi dalam Bahasa Indonesia.</p>
       <form id="f-jr" class="form-grid">
         <div class="form-grid cols-2">
           <label class="field">Tanggal<input name="date" type="date" value="${todayIso()}" required /></label>
@@ -1356,17 +1385,30 @@
           <label class="field">Jam Ke-<input name="period" value="1–2 (2 JP)" required /></label>
           <label class="field">Jumlah JP<input name="jp" type="number" min="1" value="2" required /></label>
         </div>
-        <label class="field">Materi / TP<input name="topic" placeholder="Contoh: Unsur Intrinsik Cerita Fantasi" required /></label>
-        <label class="field">Kegiatan Pembelajaran<textarea name="activity" required placeholder="Ringkasan aktivitas Deep Learning (Mindful/Meaningful/Joyful)..."></textarea></label>
+        <label class="field">
+          <span style="display:flex;justify-content:space-between;align-items:center;">Materi / TP <button type="button" class="btn btn-outline btn-sm" data-mic-for="topic" style="min-height:26px;padding:2px 8px;">Dikte Suara</button></span>
+          <input name="topic" placeholder="Contoh: Unsur Intrinsik Cerita Fantasi" required />
+        </label>
+        <label class="field">
+          <span style="display:flex;justify-content:space-between;align-items:center;">Kegiatan Pembelajaran <button type="button" class="btn btn-outline btn-sm" data-mic-for="activity" style="min-height:26px;padding:2px 8px;">Dikte Suara</button></span>
+          <textarea name="activity" required placeholder="Ringkasan aktivitas Deep Learning (Mindful/Meaningful/Joyful)..."></textarea>
+        </label>
         <div class="form-grid cols-2">
           <label class="field">Ketidakhadiran<input name="absent" value="Nihil" /></label>
-          <label class="field">Refleksi<input name="reflection" value="Berjalan lancar" /></label>
+          <label class="field">
+            <span style="display:flex;justify-content:space-between;align-items:center;">Refleksi <button type="button" class="btn btn-outline btn-sm" data-mic-for="reflection" style="min-height:26px;padding:2px 8px;">Dikte Suara</button></span>
+            <input name="reflection" value="Berjalan lancar" />
+          </label>
         </div>
         <div class="card-row">
           <button type="button" class="btn btn-outline" id="c-jr">Batal</button>
           <button type="submit" class="btn btn-primary">Simpan Jurnal</button>
         </div>
       </form>`, (box) => {
+      box.querySelectorAll("[data-mic-for]").forEach((btn) => btn.addEventListener("click", () => {
+        const inp = box.querySelector(`[name="${btn.dataset.micFor}"]`);
+        startVoiceDictation(btn, inp);
+      }));
       box.querySelector("#c-jr").addEventListener("click", closeModal);
       box.querySelector("#f-jr").addEventListener("submit", (ev) => {
         ev.preventDefault();
@@ -1412,6 +1454,7 @@
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" class="btn btn-primary btn-sm" id="btn-nilai-open-ljk">Buka LJK</button>
               ${isPublicMode ? "" : `<button type="button" class="btn btn-outline btn-sm" id="btn-nilai-import-ljk" style="color:#7FD1AE;border-color:#7FD1AE;">Impor→Nilai</button>`}
+              <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-item-analysis" style="color:#5EEAD4;border-color:#5EEAD4;">Analisis Butir</button>
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-all-tools" style="color:#E0C06E;border-color:#8C7743;">Semua Alat</button>
             </div>
           </div>
@@ -1421,6 +1464,7 @@
     el.querySelector("#btn-nilai-open-ljk").addEventListener("click", openLjkOverlay);
     const impBtn = el.querySelector("#btn-nilai-import-ljk");
     if (impBtn) impBtn.addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.importLjkResultsToWeb());
+    el.querySelector("#btn-nilai-item-analysis").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openItemAnalysisModal());
     el.querySelector("#btn-nilai-all-tools").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openAllToolsModal());
     el.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => {
       state.nilaiSubTab = b.dataset.sub; saveState(); renderNilai(el);

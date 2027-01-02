@@ -1802,9 +1802,162 @@
     bridge.openModal(`<div></div>`, render, { wide: true });
   }
 
+  /* ==================== 8D. ANALISIS BUTIR SOAL (P, DP & PENGECOH) DARI SCAN LJK ==================== */
+  function openItemAnalysisModal() {
+    const bridge = B();
+    let useDemo = false;
+
+    const getLjkAnalysisData = (forceDemo) => {
+      try {
+        const raw = localStorage.getItem("ljk1");
+        const S = raw ? JSON.parse(raw) : null;
+        const hasil = S && Array.isArray(S.hasil) ? S.hasil : [];
+        if (!forceDemo && hasil.length && S.keys) {
+          const first = hasil[0];
+          const mapel = first.mapel || "Bahasa Indonesia";
+          const pk = first.pk || "A";
+          const tgk = String(first.kelas || "").trim().match(/^([789])/)?.[1] || "";
+          const b = pk === "B" ? "|B" : "";
+          const kid = (tgk && S.keys[`${mapel}#${tgk}${b}`]?.on) ? `${mapel}#${tgk}${b}` : `${mapel}${b}`;
+          const keyObj = S.keys[kid] || S.keys[Object.keys(S.keys)[0]];
+          const nPG = Number(keyObj?.nPG || 30);
+          const keyPg = Array.isArray(keyObj?.pg) ? keyObj.pg : [];
+          const rows = hasil.filter((h) => h.a && Array.isArray(h.a.pg)).map((h) => {
+            let correct = 0;
+            for (let i = 0; i < nPG; i++) {
+              if (keyPg[i] && h.a.pg[i] === keyPg[i]) correct++;
+            }
+            return { nama: h.nama || "Siswa", kelas: h.kelas || "-", pg: h.a.pg, score: correct };
+          });
+          if (rows.length) return { isDemo: false, label: `${mapel} • Paket ${pk} (${rows.length} LJK)`, nPG, keyPg, rows };
+        }
+      } catch (e) {}
+
+      // Fallback demo dataset so teachers can inspect & print format anytime
+      const demoKey = ["B", "C", "C", "B", "C", "A", "B", "B", "B", "C"];
+      const demoNames = ["Ahmad Fajar", "Aulia Rahmawati", "Dimas Pratama", "Nadia Safira", "Raka Mahendra", "Siti Nurhaliza", "Bima Sakti", "Citra Kirana"];
+      const demoPg = [
+        ["B", "C", "C", "B", "C", "A", "B", "B", "B", "C"],
+        ["B", "C", "C", "B", "C", "A", "B", "B", "A", "C"],
+        ["B", "C", "C", "B", "A", "A", "B", "D", "B", "C"],
+        ["B", "C", "A", "B", "C", "C", "B", "B", "C", "C"],
+        ["B", "A", "C", "D", "C", "A", "D", "B", "D", "A"],
+        ["A", "C", "B", "B", "B", "D", "B", "C", "A", "B"],
+        ["B", "B", "D", "A", "D", "B", "C", "A", "D", "D"],
+        ["C", "D", "A", "C", "B", "D", "A", "D", "C", "A"]
+      ];
+      const rows = demoNames.map((nama, idx) => {
+        const pg = demoPg[idx];
+        const score = pg.reduce((s, ans, i) => s + (ans === demoKey[i] ? 1 : 0), 0);
+        return { nama, kelas: "VII-A", pg, score };
+      });
+      return { isDemo: true, label: "Simulasi 10 Butir (Belum ada scan di LJK)", nPG: 10, keyPg: demoKey, rows };
+    };
+
+    const computeItems = (ds) => {
+      const sorted = [...ds.rows].sort((a, b) => b.score - a.score);
+      const half = Math.max(1, Math.floor(sorted.length / 2));
+      const upper = sorted.slice(0, half);
+      const lower = sorted.slice(-half);
+      const N = Math.max(1, ds.rows.length);
+      const items = [];
+      for (let i = 0; i < ds.nPG; i++) {
+        const key = String(ds.keyPg[i] || "A").toUpperCase();
+        const dist = { A: 0, B: 0, C: 0, D: 0, K: 0 };
+        let benar = 0;
+        ds.rows.forEach((r) => {
+          const ans = String(r.pg[i] || "").toUpperCase();
+          if (ans === "A" || ans === "B" || ans === "C" || ans === "D") dist[ans]++;
+          else dist.K++;
+          if (ans === key) benar++;
+        });
+        const P = +(benar / N).toFixed(2);
+        const pUp = upper.filter((r) => String(r.pg[i] || "").toUpperCase() === key).length / upper.length;
+        const pLo = lower.filter((r) => String(r.pg[i] || "").toUpperCase() === key).length / lower.length;
+        const DP = +(pUp - pLo).toFixed(2);
+        const pCat = P > 0.7 ? "Mudah" : P >= 0.3 ? "Sedang" : "Sukar";
+        const dpCat = DP >= 0.4 ? "Baik Sekali" : DP >= 0.3 ? "Baik" : DP >= 0.2 ? "Cukup" : "Revisi";
+        const rec = DP >= 0.2 && P >= 0.15 && P <= 0.9 ? "Diterima" : DP < 0.1 ? "Dibuang" : "Revisi";
+        const distractorOk = ["A", "B", "C", "D"].filter((c) => c !== key).filter((c) => dist[c] / N >= 0.05).length;
+        items.push({ no: i + 1, key, dist, P, pCat, DP, dpCat, rec, distractorOk });
+      }
+      return items;
+    };
+
+    const render = (m) => {
+      const ds = getLjkAnalysisData(useDemo);
+      const items = computeItems(ds);
+      const accepted = items.filter((x) => x.rec === "Diterima").length;
+      const revised = items.filter((x) => x.rec === "Revisi").length;
+      const dropped = items.filter((x) => x.rec === "Dibuang").length;
+
+      m.innerHTML = `
+        <h3>Analisis Butir Soal PG (Indeks P, DP &amp; Pengecoh)</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Sumber: <strong>${esc(ds.label)}</strong> • Diterima: <strong>${accepted}</strong> • Revisi: <strong>${revised}</strong> • Dibuang: <strong>${dropped}</strong></p>
+        <div class="card-row">
+          <button type="button" class="btn btn-outline btn-sm" id="ia-toggle-demo">${ds.isDemo ? "Coba Muat Ulang Scan LJK Nyata" : "Lihat Contoh Simulasi"}</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="ia-xlsx">Ekspor Excel (.xlsx)</button>
+            <button type="button" class="btn btn-primary btn-sm" id="ia-print">Cetak PDF Resmi</button>
+          </div>
+        </div>
+        <div class="dl-table-wrap" style="max-height:46vh;">
+          <table class="dl-table">
+            <thead><tr><th>No</th><th>Kunci</th><th>A / B / C / D</th><th>Indeks P</th><th>Daya Pembeda (DP)</th><th>Pengecoh Aktif</th><th>Rekomendasi</th></tr></thead>
+            <tbody>
+              ${items.map((x) => `
+                <tr>
+                  <td><strong>${x.no}</strong></td>
+                  <td><span class="badge">${x.key}</span></td>
+                  <td style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;">${x.dist.A} / ${x.dist.B} / ${x.dist.C} / ${x.dist.D}</td>
+                  <td><strong>${x.P}</strong> (${x.pCat})</td>
+                  <td><strong>${x.DP}</strong> (${x.dpCat})</td>
+                  <td>${x.distractorOk}/3</td>
+                  <td><span class="badge ${x.rec === "Diterima" ? "badge-ready" : x.rec === "Revisi" ? "badge-draft" : "badge-danger"}">${x.rec}</span></td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="ia-close">Tutup</button>`;
+
+      m.querySelector("#ia-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#ia-toggle-demo").addEventListener("click", () => { useDemo = !useDemo; render(m); });
+      m.querySelector("#ia-print").addEventListener("click", () => {
+        const trs = items.map((x) => `<tr><td>${x.no}</td><td>${x.key}</td><td>${x.dist.A}/${x.dist.B}/${x.dist.C}/${x.dist.D}</td><td>${x.P} (${x.pCat})</td><td>${x.DP} (${x.dpCat})</td><td>${x.distractorOk}/3</td><td><strong>${x.rec}</strong></td></tr>`).join("");
+        bridge.print(
+          `ANALISIS BUTIR SOAL KURIKULUM MERDEKA — ${ds.label.toUpperCase()}`,
+          `<p style="font-size:11px;margin-bottom:6px;">Ringkasan: <strong>${accepted} Diterima</strong> • <strong>${revised} Perlu Revisi</strong> • <strong>${dropped} Dibuang</strong> (Total ${items.length} butir PG, N=${ds.rows.length} peserta).</p>
+           <table class="print-table"><thead><tr><th>No</th><th>Kunci</th><th>Distribusi A/B/C/D</th><th>Indeks Kesukaran (P)</th><th>Daya Pembeda (DP)</th><th>Pengecoh</th><th>Rekomendasi</th></tr></thead><tbody>${trs}</tbody></table>`
+        );
+      });
+      m.querySelector("#ia-xlsx").addEventListener("click", async () => {
+        await bridge.loadScriptOnce("lib/xlsx.full.min.js");
+        const XLSX = window.XLSX;
+        if (!XLSX) return;
+        const p = bridge.getState().profile;
+        const yr = new Date().getFullYear();
+        const aoa = [
+          [`ANALISIS BUTIR SOAL — ${ds.label}`],
+          [p.schoolName + " • TP " + p.academicYear + " (" + p.semester + ")"],
+          [],
+          ["No", "Kunci", "Jawab A", "Jawab B", "Jawab C", "Jawab D", "Kosong", "Indeks P", "Kategori P", "Daya Pembeda DP", "Kategori DP", "Pengecoh Aktif", "Rekomendasi"],
+          ...items.map((x) => [x.no, x.key, x.dist.A, x.dist.B, x.dist.C, x.dist.D, x.dist.K, x.P, x.pCat, x.DP, x.dpCat, `${x.distractorOk}/3`, x.rec]),
+          [],
+          [`SiAdmin BI SMP by Ilyas Auliya Alqarany @${yr} • v${bridge.version}`, "", "", `Waktu Unduh: ${bridge.nowStampId()}`]
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "Analisis Butir Soal");
+        XLSX.writeFile(wb, `Analisis_Butir_Soal_SiAdmin_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        bridge.toast("Excel Analisis Butir Soal diunduh.");
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["item_analysis", "Analisis Butir Soal LJK (P, DP & Pengecoh)", "Hitung Indeks Kesukaran P, Daya Pembeda DP & Pengecoh dari Scan LJK"],
       ["modul_qbank", "Ekstraktor Bank Soal 18 Modul + Paket A/B", "72 PG & 33 Esai nyata + Kirim Kunci ke Scan LJK & cetak Paket A/B"],
       ["xlsx_import", "Impor Massal Excel (.xlsx / .xls)", "Tarik data rombel siswa & nilai langsung dari file Excel"],
       ["xlsx_export", "Ekspor Excel Multi-Sheet (.xlsx)", "Unduh Perangkat, Jurnal, Siswa, Nilai & Kalender berfooter resmi"],
@@ -1849,7 +2002,8 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "modul_qbank") openModulQuestionBankModal();
+    if (key === "item_analysis") openItemAnalysisModal();
+    else if (key === "modul_qbank") openModulQuestionBankModal();
     else if (key === "xlsx_import") openImportExcelModal("students");
     else if (key === "xlsx_export") { bridge.closeModal(); exportAllExcelXlsx(); }
     else if (key === "summary_png") openSummaryCardModal();
@@ -1896,6 +2050,7 @@
         { kw: ["kelas 9", "ix"], t: "Perintah Cepat: Buka Perangkat Kelas 9", s: "Langsung ke 11 dokumen Deep Learning Kelas IX", go: () => bridge.gotoTab("perangkat", 9) },
         { kw: ["terang", "light", "siang"], t: "Perintah Cepat: Aktifkan Mode Terang", s: "Ubah tema menjadi Warm Light", go: () => bridge.setTheme && bridge.setTheme("light") },
         { kw: ["gelap", "dark", "malam"], t: "Perintah Cepat: Aktifkan Mode Gelap", s: "Ubah tema menjadi Deep Ink Navy", go: () => bridge.setTheme && bridge.setTheme("dark") },
+        { kw: ["butir", "analisis", "daya pembeda", "pengecoh"], t: "Perintah Cepat: Analisis Butir Soal LJK", s: "Hitung Indeks P, Daya Pembeda DP & Pengecoh A/B/C/D", go: openItemAnalysisModal },
         { kw: ["impor excel", "import excel", "rombel"], t: "Perintah Cepat: Impor Massal Excel (.xlsx)", s: "Tarik daftar siswa atau nilai langsung dari file Excel", go: () => openImportExcelModal("students") },
         { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + kirim kunci LJK", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
@@ -1942,6 +2097,7 @@
     openCloudSyncModal,
     exportAllExcelXlsx,
     openImportExcelModal,
+    openItemAnalysisModal,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,
