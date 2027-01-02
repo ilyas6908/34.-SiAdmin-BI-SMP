@@ -1222,6 +1222,386 @@
     try { localStorage.setItem(FB_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
   }
 
+  /* ==================== BUILD 38: SIM SEKOLAH PRO 2-WAY GAS SYNC & KALDIK JATIM ==================== */
+  const KALDIK_JATIM_2026_2027 = {
+    source: "Kaldik Dinas Pendidikan Provinsi Jawa Timur TP 2026/2027 + SKB 3 Menteri",
+    ganjilEffectiveWeeks: 23,
+    genapEffectiveWeeks: 25,
+    holidays: [
+      { date: "2026-07-01", title: "Libur Kenaikan Kelas (1–12 Jul 2026)", category: "Libur Kaldik Jatim" },
+      { date: "2026-07-13", title: "Hari Pertama Masuk Sekolah & MPLS TP 2026/2027", category: "Kaldik Jatim" },
+      { date: "2026-08-17", title: "Libur Nasional HUT RI ke-81", category: "Libur Nasional" },
+      { date: "2026-08-25", title: "Libur Maulid Nabi Muhammad SAW 1448 H", category: "Libur Nasional" },
+      { date: "2026-10-01", title: "Kegiatan Tengah Semester (KTS) / STS Ganjil (1–3 Okt)", category: "Kaldik Jatim" },
+      { date: "2026-12-21", title: "Libur Semester Ganjil (21–31 Des 2026)", category: "Libur Kaldik Jatim" },
+      { date: "2026-12-25", title: "Libur Hari Raya Natal", category: "Libur Nasional" },
+      { date: "2027-01-01", title: "Libur Tahun Baru 2027 Masehi", category: "Libur Nasional" },
+      { date: "2027-01-04", title: "Hari Pertama Masuk Sekolah Semester Genap", category: "Kaldik Jatim" },
+      { date: "2027-01-05", title: "Libur Isra Mikraj Nabi Muhammad SAW 1448 H", category: "Libur Nasional" },
+      { date: "2027-02-05", title: "Cuti Bersama Tahun Baru Imlek 2578", category: "Cuti Bersama" },
+      { date: "2027-02-06", title: "Libur Tahun Baru Imlek 2578 Kongzili", category: "Libur Nasional" },
+      { date: "2027-03-08", title: "Libur Hari Suci Nyepi 1949", category: "Libur Nasional" },
+      { date: "2027-03-09", title: "Cuti Bersama Idulfitri 1448 H", category: "Cuti Bersama" },
+      { date: "2027-03-10", title: "Libur Hari Raya Idulfitri 1448 H (Hari 1)", category: "Libur Nasional" },
+      { date: "2027-03-11", title: "Libur Hari Raya Idulfitri 1448 H (Hari 2)", category: "Libur Nasional" },
+      { date: "2027-03-12", title: "Cuti Bersama Idulfitri 1448 H", category: "Cuti Bersama" },
+      { date: "2027-03-15", title: "Cuti Bersama Idulfitri 1448 H", category: "Cuti Bersama" },
+      { date: "2027-03-26", title: "Libur Wafat Yesus Kristus (Jumat Agung)", category: "Libur Nasional" },
+      { date: "2027-05-01", title: "Libur Hari Buruh Internasional", category: "Libur Nasional" },
+      { date: "2027-05-06", title: "Libur Kenaikan Yesus Kristus", category: "Libur Nasional" },
+      { date: "2027-05-17", title: "Libur Hari Raya Iduladha 1448 H", category: "Libur Nasional" },
+      { date: "2027-05-20", title: "Libur Hari Raya Waisak 2571 BE", category: "Libur Nasional" },
+      { date: "2027-06-01", title: "Libur Hari Lahir Pancasila", category: "Libur Nasional" },
+      { date: "2027-06-21", title: "Perkiraan Awal Libur Akhir Tahun Ajaran 2026/2027", category: "Libur Kaldik Jatim" }
+    ]
+  };
+
+  async function importKaldikJatimPreset(opts) {
+    const bridge = B();
+    const st = bridge.getState();
+    let list = KALDIK_JATIM_2026_2027.holidays;
+    let sourceLabel = KALDIK_JATIM_2026_2027.source;
+    try {
+      const r = await fetch("https://sim-sekolah-pro.vercel.app/kaldik-jatim.json?t=" + Date.now(), { cache: "no-store" });
+      if (r.ok) {
+        const remote = await r.json();
+        const yr = remote && remote.years && (remote.years[st.profile.academicYear] || remote.years["2026/2027"]);
+        if (yr && Array.isArray(yr.holidays) && yr.holidays.length) {
+          list = yr.holidays;
+          sourceLabel = (yr.source || sourceLabel) + " (Live SIM Sekolah Pro)";
+        }
+      }
+    } catch (e) {}
+
+    st.calendarEvents = st.calendarEvents || [];
+    const existKey = new Set(st.calendarEvents.map((e) => `${e.dateIso}::${String(e.title || "").trim().toLowerCase()}`));
+    let added = 0;
+    list.forEach((h, idx) => {
+      const dateIso = String(h.date || "").slice(0, 10);
+      const title = String(h.title || "").trim();
+      const key = `${dateIso}::${title.toLowerCase()}`;
+      if (!dateIso || !title || existKey.has(key)) return;
+      existKey.add(key);
+      st.calendarEvents.push({
+        id: `kaldik_${dateIso}_${idx}`,
+        dateIso,
+        title,
+        category: h.category || "Kaldik Jatim",
+        notes: `Impor Kaldik Jawa Timur 2026/2027 (${h.type || "Kaldik"}) — sinkron SIM Sekolah Pro.`
+      });
+      added++;
+    });
+    if (!opts || !opts.quiet) {
+      bridge.saveAndRefresh();
+      bridge.toast(added ? `${added} tanggal Kaldik Jatim 2026/2027 ditambahkan ke Kalender!` : `Seluruh ${list.length} tanggal Kaldik Jatim sudah ada di Kalender.`);
+    } else {
+      bridge.saveAndRefresh();
+    }
+    return { total: list.length, added, sourceLabel };
+  }
+
+  async function callSimProGas(gasUrl, action, payload, token) {
+    const r = await fetch(gasUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ action, token: token || "", payload: payload || {} })
+    });
+    const txt = await r.text();
+    let parsed = null;
+    try { parsed = JSON.parse(txt); } catch (e) {}
+    if (!r.ok || !parsed || parsed.ok === false) {
+      throw new Error((parsed && (parsed.error || parsed.message)) || `HTTP ${r.status}: ${txt.slice(0, 100)}`);
+    }
+    return parsed.data !== undefined ? parsed.data : parsed;
+  }
+
+  function openSimProTwoWaySyncModal() {
+    const bridge = B();
+    const st = bridge.getState();
+    let gasUrl = "";
+    let syncKey = "";
+    let token = "";
+    let userLabel = "";
+    try {
+      gasUrl = localStorage.getItem("se26_gas_url") || "";
+      syncKey = localStorage.getItem("se26_sync_key") || "";
+      token = localStorage.getItem("se26_api_token") || "";
+      userLabel = localStorage.getItem("se26_api_user_label") || "";
+    } catch (e) {}
+
+    let pinUsers = [];
+    let gasClasses = [];
+    let gasSubjects = [];
+    let statusMsg = token ? `Sesi aktif: ${userLabel || "Guru GAS"} (siap tarik siswa & dorong jurnal/LJK).` : "Tempel URL Web App GAS SIM Sekolah Pro (/exec), lalu cek koneksi atau login PIN.";
+
+    const render = (m) => {
+      const targetClassOpts = gasClasses.map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.class_name || c.id)}</option>`).join("");
+      const targetSubjectOpts = gasSubjects.map((s) => `<option value="${esc(s.id)}">${esc(s.name || s.subject_name || s.id)}</option>`).join("");
+      const latestJournal = st.journals[0] || { date: new Date().toISOString().slice(0, 10), topic: "Pembelajaran Bahasa Indonesia", jp: 2, reflection: "", notes: "" };
+
+      m.innerHTML = `
+        <div class="card-row">
+          <div>
+            <h3>Integrasi 2-Arah SIM Sekolah Pro</h3>
+            <p style="font-size:0.78rem;color:var(--text-muted);">Akses bolak-balik, tarik daftar siswa resmi (<code>crudList</code> / <code>simSnapshotGet</code>), kirim Jurnal Mengajar &amp; Kunci LJK ke GAS, dan sinkron Kaldik Jatim.</p>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="sp2-open-overlay">Buka Portal Di Sini</button>
+            <a href="https://sim-sekolah-pro.vercel.app/" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none;">Tab Baru ↗</a>
+          </div>
+        </div>
+
+        <div class="item-card" style="margin:8px 0;">
+          <strong>1. Endpoint Cloud GAS &amp; Otentikasi SIM Sekolah Pro</strong>
+          <div class="form-grid cols-2" style="margin-top:6px;">
+            <label class="field">URL Web App GAS (/exec)
+              <input id="sp2-gas" value="${esc(gasUrl)}" placeholder="https://script.google.com/macros/s/.../exec" />
+            </label>
+            <label class="field">Kunci Sinkron (Opsional untuk simSnapshotGet)
+              <input id="sp2-synckey" value="${esc(syncKey)}" placeholder="Kosongkan jika pakai Login PIN/Akun" />
+            </label>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+            <button type="button" class="btn btn-primary btn-sm" id="sp2-save-test">Simpan &amp; Muat Daftar PIN Guru</button>
+            <button type="button" class="btn btn-outline btn-sm" id="sp2-logout">${token ? "Keluar Sesi Token" : "Belum Login Token"}</button>
+          </div>
+          ${pinUsers.length ? `
+          <div class="form-grid cols-3" style="margin-top:8px;">
+            <label class="field">Pilih Guru<select id="sp2-pin-uid">${pinUsers.map((u) => `<option value="${esc(u.id)}">${esc(u.name || u.username || u.id)}</option>`).join("")}</select></label>
+            <label class="field">PIN Guru<input type="password" id="sp2-pin-val" placeholder="Masukkan PIN LJK/Guru" /></label>
+            <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-primary btn-sm" id="sp2-pin-login">Masuk dengan PIN</button></div>
+          </div>` : `
+          <div class="form-grid cols-3" style="margin-top:8px;">
+            <label class="field">Username GAS (Opsional)<input id="sp2-usr" placeholder="username SIM Sekolah Pro" /></label>
+            <label class="field">Password<input type="password" id="sp2-pwd" placeholder="password" /></label>
+            <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-outline btn-sm" id="sp2-acc-login">Login Akun GAS</button></div>
+          </div>`}
+        </div>
+
+        <div class="item-card" style="margin-bottom:8px;">
+          <strong>2. Tarik Data Sekolah → SiAdmin BI SMP</strong>
+          <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 8px;">Tarik daftar siswa resmi dari <em>SIM Sekolah Pro</em> atau impor 25 tanggal Kaldik Jawa Timur 2026/2027 ke kalender.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="sp2-pull-students">Tarik Daftar Siswa Resmi (${st.students.length} tersimpan)</button>
+            <button type="button" class="btn btn-outline btn-sm" id="sp2-import-kaldik">Impor Kaldik Jatim 2026/2027 (25 Tanggal)</button>
+          </div>
+        </div>
+
+        <div class="item-card" style="margin-bottom:8px;">
+          <strong>3. Dorong Jurnal &amp; LJK SiAdmin BI → SIM Sekolah Pro</strong>
+          <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 8px;">Jurnal terbaru: <strong>${esc(latestJournal.date)}</strong> — ${esc(latestJournal.topic)} (${latestJournal.jp || 2} JP).</p>
+          ${gasClasses.length && gasSubjects.length ? `
+          <div class="form-grid cols-2" style="margin-bottom:8px;">
+            <label class="field">Kelas Tujuan di SIM Sekolah Pro<select id="sp2-cls">${targetClassOpts}</select></label>
+            <label class="field">Mapel Tujuan (Bahasa Indonesia)<select id="sp2-subj">${targetSubjectOpts}</select></label>
+          </div>` : `<p style="font-size:0.74rem;color:var(--secondary);margin-bottom:6px;">Klik "Tarik Daftar Siswa" atau "Muat Kelas &amp; Mapel" setelah login untuk memilih ID Kelas/Mapel GAS.</p>`}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="sp2-load-meta">Muat Kelas &amp; Mapel GAS</button>
+            <button type="button" class="btn btn-primary btn-sm" id="sp2-push-journal">Dorong Jurnal Terbaru</button>
+            <button type="button" class="btn btn-outline btn-sm" id="sp2-push-ljk">Sinkron Kunci &amp; Hasil LJK</button>
+          </div>
+        </div>
+
+        <div id="sp2-log" style="font-size:0.76rem;padding:8px 10px;border-radius:10px;background:var(--surface-variant);color:var(--secondary);margin-bottom:8px;">${esc(statusMsg)}</div>
+        <button type="button" class="btn btn-outline" id="sp2-close">Tutup</button>
+      `;
+
+      const setLog = (msg) => {
+        statusMsg = msg;
+        const elLog = m.querySelector("#sp2-log");
+        if (elLog) elLog.textContent = msg;
+      };
+      const saveCredInputs = () => {
+        gasUrl = String(m.querySelector("#sp2-gas").value || "").trim();
+        syncKey = String(m.querySelector("#sp2-synckey").value || "").trim();
+        try {
+          if (gasUrl) localStorage.setItem("se26_gas_url", gasUrl);
+          if (syncKey) localStorage.setItem("se26_sync_key", syncKey);
+        } catch (e) {}
+      };
+
+      m.querySelector("#sp2-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#sp2-open-overlay").addEventListener("click", () => {
+        saveCredInputs();
+        bridge.closeModal();
+        bridge.openSimPro && bridge.openSimPro();
+      });
+      m.querySelector("#sp2-logout").addEventListener("click", () => {
+        token = ""; userLabel = "";
+        try { localStorage.removeItem("se26_api_token"); localStorage.removeItem("se26_api_user_label"); } catch (e) {}
+        setLog("Token sesi dibersihkan."); render(m);
+      });
+
+      m.querySelector("#sp2-save-test").addEventListener("click", async () => {
+        saveCredInputs();
+        if (!gasUrl) return setLog("Masukkan URL Web App GAS (/exec) terlebih dahulu.");
+        setLog("Menghubungi publicInfo & daftar PIN guru...");
+        try {
+          const info = await callSimProGas(gasUrl, "publicInfo", {});
+          const pinRes = await callSimProGas(gasUrl, "ljkPinUsers", {});
+          pinUsers = Array.isArray(pinRes) ? pinRes : (pinRes && Array.isArray(pinRes.users) ? pinRes.users : []);
+          statusMsg = `Terhubung ke ${info.school_name || "SIM Sekolah Pro"}! Ditemukan ${pinUsers.length} akun PIN guru.`;
+          render(m);
+        } catch (err) {
+          setLog("Gagal koneksi: " + err.message);
+        }
+      });
+
+      const pinLoginBtn = m.querySelector("#sp2-pin-login");
+      if (pinLoginBtn) pinLoginBtn.addEventListener("click", async () => {
+        saveCredInputs();
+        const userId = m.querySelector("#sp2-pin-uid").value;
+        const pin = m.querySelector("#sp2-pin-val").value;
+        if (!gasUrl || !pin) return setLog("Isi URL GAS dan PIN terlebih dahulu.");
+        setLog("Memverifikasi PIN guru...");
+        try {
+          const res = await callSimProGas(gasUrl, "ljkPinLogin", { userId, pin });
+          token = res.token || "";
+          userLabel = (res.user && res.user.name) || "Guru SIM Pro";
+          localStorage.setItem("se26_api_token", token);
+          localStorage.setItem("se26_api_user_label", userLabel);
+          statusMsg = `Login berhasil sebagai ${userLabel}!`;
+          render(m);
+        } catch (err) { setLog("Login PIN gagal: " + err.message); }
+      });
+
+      const accLoginBtn = m.querySelector("#sp2-acc-login");
+      if (accLoginBtn) accLoginBtn.addEventListener("click", async () => {
+        saveCredInputs();
+        const username = m.querySelector("#sp2-usr").value.trim();
+        const password = m.querySelector("#sp2-pwd").value;
+        if (!gasUrl || !username || !password) return setLog("Isi URL GAS, username, dan password.");
+        setLog("Login ke SIM Sekolah Pro...");
+        try {
+          const res = await callSimProGas(gasUrl, "login", { username, password });
+          token = res.token || "";
+          userLabel = (res.user && res.user.name) || username;
+          localStorage.setItem("se26_api_token", token);
+          localStorage.setItem("se26_api_user_label", userLabel);
+          statusMsg = `Login akun berhasil: ${userLabel}!`;
+          render(m);
+        } catch (err) { setLog("Login gagal: " + err.message); }
+      });
+
+      m.querySelector("#sp2-import-kaldik").addEventListener("click", async () => {
+        const res = await importKaldikJatimPreset();
+        setLog(`Kaldik Jatim (${res.sourceLabel}): ${res.added} tanggal baru ditambahkan (${res.total} total preset).`);
+      });
+
+      const loadClassesSubjects = async () => {
+        saveCredInputs();
+        if (!gasUrl || !token) throw new Error("Silakan login dengan PIN atau Akun GAS terlebih dahulu.");
+        const per = { academic_year: st.profile.academicYear, semester: st.profile.semester };
+        const [cRes, sRes] = await Promise.all([
+          callSimProGas(gasUrl, "crudList", { table: "classes", ...per }, token),
+          callSimProGas(gasUrl, "crudList", { table: "subjects", ...per }, token)
+        ]);
+        gasClasses = Array.isArray(cRes) ? cRes : (cRes && Array.isArray(cRes.rows) ? cRes.rows : []);
+        gasSubjects = Array.isArray(sRes) ? sRes : (sRes && Array.isArray(sRes.rows) ? sRes.rows : []);
+      };
+
+      m.querySelector("#sp2-load-meta").addEventListener("click", async () => {
+        try {
+          setLog("Memuat daftar Kelas & Mapel dari GAS...");
+          await loadClassesSubjects();
+          statusMsg = `Termuat ${gasClasses.length} kelas dan ${gasSubjects.length} mapel dari SIM Sekolah Pro.`;
+          render(m);
+        } catch (err) { setLog("Gagal memuat kelas/mapel: " + err.message); }
+      });
+
+      m.querySelector("#sp2-pull-students").addEventListener("click", async () => {
+        saveCredInputs();
+        if (!gasUrl) return setLog("Masukkan URL GAS terlebih dahulu.");
+        setLog("Menarik daftar siswa dari SIM Sekolah Pro...");
+        try {
+          let rows = [];
+          let clsMap = {};
+          if (token) {
+            await loadClassesSubjects();
+            gasClasses.forEach((c) => { clsMap[c.id] = c.name || c.class_name || c.id; });
+            const sData = await callSimProGas(gasUrl, "crudList", { table: "students", academic_year: st.profile.academicYear, semester: st.profile.semester }, token);
+            rows = Array.isArray(sData) ? sData : (sData && Array.isArray(sData.rows) ? sData.rows : []);
+          } else if (syncKey) {
+            const snap = await callSimProGas(gasUrl, "simSnapshotGet", { scope: "simpro_default", syncKey });
+            const parsedSnap = snap && snap.snapshotJson ? JSON.parse(snap.snapshotJson) : null;
+            const d = (parsedSnap && parsedSnap.data) || {};
+            (d.classes || []).forEach((c) => { clsMap[c.id] = c.name || c.className || c.id; });
+            rows = Array.isArray(d.students) ? d.students : [];
+          } else {
+            return setLog("Login PIN/Akun GAS atau isi Kunci Sinkron untuk menarik daftar siswa.");
+          }
+
+          const existKeys = new Set(st.students.map((s) => `${String(s.name || "").trim().toLowerCase()}::${String(s.classGroup || "").trim().toUpperCase()}`));
+          let added = 0;
+          rows.forEach((row, idx) => {
+            const name = String(row.name || row.full_name || "").trim();
+            const clsName = String(clsMap[row.class_id] || row.class_name || row.classGroup || "VII-A").trim();
+            const k = `${name.toLowerCase()}::${clsName.toUpperCase()}`;
+            if (!name || existKeys.has(k)) return;
+            existKeys.add(k);
+            st.students.push({
+              id: row.id || `sp_stu_${idx}_${Date.now()}`,
+              name,
+              nisn: String(row.nisn || row.nis || "").trim(),
+              classGroup: clsName,
+              gender: String(row.gender || "L").toUpperCase().startsWith("P") ? "P" : "L"
+            });
+            added++;
+          });
+          bridge.saveAndRefresh();
+          statusMsg = `Tarik Siswa selesai: ${rows.length} dibaca dari SIM Sekolah Pro, ${added} siswa baru ditambahkan!`;
+          bridge.toast(`${added} siswa baru ditarik dari SIM Sekolah Pro!`);
+          render(m);
+        } catch (err) { setLog("Gagal tarik siswa: " + err.message); }
+      });
+
+      m.querySelector("#sp2-push-journal").addEventListener("click", async () => {
+        saveCredInputs();
+        const clsEl = m.querySelector("#sp2-cls");
+        const subjEl = m.querySelector("#sp2-subj");
+        if (!token || !clsEl || !subjEl) return setLog("Login & klik 'Muat Kelas & Mapel GAS' terlebih dahulu.");
+        setLog("Mengirim jurnal terbaru ke SIM Sekolah Pro...");
+        try {
+          await callSimProGas(gasUrl, "journalSave", {
+            academic_year: st.profile.academicYear,
+            semester: st.profile.semester,
+            journal: {
+              date: latestJournal.date,
+              class_id: clsEl.value,
+              subject_id: subjEl.value,
+              lesson_hour: String(latestJournal.jp || 2),
+              topic: latestJournal.topic,
+              reflection: latestJournal.reflection || "",
+              incident_note: latestJournal.notes || ""
+            }
+          }, token);
+          setLog(`Jurnal "${latestJournal.topic}" berhasil didorong ke Spreadsheet SIM Sekolah Pro!`);
+          bridge.toast("Jurnal tersinkron ke SIM Sekolah Pro!");
+        } catch (err) { setLog("Gagal kirim jurnal: " + err.message); }
+      });
+
+      m.querySelector("#sp2-push-ljk").addEventListener("click", async () => {
+        saveCredInputs();
+        if (!token) return setLog("Silakan login PIN/Akun GAS terlebih dahulu.");
+        try {
+          const ljkRaw = localStorage.getItem("ljk1");
+          const ljkObj = ljkRaw ? JSON.parse(ljkRaw) : null;
+          if (!ljkObj) return setLog("Belum ada data Kunci / Hasil LJK lokal (ljk1).");
+          setLog("Menyinkronkan data LJK (ljk1) ke SIM Sekolah Pro...");
+          await callSimProGas(gasUrl, "ljkSync", {
+            academic_year: st.profile.academicYear,
+            semester: st.profile.semester,
+            keys: ljkObj.keys || [],
+            hasil: ljkObj.hasil || []
+          }, token);
+          setLog("Kunci & hasil koreksi LJK berhasil disinkronkan ke GAS SIM Sekolah Pro!");
+          bridge.toast("Sync LJK → SIM Sekolah Pro berhasil!");
+        } catch (err) { setLog("Gagal sync LJK: " + err.message); }
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
   function openCloudSyncModal() {
     const bridge = B();
     const cfg = loadFbCfg() || { apiKey: "", authDomain: "", projectId: "", appId: "" };
@@ -1235,7 +1615,11 @@
             <strong>Jembatan Ekosistem SIM Sekolah Pro</strong>
             <p style="font-size:0.74rem;color:var(--text-muted);">Kompatibel 100% via URL Server GAS (<code>se26_gas_url</code>), <code>localStorage.ljk1</code> &amp; <code>MITRA_SHOWCASE_V1</code>.</p>
           </div>
-          <a href="https://sim-sekolah-pro.vercel.app/" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none;">Buka SIM Pro ↗</a>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="simpro-open-2way">Sync 2-Arah</button>
+            <button type="button" class="btn btn-outline btn-sm" id="simpro-open-overlay">Buka Overlay</button>
+            <a href="https://sim-sekolah-pro.vercel.app/" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none;">Tab Baru ↗</a>
+          </div>
         </div>
         <div class="form-grid cols-2" style="margin-top:6px;">
           <label class="field">URL Web App GAS SIM Sekolah Pro (/exec)
@@ -1277,6 +1661,10 @@
       </div>`, (m) => {
       const statusEl = m.querySelector("#fb-sync-status");
       const simStatus = m.querySelector("#simpro-status");
+      const twoWayBtn = m.querySelector("#simpro-open-2way");
+      if (twoWayBtn) twoWayBtn.addEventListener("click", () => { bridge.closeModal(); openSimProTwoWaySyncModal(); });
+      const overlayBtn = m.querySelector("#simpro-open-overlay");
+      if (overlayBtn) overlayBtn.addEventListener("click", () => { bridge.closeModal(); bridge.openSimPro && bridge.openSimPro(); });
       m.querySelector("#simpro-check-live").addEventListener("click", async () => {
         simStatus.textContent = "Memeriksa https://sim-sekolah-pro.vercel.app/version.json ...";
         try {
@@ -4060,6 +4448,9 @@
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["simpro_portal", "Portal SIM Sekolah Pro (Akses Bolak-Balik)", "Buka langsung portal induk sim-sekolah-pro.vercel.app di dalam SiAdmin BI SMP"],
+      ["simpro_2way", "Sync 2-Arah SIM Sekolah Pro (Siswa, Jurnal, LJK)", "Login PIN/Akun GAS, tarik daftar siswa resmi & dorong jurnal/LJK"],
+      ["kaldik_jatim", "Impor Kaldik Jatim 2026/2027 (25 Libur/Kegiatan)", "Muat hari efektif & tanggal libur Jawa Timur dari SIM Sekolah Pro ke Kalender"],
       ["lkpd_qr", "Generator LKPD Interaktif Siswa (Link & QR)", "Bagikan QR & tautan ?mode=lkpd agar siswa mengerjakan di HP"],
       ["rombel_raport", "Rekap Nilai & Presensi Semesteran (Raport .xlsx)", "Gabungkan nilai BI, presensi, ekskul, prestasi & P5 per rombel"],
       ["mojokerto_local", "Sastra Daerah & Kearifan Lokal Mojokerto (Kls 7–9)", "Paket pengayaan Teks Deskripsi Trowulan, LHO Pacet & Pidato Majapahit"],
@@ -4124,7 +4515,10 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "lkpd_qr") openInteractiveLkpdModal();
+    if (key === "simpro_portal") { bridge.closeModal(); bridge.openSimPro && bridge.openSimPro(); }
+    else if (key === "simpro_2way") openSimProTwoWaySyncModal();
+    else if (key === "kaldik_jatim") { bridge.closeModal(); importKaldikJatimPreset(); }
+    else if (key === "lkpd_qr") openInteractiveLkpdModal();
     else if (key === "rombel_raport") openSemesterRombelReportModal();
     else if (key === "mojokerto_local") openMojokertoLocalWisdomModal();
     else if (key === "flashcard_bi") openLiteraryFlashcardsModal();
@@ -4211,7 +4605,10 @@
         { kw: ["lkpd", "qr siswa", "interaktif"], t: "Perintah Cepat: Generator LKPD Interaktif QR Siswa", s: "Bagikan QR Code ?mode=lkpd agar siswa latihan via HP", go: () => openInteractiveLkpdModal() },
         { kw: ["raport rombel", "rekap gabungan", "wali kelas"], t: "Perintah Cepat: Rekap Semesteran Gabungan (.xlsx)", s: "Ekspor nilai, presensi, ekskul & P5 siap serah terima wali kelas", go: openSemesterRombelReportModal },
         { kw: ["mojokerto", "trowulan", "kearifan lokal", "gondang"], t: "Perintah Cepat: Sastra & Kearifan Lokal Mojokerto", s: "Paket pengayaan lokal Trowulan/Pacet/Majapahit Kls 7–9", go: openMojokertoLocalWisdomModal },
-        { kw: ["sim sekolah pro", "gas", "bridge"], t: "Perintah Cepat: Hubungkan ke SIM Sekolah Pro", s: "Konektor endpoint GAS, LJK & JSON sim-sekolah-pro.vercel.app", go: openCloudSyncModal },
+        { kw: ["sim sekolah pro", "simpro", "portal"], t: "Perintah Cepat: Buka Portal SIM Sekolah Pro (Overlay)", s: "Akses bolak-balik sim-sekolah-pro.vercel.app langsung di aplikasi", go: () => bridge.openSimPro && bridge.openSimPro() },
+        { kw: ["sync 2 arah", "tarik siswa", "kirim jurnal", "gas"], t: "Perintah Cepat: Sync 2-Arah SIM Sekolah Pro", s: "Login PIN/Akun GAS, tarik siswa resmi & dorong jurnal/LJK", go: openSimProTwoWaySyncModal },
+        { kw: ["kaldik", "jatim", "libur", "hari efektif"], t: "Perintah Cepat: Impor Kaldik Jatim 2026/2027", s: "Muat 25 tanggal libur & kegiatan Kaldik Jatim ke Kalender", go: () => importKaldikJatimPreset() },
+        { kw: ["cloud", "bridge", "firebase"], t: "Perintah Cepat: Pengaturan Cloud & Bridge JSON", s: "Konektor endpoint GAS, Firebase Web & JSON Android↔Web", go: openCloudSyncModal },
         { kw: ["impor excel", "import excel", "rombel"], t: "Perintah Cepat: Impor Massal Excel (.xlsx)", s: "Tarik daftar siswa atau nilai langsung dari file Excel", go: () => openImportExcelModal("students") },
         { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + kirim kunci LJK", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
@@ -4281,6 +4678,8 @@
     openInteractiveLkpdStudentPortal,
     openSemesterRombelReportModal,
     openMojokertoLocalWisdomModal,
+    openSimProTwoWaySyncModal,
+    importKaldikJatimPreset,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,

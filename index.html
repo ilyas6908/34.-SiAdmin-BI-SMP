@@ -1118,6 +1118,9 @@
             <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
             <span class="pulse-badge hidden" id="topbar-bell-badge">0</span>
           </button>
+          <button type="button" class="icon-btn" id="btn-topbar-simpro" data-tip="Buka Portal SIM Sekolah Pro &amp; Sync 2-Arah" aria-label="SIM Sekolah Pro">
+            <svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 12l10 5 10-5"/><path d="M2 17l10 5 10-5"/></svg>
+          </button>
           <button type="button" class="icon-btn" id="btn-topbar-tools" data-tip="Semua Alat SiAdmin (25+ Modul)" aria-label="Semua Alat">
             <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>
           </button>
@@ -1183,7 +1186,7 @@
     </nav>
     <div class="app-build-strip" id="build-strip" role="button" tabindex="0">
       <div class="app-build-strip-inner">
-        <span class="strip-text">Build #37 • v3.14.0 — LKPD Interaktif QR, Raport Rombel .xlsx, Kearifan Lokal Mojokerto &amp; Bridge SIM Sekolah Pro</span>
+        <span class="strip-text">Build #38 • v3.15.0 — Portal Bolak-Balik SIM Sekolah Pro, Sync 2-Arah Siswa/Jurnal/LJK GAS &amp; Impor Kaldik Jatim 2026/2027</span>
         <span>&rsaquo;</span>
       </div>
     </div>
@@ -1192,7 +1195,7 @@
         <span class="footer-title-line" id="footer-copyright"></span>
         <span class="footer-meta-line" id="footer-school-line"></span>
         <span class="footer-meta-line" id="footer-teacher-line"></span>
-        <button type="button" class="footer-update-pill" id="btn-check-update" data-tip="Cek pembaruan & riwayat build">Seri Versi v3.14.0 • Build 37 • Cek Update</button>
+        <button type="button" class="footer-update-pill" id="btn-check-update" data-tip="Cek pembaruan & riwayat build">Seri Versi v3.15.0 • Build 38 • Cek Update</button>
       </div>
     </footer>
   </div>
@@ -1214,6 +1217,23 @@
     <iframe id="ljk-iframe" class="ljk-overlay-frame" title="Mesin Koreksi LJK Presisi" allow="camera; clipboard-write"></iframe>
   </div>
 
+  <!-- ================= EMBEDDED SIM SEKOLAH PRO OVERLAY (AKSES BOLAK-BALIK) ================= -->
+  <div id="simpro-overlay" class="ljk-overlay hidden" role="dialog" aria-modal="true" aria-label="Portal SIM Sekolah Pro">
+    <div class="ljk-overlay-bar">
+      <div class="ljk-overlay-title">
+        <strong>SIM Sekolah Pro (Terintegrasi Bolak-Balik)</strong>
+        <span>sim-sekolah-pro.vercel.app • Portal Induk Sekolah &amp; Cloud GAS</span>
+      </div>
+      <div class="ljk-overlay-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-simpro-2way" style="color:#7FD1AE;border-color:#7FD1AE;">Sync 2-Arah</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-simpro-kaldik" style="color:#E0C06E;border-color:#8C7743;">Kaldik Jatim</button>
+        <a href="https://sim-sekolah-pro.vercel.app/" id="btn-simpro-newtab" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="color:#FAF6EE;border-color:#2D4F7C;text-decoration:none;">Tab Baru</a>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-close-simpro">Tutup</button>
+      </div>
+    </div>
+    <iframe id="simpro-iframe" class="ljk-overlay-frame" title="Portal Terpadu SIM Sekolah Pro" allow="camera; clipboard-write"></iframe>
+  </div>
+
   <!-- ================= MODALS, SPOTLIGHT & TOAST ================= -->
   <div class="modal-backdrop" id="app-modal" role="dialog" aria-modal="true">
     <div class="modal-box" id="app-modal-body"></div>
@@ -1231,7 +1251,7 @@
   <script src="app.js" defer></script>
   <script src="web-features.js" defer></script>
   <script src="lib/mitra-showcase.js" defer data-target="#partner-slider-root, #partner-slider-auth" data-logo-base="assets/logos/" data-storage-prefix="siadmin_mitra_" data-default-name="ILYAS, S.Pd." data-role-label="Guru / Tim"></script>
-  <script src="lib/update-notifier.js" defer data-app-name="SiAdmin BI SMP" data-version="3.14.0" data-build="37" data-version-url="version.json" data-storage-key="jp_seen_version_siadmin"></script>
+  <script src="lib/update-notifier.js" defer data-app-name="SiAdmin BI SMP" data-version="3.15.0" data-build="38" data-version-url="version.json" data-storage-key="jp_seen_version_siadmin"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {

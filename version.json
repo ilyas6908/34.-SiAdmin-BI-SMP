@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.14.0",
-  "build": 37,
-  "swVersion": "siadmin-bi-smp-v37",
+  "version": "3.15.0",
+  "build": 38,
+  "swVersion": "siadmin-bi-smp-v38",
   "releasedAt": "2027-01-02",
-  "notes": "Generator LKPD Interaktif Siswa via Tautan/QR (?mode=lkpd), Rekap Semesteran Gabungan per Rombel ke Raport_SiAdmin (.xlsx), Bank Soal Sastra Daerah & Kearifan Lokal Mojokerto (Kelas 7–9), serta Jembatan Integrasi Ekosistem SIM Sekolah Pro (sim-sekolah-pro.vercel.app / URL GAS).",
+  "notes": "Portal Terpadu Bolak-Balik dengan SIM Sekolah Pro (Overlay & Link Nav), Sync 2-Arah GAS (Login PIN/Akun, Tarik Daftar Siswa Resmi crudList/simSnapshotGet, Dorong Jurnal & Kunci LJK), serta Impor 1-Klik Kaldik Jawa Timur 2026/2027 (25 tanggal + 23/25 pekan efektif).",
   "history": [
+    {
+      "version": "3.15.0",
+      "build": 38,
+      "date": "2027-01-02",
+      "notes": "Akses bolak-balik langsung dengan SIM Sekolah Pro (sim-sekolah-pro.vercel.app), Sync 2-Arah GAS (PIN/Akun login, Tarik Siswa Resmi, Dorong Jurnal & LJK), & Impor Kaldik Jawa Timur 2026/2027 ke Kalender + Target JP."
+    },
     {
       "version": "3.14.0",
       "build": 37,

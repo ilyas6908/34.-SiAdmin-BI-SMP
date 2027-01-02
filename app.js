@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.14.0";
-  const BUILD_NUMBER = "37";
+  const VERSION = "3.15.0";
+  const BUILD_NUMBER = "38";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -421,8 +421,8 @@
           <p>Di <strong>Modul Ajar</strong>, klik <em>Mode Presentasi LCD</em> untuk proyektor kelas. Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), buka <em>Uraian HOTS + Rubrik</em>, jalankan kuis ber-<em>Timer Proktor</em>, cetak <em>Paket A/B</em>, unduh <em>Word (.doc)</em>, <em>Kisi-Kisi</em>, <em>Kartu Soal ANBK</em>, atau <em>Kirim Kunci ke LJK</em>.</p>
         </div>
         <div class="item-card">
-          <strong>3. LKPD Interaktif QR, Raport Rombel `.xlsx`, Kearifan Lokal &amp; SIM Sekolah Pro</strong>
-          <p>Bagikan <em>LKPD Interaktif QR (?mode=lkpd)</em> agar siswa latihan via HP, unduh <em>Raport Kelas Gabungan (.xlsx)</em>, cetak pengayaan <em>Kearifan Lokal Mojokerto</em>, atau hubungkan endpoint <strong>SIM Sekolah Pro</strong> di <em>Sync Cloud</em>.</p>
+          <strong>3. Koneksi Bolak-Balik SIM Sekolah Pro, Kaldik Jatim &amp; LKPD QR</strong>
+          <p>Klik ikon <strong>SIM Sekolah Pro</strong> di bilah atas atau menu <em>Lainnya</em> untuk membuka portal induk secara langsung (atau dari SIM Sekolah Pro kembali ke sini). Gunakan <em>Sync 2-Arah</em> untuk login PIN/Akun GAS, menarik daftar siswa, mengirim Jurnal &amp; LJK, serta <em>Impor Kaldik Jatim 2026/2027</em> di Kalender Beranda.</p>
         </div>
         <div class="item-card">
           <strong>4. Pengingat JadwalPro Harian, Jurnal → Promes &amp; Snapshot `.zip`</strong>
@@ -608,9 +608,9 @@
           ${cells}
         </div>
         <div class="item-card" style="background:var(--surface-variant);">
-          <div class="card-row">
+          <div class="card-row" style="flex-wrap:wrap;gap:6px;">
             <strong>Agenda Tanggal ${esc(selStr)}</strong>
-            ${isPublicMode ? `<span class="badge">Hanya Baca</span>` : `<button type="button" class="btn btn-primary btn-sm" id="cal-add-btn">+ Tambah Agenda</button>`}
+            ${isPublicMode ? `<span class="badge">Hanya Baca</span>` : `<div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" id="cal-import-kaldik" data-tip="Impor 25 tanggal Kaldik Jawa Timur 2026/2027 dari SIM Sekolah Pro">Impor Kaldik Jatim</button><button type="button" class="btn btn-primary btn-sm" id="cal-add-btn">+ Tambah Agenda</button></div>`}
           </div>
           <div class="item-list">
             ${selEvents.length ? selEvents.map((e) => `
@@ -731,6 +731,9 @@
 
         <div class="h-scroll">
           <button type="button" class="chip active" data-tool="ljk" data-tip="Buka Mesin Koreksi LJK Kamera/Foto">LJK Presisi</button>
+          <button type="button" class="chip" data-tool="simpro_portal" data-tip="Buka Portal SIM Sekolah Pro Terintegrasi Bolak-Balik">SIM Sekolah Pro</button>
+          <button type="button" class="chip" data-tool="simpro_2way" data-tip="Sync 2-Arah Siswa, Jurnal & LJK dengan SIM Sekolah Pro">Sync 2-Arah GAS</button>
+          <button type="button" class="chip" data-tool="kaldik_jatim" data-tip="Impor 25 Libur & Kegiatan Kaldik Jatim 2026/2027 ke Kalender">Kaldik Jatim 26/27</button>
           <button type="button" class="chip" data-tool="modul_qbank" data-tip="Ekstrak & Cetak Soal PG/Esai dari 18 Modul Ajar">Bank Soal Modul</button>
           <button type="button" class="chip" data-tool="lkpd_qr" data-tip="Bagikan QR Code & Link LKPD Interaktif Siswa">LKPD QR</button>
           <button type="button" class="chip" data-tool="mojokerto_local" data-tip="Paket Pengayaan Sastra Daerah & Kearifan Lokal Mojokerto">Lokal Mojokerto</button>
@@ -898,6 +901,8 @@
     }));
     const calAddBtn = el.querySelector("#cal-add-btn");
     if (calAddBtn) calAddBtn.addEventListener("click", () => openAddCalendarEventModal(el));
+    const calKaldikBtn = el.querySelector("#cal-import-kaldik");
+    if (calKaldikBtn) calKaldikBtn.addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.importKaldikJatimPreset());
     el.querySelectorAll("[data-cal-del]").forEach((b) => b.addEventListener("click", () => {
       const id = b.dataset.calDel;
       const removed = state.calendarEvents.find((x) => x.id === id);
@@ -922,6 +927,7 @@
       const t = btn.dataset.tool;
       const F = window.SiAdminFeatures;
       if (t === "ljk") openLjkOverlay();
+      else if (t === "simpro_portal") openSimProOverlay();
       else if (t === "qr_share") openQrPublicModal();
       else if (t === "spinner") openSpinnerModal();
       else if (t === "timer") openTimerModal();
@@ -2253,6 +2259,8 @@
         <!-- Administrasi, Parade Foto Mitra, Ekspor Excel, Mode Publik & Cadangan -->
         <div class="card">
           <h3>Alat Lengkap, Parade Foto Sinar Mitra &amp; Cadangan</h3>
+          <button type="button" class="btn btn-primary" id="btn-lainnya-open-simpro">Buka SIM Sekolah Pro (Akses Bolak-Balik)</button>
+          <button type="button" class="btn btn-outline" id="btn-lainnya-simpro-2way">Sync 2-Arah SIM Sekolah Pro (Siswa, Jurnal &amp; LJK)</button>
           <button type="button" class="btn btn-primary" id="btn-lainnya-open-ljk">Mesin Koreksi LJK Presisi (by Ilyas)</button>
           <button type="button" class="btn btn-outline" id="btn-lainnya-mitra">Atur Parade Foto &amp; Galeri Sinar Mitra (Pilar 26)</button>
           <button type="button" class="btn btn-outline" id="btn-lainnya-xlsx">Ekspor Excel Multi-Sheet (.xlsx) Lengkap</button>
@@ -2344,6 +2352,8 @@
       saveState(); applyAppearance(); showToast("Identitas sekolah tersimpan."); renderLainnya(el);
     });
 
+    el.querySelector("#btn-lainnya-open-simpro").addEventListener("click", openSimProOverlay);
+    el.querySelector("#btn-lainnya-simpro-2way").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openSimProTwoWaySyncModal());
     el.querySelector("#btn-lainnya-open-ljk").addEventListener("click", openLjkOverlay);
     el.querySelector("#btn-lainnya-mitra").addEventListener("click", () => {
       if (window.MitraShowcase && typeof window.MitraShowcase.openModal === "function") window.MitraShowcase.openModal();
@@ -2549,9 +2559,12 @@
 
       m.innerHTML = `
         <h3>Kalkulator Target JP Semester &amp; Kalender Efektif</h3>
-        <p style="font-size:0.78rem;color:var(--text-muted);">Hitung target JP Prota/Promes terhadap realisasi Jurnal serta potongan hari libur/ujian kalender (${calHolidays} agenda non-KBM tercatat).</p>
+        <p style="font-size:0.78rem;color:var(--text-muted);">Hitung target JP Prota/Promes terhadap realisasi Jurnal serta potongan hari libur/ujian kalender (${calHolidays} agenda non-KBM tercatat • Preset Kaldik Jatim: Ganjil 23 pekan / Genap 25 pekan).</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="btn btn-outline btn-sm" id="jp-kaldik-sync">Gunakan Kaldik Jatim 2026/2027</button>
+        </div>
         <div class="form-grid cols-2">
-          <label class="field">Pekan Efektif Semester<input type="number" id="jp-weeks" min="10" max="24" value="${effWeeks}" /></label>
+          <label class="field">Pekan Efektif Semester<input type="number" id="jp-weeks" min="10" max="26" value="${effWeeks}" /></label>
           <label class="field">JP BI / Pekan<input type="number" id="jp-perwk" min="2" max="8" value="${jpPerWeek}" /></label>
         </div>
         <div class="kpi-grid">
@@ -2571,7 +2584,16 @@
           <button type="button" class="btn btn-primary btn-sm" id="p-jp">Cetak Analisis Target JP PDF</button>
         </div>`;
 
-      m.querySelector("#jp-weeks").addEventListener("change", (ev) => { effWeeks = Math.max(10, Math.min(24, Number(ev.target.value || 18))); render(m); });
+      m.querySelector("#jp-weeks").addEventListener("change", (ev) => { effWeeks = Math.max(10, Math.min(26, Number(ev.target.value || 18))); render(m); });
+      const jpKaldikBtn = m.querySelector("#jp-kaldik-sync");
+      if (jpKaldikBtn) jpKaldikBtn.addEventListener("click", async () => {
+        if (window.SiAdminFeatures && window.SiAdminFeatures.importKaldikJatimPreset) {
+          await window.SiAdminFeatures.importKaldikJatimPreset({ quiet: true });
+        }
+        effWeeks = String(state.profile.semester || "").toLowerCase() === "genap" ? 25 : 23;
+        render(m);
+        showToast(`Kaldik Jatim diterapkan (${effWeeks} pekan efektif ${state.profile.semester}).`);
+      });
       m.querySelector("#jp-perwk").addEventListener("change", (ev) => { jpPerWeek = Math.max(2, Math.min(8, Number(ev.target.value || 5))); render(m); });
       m.querySelector("#c-jp").addEventListener("click", closeModal);
       m.querySelector("#p-jp").addEventListener("click", () => {
@@ -2895,6 +2917,56 @@
   document.getElementById("btn-close-ljk").addEventListener("click", closeLjkOverlay);
   document.getElementById("btn-sync-ljk-id").addEventListener("click", syncLjkIdentity);
 
+  function buildSimProTargetUrl() {
+    let base = "https://sim-sekolah-pro.vercel.app/";
+    try {
+      const gas = (localStorage.getItem("se26_gas_url") || "").trim();
+      const syncKey = (localStorage.getItem("se26_sync_key") || "").trim();
+      const qs = new URLSearchParams();
+      if (gas) qs.set("gas", gas);
+      if (syncKey) qs.set("sync", syncKey);
+      const qStr = qs.toString();
+      if (qStr) base += "?" + qStr;
+    } catch (e) {}
+    return base;
+  }
+
+  function openSimProOverlay() {
+    const overlay = document.getElementById("simpro-overlay");
+    const iframe = document.getElementById("simpro-iframe");
+    const newTab = document.getElementById("btn-simpro-newtab");
+    const url = buildSimProTargetUrl();
+    if (newTab) newTab.href = url;
+    if (iframe && (!iframe.src || !iframe.src.includes("sim-sekolah-pro.vercel.app"))) {
+      iframe.src = url;
+    }
+    if (overlay) overlay.classList.remove("hidden");
+  }
+
+  function closeSimProOverlay() {
+    const overlay = document.getElementById("simpro-overlay");
+    if (overlay) overlay.classList.add("hidden");
+  }
+
+  const topSimProBtn = document.getElementById("btn-topbar-simpro");
+  if (topSimProBtn) topSimProBtn.addEventListener("click", openSimProOverlay);
+  const closeSimProBtn = document.getElementById("btn-close-simpro");
+  if (closeSimProBtn) closeSimProBtn.addEventListener("click", closeSimProOverlay);
+  const twoWaySimProBtn = document.getElementById("btn-simpro-2way");
+  if (twoWaySimProBtn) twoWaySimProBtn.addEventListener("click", () => {
+    closeSimProOverlay();
+    if (window.SiAdminFeatures && window.SiAdminFeatures.openSimProTwoWaySyncModal) {
+      window.SiAdminFeatures.openSimProTwoWaySyncModal();
+    }
+  });
+  const kaldikSimProBtn = document.getElementById("btn-simpro-kaldik");
+  if (kaldikSimProBtn) kaldikSimProBtn.addEventListener("click", () => {
+    closeSimProOverlay();
+    if (window.SiAdminFeatures && window.SiAdminFeatures.importKaldikJatimPreset) {
+      window.SiAdminFeatures.importKaldikJatimPreset();
+    }
+  });
+
   window.SiAdminBridge = {
     appName: APP_NAME,
     developer: DEVELOPER,
@@ -2909,6 +2981,7 @@
     closeModal,
     print: triggerOfficialPrint,
     openLjk: openLjkOverlay,
+    openSimPro: openSimProOverlay,
     openGuide: openGuideModal,
     openQrPublic: openQrPublicModal,
     openDevice: (d) => openDeviceDetailModal(d),
