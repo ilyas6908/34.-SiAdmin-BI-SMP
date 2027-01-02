@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.13.0";
-  const BUILD_NUMBER = "36";
+  const VERSION = "3.14.0";
+  const BUILD_NUMBER = "37";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -421,8 +421,8 @@
           <p>Di <strong>Modul Ajar</strong>, klik <em>Mode Presentasi LCD</em> untuk proyektor kelas. Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), buka <em>Uraian HOTS + Rubrik</em>, jalankan kuis ber-<em>Timer Proktor</em>, cetak <em>Paket A/B</em>, unduh <em>Word (.doc)</em>, <em>Kisi-Kisi</em>, <em>Kartu Soal ANBK</em>, atau <em>Kirim Kunci ke LJK</em>.</p>
         </div>
         <div class="item-card">
-          <strong>3. Absensi >=85% + Surat Pembinaan, Tagihan LKPD Rombel &amp; Flashcard A4</strong>
-          <p>Di <strong>Absensi 1–31</strong>, pantau syarat kehadiran <code>&ge;85%</code> &amp; cetak <em>Surat Pembinaan Wali Murid</em>. Di <strong>Daftar Tugas</strong>, bangkitkan tagihan LKPD otomatis per rombel &amp; kirim WA. Di <strong>Kuis Majas / KBBI</strong> &amp; <strong>Semua Alat</strong>, cetak <em>Kartu Saku Flashcard A4</em>.</p>
+          <strong>3. LKPD Interaktif QR, Raport Rombel `.xlsx`, Kearifan Lokal &amp; SIM Sekolah Pro</strong>
+          <p>Bagikan <em>LKPD Interaktif QR (?mode=lkpd)</em> agar siswa latihan via HP, unduh <em>Raport Kelas Gabungan (.xlsx)</em>, cetak pengayaan <em>Kearifan Lokal Mojokerto</em>, atau hubungkan endpoint <strong>SIM Sekolah Pro</strong> di <em>Sync Cloud</em>.</p>
         </div>
         <div class="item-card">
           <strong>4. Pengingat JadwalPro Harian, Jurnal → Promes &amp; Snapshot `.zip`</strong>
@@ -732,6 +732,9 @@
         <div class="h-scroll">
           <button type="button" class="chip active" data-tool="ljk" data-tip="Buka Mesin Koreksi LJK Kamera/Foto">LJK Presisi</button>
           <button type="button" class="chip" data-tool="modul_qbank" data-tip="Ekstrak & Cetak Soal PG/Esai dari 18 Modul Ajar">Bank Soal Modul</button>
+          <button type="button" class="chip" data-tool="lkpd_qr" data-tip="Bagikan QR Code & Link LKPD Interaktif Siswa">LKPD QR</button>
+          <button type="button" class="chip" data-tool="mojokerto_local" data-tip="Paket Pengayaan Sastra Daerah & Kearifan Lokal Mojokerto">Lokal Mojokerto</button>
+          <button type="button" class="chip" data-tool="rombel_raport" data-tip="Rekap Gabungan Nilai, Presensi & P5 Serah Terima Wali Kelas">Raport Rombel</button>
           <button type="button" class="chip" data-tool="ljk_tpl" data-tip="Cetak Template LJK 20/30/40 PG">Template LJK</button>
           <button type="button" class="chip" data-tool="agenda">Agenda Proyek</button>
           <button type="button" class="chip" data-tool="portfolio">Portofolio PDF</button>
@@ -1641,6 +1644,7 @@
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-p5-narasi" style="color:#93C5FD;border-color:#93C5FD;">Narasi P5</button>
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-rubric" style="color:#FDE68A;border-color:#F59E0B;">Rubrik Keterampilan</button>
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-dapodik-csv" style="color:#C4B5FD;border-color:#8B5CF6;">CSV Dapodik/e-Rapor</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-raport-xlsx" style="color:#6EE7B7;border-color:#10B981;">Raport Kelas .xlsx</button>
               <button type="button" class="btn btn-outline btn-sm" id="btn-nilai-all-tools" style="color:#E0C06E;border-color:#8C7743;">Semua Alat</button>
             </div>
           </div>
@@ -1655,6 +1659,7 @@
     el.querySelector("#btn-nilai-p5-narasi").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openP5NarrativeModal());
     el.querySelector("#btn-nilai-rubric").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openWritingSpeakingRubricModal());
     el.querySelector("#btn-nilai-dapodik-csv").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openDapodikEraporCsvModal());
+    el.querySelector("#btn-nilai-raport-xlsx").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openSemesterRombelReportModal());
     el.querySelector("#btn-nilai-all-tools").addEventListener("click", () => window.SiAdminFeatures && window.SiAdminFeatures.openAllToolsModal());
     el.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => {
       state.nilaiSubTab = b.dataset.sub; saveState(); renderNilai(el);
@@ -2941,4 +2946,14 @@
   initTooltipEngine();
   startHeroTyping();
   setActiveView();
+  try {
+    const qsInit = new URLSearchParams(window.location.search);
+    if (qsInit.get("mode") === "lkpd") {
+      setTimeout(() => {
+        if (window.SiAdminFeatures && window.SiAdminFeatures.openInteractiveLkpdStudentPortal) {
+          window.SiAdminFeatures.openInteractiveLkpdStudentPortal(qsInit.get("mod") || "");
+        }
+      }, 150);
+    }
+  } catch (e) {}
 })();

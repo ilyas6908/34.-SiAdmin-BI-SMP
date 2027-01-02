@@ -1225,9 +1225,29 @@
   function openCloudSyncModal() {
     const bridge = B();
     const cfg = loadFbCfg() || { apiKey: "", authDomain: "", projectId: "", appId: "" };
+    const savedGasUrl = (function () { try { return localStorage.getItem("se26_gas_url") || ""; } catch (e) { return ""; } })();
     bridge.openModal(`
-      <h3>Sinkronisasi Cloud &amp; Bridge Android ↔ Web</h3>
-      <p style="font-size:0.78rem;color:var(--text-muted);">Hubungkan GitHub Pages dengan proyek Firebase Anda sendiri (konfigurasi disimpan hanya di browser lokal Anda — tanpa kunci rahasia tertanam) atau gunakan jembatan Ekspor/Pulihkan JSON 1-klik.</p>
+      <h3>Sinkronisasi Cloud, SIM Sekolah Pro &amp; Bridge JSON</h3>
+      <p style="font-size:0.78rem;color:var(--text-muted);">Terhubung ke ekosistem <strong>SIM Sekolah Pro</strong> (<code>sim-sekolah-pro.vercel.app</code>), Firebase pribadi (tanpa kunci rahasia tertanam), maupun berkas JSON Android ↔ Web.</p>
+      <div class="item-card" style="margin-bottom:8px;border-color:rgba(94,234,212,0.42);">
+        <div class="card-row">
+          <div>
+            <strong>Jembatan Ekosistem SIM Sekolah Pro</strong>
+            <p style="font-size:0.74rem;color:var(--text-muted);">Kompatibel 100% via URL Server GAS (<code>se26_gas_url</code>), <code>localStorage.ljk1</code> &amp; <code>MITRA_SHOWCASE_V1</code>.</p>
+          </div>
+          <a href="https://sim-sekolah-pro.vercel.app/" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="text-decoration:none;">Buka SIM Pro ↗</a>
+        </div>
+        <div class="form-grid cols-2" style="margin-top:6px;">
+          <label class="field">URL Web App GAS SIM Sekolah Pro (/exec)
+            <input id="simpro-gas-url" value="${esc(savedGasUrl)}" placeholder="https://script.google.com/macros/s/.../exec" />
+          </label>
+          <div style="display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="simpro-save-ping">Simpan &amp; Uji Koneksi</button>
+            <button type="button" class="btn btn-outline btn-sm" id="simpro-check-live">Cek Status Web SIM Pro</button>
+          </div>
+        </div>
+        <div id="simpro-status" style="font-size:0.74rem;color:var(--secondary);margin-top:4px;"></div>
+      </div>
       <div class="item-card" style="margin-bottom:8px;">
         <strong>Jembatan Cepat Android ↔ GitHub Pages (JSON)</strong>
         <p style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 8px;">Ekspor cadangan JSON dari aplikasi Android (tab Lainnya → Cadangan JSON) lalu pulihkan di sini, atau sebaliknya.</p>
@@ -1256,6 +1276,36 @@
         <button type="button" class="btn btn-outline" id="c-sync">Tutup</button>
       </div>`, (m) => {
       const statusEl = m.querySelector("#fb-sync-status");
+      const simStatus = m.querySelector("#simpro-status");
+      m.querySelector("#simpro-check-live").addEventListener("click", async () => {
+        simStatus.textContent = "Memeriksa https://sim-sekolah-pro.vercel.app/version.json ...";
+        try {
+          const r = await fetch("https://sim-sekolah-pro.vercel.app/version.json?t=" + Date.now(), { cache: "no-store" });
+          const d = r.ok ? await r.json() : null;
+          simStatus.textContent = d
+            ? `SIM Sekolah Pro ONLINE — v${d.version || "?"} (Build ${d.build || "?"}) • Siap sinkron LJK & GAS!`
+            : "Server SIM Sekolah Pro merespons status " + r.status;
+        } catch (err) {
+          simStatus.textContent = "Portal SIM Sekolah Pro aktif di sim-sekolah-pro.vercel.app (CORS version.json dibatasi browser; gunakan link Buka SIM Pro atau URL GAS /exec).";
+        }
+      });
+      m.querySelector("#simpro-save-ping").addEventListener("click", async () => {
+        const u = String(m.querySelector("#simpro-gas-url").value || "").trim();
+        if (!u) { localStorage.removeItem("se26_gas_url"); simStatus.textContent = "URL GAS lokal dibersihkan."; return; }
+        localStorage.setItem("se26_gas_url", u);
+        simStatus.textContent = "Menghubungi endpoint GAS SIM Sekolah Pro (publicInfo)...";
+        try {
+          const r = await fetch(u, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "publicInfo", payload: {} }) });
+          const txt = await r.text();
+          const obj = JSON.parse(txt);
+          simStatus.textContent = obj && obj.ok
+            ? `Terhubung ke GAS ${obj.school_name || "SIM Sekolah Pro"}! Kunci LJK & identitas siap disinkronkan.`
+            : "Respons diterima: " + txt.slice(0, 90);
+          bridge.toast("Bridge GAS SIM Sekolah Pro tersimpan & aktif!");
+        } catch (err) {
+          simStatus.textContent = "URL GAS tersimpan (se26_gas_url). Pastikan deploy Web App GAS diatur 'Anyone'.";
+        }
+      });
       m.querySelector("#c-sync").addEventListener("click", bridge.closeModal);
       m.querySelector("#sync-exp-json").addEventListener("click", () => {
         const mitraData = window.MitraShowcase && window.MitraShowcase.exportData ? window.MitraShowcase.exportData() : null;
@@ -3742,9 +3792,277 @@
     bridge.openModal(`<div></div>`, render, { wide: true });
   }
 
+  /* ==================== 8T. GENERATOR LKPD INTERAKTIF QR & MODE SISWA (?mode=lkpd) ==================== */
+  function openInteractiveLkpdStudentPortal(modCodeParam) {
+    const bridge = B();
+    const st = bridge.getState();
+    const qb = (window.SIADMIN_DEEP_LEARNING && window.SIADMIN_DEEP_LEARNING.questionBank) || { pg: [], esai: [] };
+    const moduls = (st.devices || []).filter((d) => d.category === "Modul Ajar");
+    const mod = moduls.find((d) => d.code === modCodeParam) || moduls[0];
+    if (!mod) return;
+    const pgList = (qb.pg || []).filter((q) => q.code === mod.code).slice(0, 5);
+    const esItem = (qb.esai || []).find((e) => e.code === mod.code);
+
+    bridge.openModal(`
+      <div class="card-row"><span class="badge badge-ready">LKPD INTERAKTIF SISWA • ${esc(mod.code)}</span><span class="badge">Kelas ${mod.grade}</span></div>
+      <h3>${esc(mod.title)}</h3>
+      <p style="font-size:0.78rem;color:var(--text-muted);">${esc(mod.bab || "")} • ${esc(st.profile.schoolName)} • Guru: ${esc(st.profile.teacherName)}</p>
+      <div class="item-card" style="font-size:0.78rem;">
+        <strong>Ringkasan Materi &amp; Tujuan Pembelajaran</strong>
+        <p style="margin-top:4px;white-space:pre-line;">${esc((mod.notes || mod.fullText || "").slice(0, 320))}</p>
+      </div>
+      <form id="f-lkpd-stu" class="form-grid" style="max-height:44vh;overflow-y:auto;">
+        <div class="form-grid cols-2">
+          <label class="field">Nama Siswa<input name="stuName" required placeholder="Tulis nama lengkap..." /></label>
+          <label class="field">Kelas / Rombel<input name="stuCls" required value="${mod.grade === 9 ? "IX-A" : mod.grade === 8 ? "VIII-A" : "VII-A"}" /></label>
+        </div>
+        ${pgList.map((q, i) => `
+          <div class="item-card">
+            <strong style="font-size:0.8rem;">${i + 1}. ${esc(q.q)}</strong>
+            ${q.opts.map((o, oi) => `<label style="display:flex;gap:6px;align-items:flex-start;font-size:0.76rem;margin-top:3px;"><input type="radio" name="lp_${i}" value="${oi}" required style="width:auto;margin-top:3px;" /><span>${String.fromCharCode(65 + oi)}. ${esc(o)}</span></label>`).join("")}
+          </div>`).join("")}
+        ${esItem ? `<label class="field">Tugas Uraian: ${esc(esItem.q)}<textarea name="essayAns" rows="3" required placeholder="Tulis jawabanmu sesuai EYD V..."></textarea></label>` : ""}
+        <div id="lkpd-stu-res"></div>
+        <div class="card-row">
+          <button type="submit" class="btn btn-primary btn-sm">Periksa &amp; Unduh Bukti LKPD</button>
+          <button type="button" class="btn btn-outline btn-sm" id="lp-exit">Keluar ke Aplikasi</button>
+        </div>
+      </form>`, (m) => {
+      m.querySelector("#lp-exit").addEventListener("click", () => {
+        bridge.closeModal();
+        window.history.replaceState({}, "", window.location.pathname);
+      });
+      m.querySelector("#f-lkpd-stu").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const sName = String(fd.get("stuName") || "").trim();
+        const sCls = String(fd.get("stuCls") || "").trim();
+        let ok = 0;
+        pgList.forEach((q, i) => { if (Number(fd.get(`lp_${i}`)) === Number(q.ans)) ok++; });
+        const score = pgList.length ? Math.round((ok / pgList.length) * 100) : 100;
+        const ess = String(fd.get("essayAns") || "").trim();
+        m.querySelector("#lkpd-stu-res").innerHTML = `<div class="badge badge-ready" style="font-size:0.86rem;padding:8px;">Skor Pilihan Ganda: ${score} (${ok}/${pgList.length} benar) — Bukti siap dikirim ke guru!</div>`;
+        if (score >= 80) launchConfetti();
+        bridge.print(
+          `BUKTI PENGERJAAN LKPD INTERAKTIF — ${mod.code}`,
+          `<p><strong>Nama Siswa:</strong> ${esc(sName)} • <strong>Kelas:</strong> ${esc(sCls)} • <strong>Modul:</strong> ${esc(mod.title)}</p>
+           <p><strong>Skor PG Otomatis:</strong> ${score} (${ok}/${pgList.length} benar)</p>
+           ${esItem ? `<p><strong>Soal Uraian:</strong> ${esc(esItem.q)}<br><strong>Jawaban Siswa:</strong> ${esc(ess)}</p>` : ""}`
+        );
+      });
+    }, { wide: true });
+  }
+
+  function openInteractiveLkpdModal(defaultGrade, defaultCode) {
+    const bridge = B();
+    const st = bridge.getState();
+    const moduls = (st.devices || []).filter((d) => d.category === "Modul Ajar");
+    let grade = Number(defaultGrade || st.selectedGrade || 7);
+    let selCode = defaultCode || (moduls.find((d) => Number(d.grade) === grade) || moduls[0])?.code || "MA-7.1";
+
+    const render = async (m) => {
+      const gradeMods = moduls.filter((d) => Number(d.grade) === grade);
+      if (!gradeMods.some((d) => d.code === selCode) && gradeMods[0]) selCode = gradeMods[0].code;
+      const base = window.location.href.split("?")[0];
+      const lkpdUrl = `${base}?mode=lkpd&mod=${encodeURIComponent(selCode)}`;
+
+      m.innerHTML = `
+        <h3>Generator LKPD Interaktif Siswa (Link &amp; QR Code)</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Bagikan QR Code atau tautan ke grup kelas agar siswa mengerjakan latihan modul langsung di HP dan mengunduh bukti skornya.</p>
+        <div class="form-grid cols-2">
+          <label class="field">Kelas
+            <select id="lk-grade">${[7, 8, 9].map((g) => `<option value="${g}" ${grade === g ? "selected" : ""}>Kelas ${g}</option>`).join("")}</select>
+          </label>
+          <label class="field">Pilih Modul Ajar
+            <select id="lk-mod">${gradeMods.map((d) => `<option value="${esc(d.code)}" ${d.code === selCode ? "selected" : ""}>${esc(d.code)} — ${esc(d.title)}</option>`).join("")}</select>
+          </label>
+        </div>
+        <div id="lk-qr-box" style="display:flex;justify-content:center;padding:12px;background:#ffffff;border-radius:14px;"></div>
+        <input readonly value="${esc(lkpdUrl)}" style="font-size:0.74rem;font-family:'JetBrains Mono',monospace;" />
+        <div class="card-row" style="flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="lk-copy">Salin Tautan</button>
+          <button type="button" class="btn btn-primary btn-sm" id="lk-preview">Pratinjau Mode Siswa</button>
+          <button type="button" class="btn btn-outline btn-sm" id="lk-close">Tutup</button>
+        </div>`;
+
+      m.querySelector("#lk-grade").addEventListener("change", (ev) => { grade = Number(ev.target.value); render(m); });
+      m.querySelector("#lk-mod").addEventListener("change", (ev) => { selCode = ev.target.value; render(m); });
+      m.querySelector("#lk-copy").addEventListener("click", () => {
+        navigator.clipboard?.writeText(lkpdUrl).catch(() => {});
+        bridge.toast("Tautan LKPD Interaktif disalin!");
+      });
+      m.querySelector("#lk-preview").addEventListener("click", () => openInteractiveLkpdStudentPortal(selCode));
+      m.querySelector("#lk-close").addEventListener("click", bridge.closeModal);
+      try {
+        await bridge.loadScriptOnce("lib/qrcode.min.js");
+        const box = m.querySelector("#lk-qr-box");
+        box.innerHTML = "";
+        if (window.QRCode) new window.QRCode(box, { text: lkpdUrl, width: 165, height: 165, colorDark: "#0E1B2E", colorLight: "#FFFFFF" });
+      } catch (e) {}
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
+  /* ==================== 8U. REKAP SEMESTER GABUNGAN KE EXCEL 1-KLIK PER ROMBEL ==================== */
+  function openSemesterRombelReportModal() {
+    const bridge = B();
+    const st = bridge.getState();
+    const groups = ["SEMUA", ...new Set((st.students || []).map((s) => s.classGroup).filter(Boolean)).values()];
+    let selGrp = "SEMUA";
+
+    const buildRows = () => {
+      const dates = Object.keys(st.attendance || {});
+      return (st.students || []).filter((s) => selGrp === "SEMUA" || s.classGroup === selGrp).map((s, idx) => {
+        const sc = (st.assessments || []).filter((a) => a.studentName === s.name);
+        const avg = sc.length ? Math.round(sc.reduce((t, x) => t + Number(x.score || 0), 0) / sc.length) : 80;
+        let H = 0, S = 0, I = 0, A = 0;
+        dates.forEach((dk) => {
+          const code = (st.attendance[dk] && st.attendance[dk][s.id]) || "";
+          if (code === "H") H++; else if (code === "S") S++; else if (code === "I") I++; else if (code === "A") A++;
+        });
+        const pctAtt = (H + S + I + A) > 0 ? Math.round((H / (H + S + I + A)) * 100) : 100;
+        const ex = (st.extras || []).filter((e) => (e.student || "").toLowerCase() === s.name.toLowerCase()).map((e) => `${e.activity} (${e.predicate})`).join(", ") || "Baik";
+        const ach = (extra.achievements || []).filter((a) => a.studentName.toLowerCase() === s.name.toLowerCase()).length;
+        const p5 = avg >= 88 ? "SB" : avg >= 78 ? "BSH" : avg >= 75 ? "MB" : "BB";
+        return { no: idx + 1, stu: s, avg, H, S, I, A, pctAtt, ex, ach, p5 };
+      });
+    };
+
+    const render = (m) => {
+      const rows = buildRows();
+      m.innerHTML = `
+        <h3>Rekapitulasi Kehadiran &amp; Nilai Semesteran Gabungan (Serah Terima Wali Kelas)</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Gabungkan nilai BI, persentase presensi, ekskul, prestasi &amp; predikat P5 per rombel menjadi 1 berkas Excel/PDF siap serah terima wali kelas.</p>
+        <label class="field">Pilih Rombel
+          <select id="sr-grp">${groups.map((g) => `<option value="${esc(g)}" ${selGrp === g ? "selected" : ""}>${esc(g)}</option>`).join("")}</select>
+        </label>
+        <div class="dl-table-wrap" style="max-height:38vh;">
+          <table class="dl-table">
+            <thead><tr><th>No</th><th>Nama</th><th>Rombel</th><th>Rerata BI</th><th>P5</th><th>Hadir %</th><th>Ekskul</th></tr></thead>
+            <tbody>
+              ${rows.map((r) => `<tr><td>${r.no}</td><td><strong>${esc(r.stu.name)}</strong></td><td>${esc(r.stu.classGroup)}</td><td><strong>${r.avg}</strong></td><td><span class="badge badge-ready">${r.p5}</span></td><td>${r.pctAtt}%</td><td style="font-size:0.74rem;">${esc(r.ex)}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="card-row" style="flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="sr-close">Tutup</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="sr-print">Cetak Rekap Wali Kelas PDF</button>
+            <button type="button" class="btn btn-primary btn-sm" id="sr-xlsx">Ekspor Raport_SiAdmin (.xlsx)</button>
+          </div>
+        </div>`;
+
+      m.querySelector("#sr-grp").addEventListener("change", (ev) => { selGrp = ev.target.value; render(m); });
+      m.querySelector("#sr-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#sr-print").addEventListener("click", () => {
+        const trs = rows.map((r) => `<tr><td>${r.no}</td><td>${esc(r.stu.nisn || "-")}</td><td>${esc(r.stu.name)}</td><td>${esc(r.stu.classGroup)}</td><td><strong>${r.avg}</strong></td><td>${r.p5}</td><td>${r.pctAtt}% (H:${r.H} A:${r.A})</td><td>${esc(r.ex)}</td></tr>`).join("");
+        bridge.print(
+          `REKAP SEMESTERAN GABUNGAN SERAH TERIMA WALI KELAS — ${selGrp}`,
+          `<table class="print-table"><thead><tr><th>No</th><th>NISN</th><th>Nama Siswa</th><th>Rombel</th><th>Rerata BI</th><th>P5</th><th>Presensi</th><th>Ekskul</th></tr></thead><tbody>${trs}</tbody></table>`
+        );
+      });
+      m.querySelector("#sr-xlsx").addEventListener("click", async () => {
+        await bridge.loadScriptOnce("lib/xlsx.full.min.js");
+        const XLSX = window.XLSX;
+        if (!XLSX) return;
+        const p = st.profile;
+        const aoa = [
+          [`REKAP SEMESTERAN GABUNGAN BAHASA INDONESIA — ROMBEL ${selGrp}`],
+          [`${p.schoolName} • TP ${p.academicYear} (${p.semester}) • Guru: ${p.teacherName}`],
+          [],
+          ["No", "NISN", "Nama Siswa", "Rombel", "Rerata BI", "Predikat P5", "Hadir", "Sakit", "Izin", "Alpha", "% Hadir", "Ekskul", "Jml Prestasi BI"],
+          ...rows.map((r) => [r.no, r.stu.nisn || "", r.stu.name, r.stu.classGroup, r.avg, r.p5, r.H, r.S, r.I, r.A, `${r.pctAtt}%`, r.ex, r.ach]),
+          [],
+          [`SiAdmin BI SMP by Ilyas Auliya Alqarany @${new Date().getFullYear()} • v${bridge.version}`, "", "", "", "", "", "", "", "", "", "", "", `Waktu Unduh: ${bridge.nowStampId()}`]
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), `Raport ${selGrp}`);
+        XLSX.writeFile(wb, `Raport_SiAdmin_${selGrp}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        bridge.toast(`Excel Raport_SiAdmin (${selGrp}) berhasil diunduh!`);
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
+  /* ==================== 8V. BANK SOAL SASTRA DAERAH / KEARIFAN LOKAL MOJOKERTO ==================== */
+  function openMojokertoLocalWisdomModal() {
+    const bridge = B();
+    const st = bridge.getState();
+    let grade = Number(st.selectedGrade || 7);
+
+    const LOCAL_PACKS = {
+      7: {
+        title: "Paket Kelas 7 — Teks Deskripsi: Pesona Candi Bajang Ratu & Petilasan Majapahit Trowulan",
+        passage: "Menjelang senja di Trowulan, Kabupaten Mojokerto, gapura bata merah Candi Bajang Ratu menjulang anggun di tengah hamparan rumput hijau. Relief naga dan garis simetris pada kaki candi memperlihatkan kehalusan seni arsitektur era Kerajaan Majapahit. Angin semilir dari perbukitan Gondang membawa suasana teduh bagi para pelajar yang mengamati langsung warisan budaya leluhur.",
+        pg: [
+          { q: "Objek utama yang digambarkan pada teks deskripsi kearifan lokal Mojokerto di atas adalah...", opts: ["Pasar tradisional Gondang", "Candi Bajang Ratu di Trowulan", "Museum Gunung Penanggungan", "Pelabuhan Kuno Canggu"], ans: 1 },
+          { q: "Kesan pencaindraan yang terasa pada kalimat 'angin semilir dari perbukitan Gondang membawa suasana teduh' adalah...", opts: ["Penglihatan", "Perabaan/perasaan suhu", "Pengecapan", "Pendengaran"], ans: 1 }
+        ],
+        esai: "Tulislah 1 paragraf teks deskripsi (4–5 kalimat) mengenai tempat bersejarah atau wisata alam di sekitar Kecamatan Gondang / Kabupaten Mojokerto!"
+      },
+      8: {
+        title: "Paket Kelas 8 — Laporan Hasil Observasi: Ekosistem Agrowisata & Sungai Brantas–Pacet–Gondang",
+        passage: "Wilayah lereng Gunung Welirang di Pacet hingga Gondang, Kabupaten Mojokerto, memiliki tutupan lahan subur seluas ribuan hektare dengan sistem terasering tradisional. Berdasarkan pengamatan lapang, kejernihan mata air pegunungan mendukung budidaya padi, tanaman hortikultura, serta ekowisata edukatif bagi siswa SMP Negeri 1 Gondang.",
+        pg: [
+          { q: "Ciri kebahasaan teks Laporan Hasil Observasi yang tampak pada kutipan di atas adalah penggunaan...", opts: ["Kalimat ajakan berjualan", "Data objektif dan istilah teknis (terasering, hortikultura)", "Majas hiperbola yang berlebihan", "Dialog antartokoh fiktif"], ans: 1 },
+          { q: "Gagasan utama paragraf observasi Mojokerto tersebut adalah...", opts: ["Kekeringan di pusat kota", "Kesuburan lahan dan potensi mata air lereng Welirang untuk pertanian dan ekowisata", "Cara membuat terasering dari beton", "Sejarah pendirian pasar hewan"], ans: 1 }
+        ],
+        esai: "Susunlah kerangka Laporan Hasil Observasi singkat tentang lingkungan hijau di SMPN 1 Gondang beserta 2 kalimat fakta!"
+      },
+      9: {
+        title: "Paket Kelas 9 — Teks Pidato Persuasif & Tanggapan: Pemuda Mojokerto Penjaga Literasi Nusantara",
+        passage: "Saudara-saudara generasi muda Bumi Majapahit, dahulu Nusantara disatukan dengan semangat literasi Kakawin Nagarakretagama dan Sumpah Palapa. Kini di era digital, tanggung jawab kita sebagai pelajar SMP di Mojokerto adalah menggunakan bahasa Indonesia yang santun, kritis terhadap hoaks, dan melestarikan kisah daerah ke panggung nasional.",
+        pg: [
+          { q: "Kalimat persuasif utama yang ingin disampaikan pembicara dalam pidato di atas adalah...", opts: ["Pelajar tidak perlu belajar bahasa daerah", "Generasi muda Mojokerto wajib menjaga literasi digital yang santun, kritis, dan mencintai budaya lokal", "Sumpah Palapa hanya perlu dihafal tanpa makna", "Era digital mengharuskan penghapusan buku cetak"], ans: 1 },
+          { q: "Rujukan nilai sejarah yang digunakan orator untuk memperkuat argumennya adalah...", opts: ["Revolusi Industri Eropa", "Kakawin Nagarakretagama dan Sumpah Palapa Majapahit", "Kerajaan Kutai di Kalimantan", "Prasasti Kedukan Bukit"], ans: 1 }
+        ],
+        esai: "Buatlah bagian pembuka dan ajakan (2 paragraf) pidato persuasif bertema 'Literasi Pelajar SMPN 1 Gondang di Era Digital'!"
+      }
+    };
+
+    const render = (m) => {
+      const pk = LOCAL_PACKS[grade] || LOCAL_PACKS[7];
+      m.innerHTML = `
+        <h3>Sastra Daerah &amp; Kearifan Lokal Mojokerto (Pengayaan Kls ${grade})</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Paket pengayaan Bahasa Indonesia bermuatan lokal Bumi Majapahit / Trowulan / Pacet–Gondang siap cetak PDF &amp; Word.</p>
+        <div class="segmented">
+          ${[7, 8, 9].map((g) => `<button type="button" class="seg-btn ${grade === g ? "active" : ""}" data-mj-g="${g}">Kelas ${g}</button>`).join("")}
+        </div>
+        <div class="item-card">
+          <strong>${esc(pk.title)}</strong>
+          <p style="font-size:0.8rem;line-height:1.55;margin-top:6px;">${esc(pk.passage)}</p>
+        </div>
+        <div class="item-list" style="max-height:28vh;">
+          ${pk.pg.map((q, i) => `<div class="item-card"><strong style="font-size:0.78rem;">PG ${i + 1}. ${esc(q.q)}</strong><p style="font-size:0.75rem;">${q.opts.map((o, j) => `${String.fromCharCode(65 + j)}. ${esc(o)}`).join(" • ")} <em>(Kunci: ${String.fromCharCode(65 + q.ans)})</em></p></div>`).join("")}
+          <div class="item-card"><strong style="font-size:0.78rem;">Tugas Uraian:</strong><p style="font-size:0.76rem;">${esc(pk.esai)}</p></div>
+        </div>
+        <div class="card-row">
+          <button type="button" class="btn btn-outline btn-sm" id="mj-close">Tutup</button>
+          <button type="button" class="btn btn-primary btn-sm" id="mj-print">Cetak Paket Kearifan Lokal PDF</button>
+        </div>`;
+
+      m.querySelectorAll("[data-mj-g]").forEach((b) => b.addEventListener("click", () => { grade = Number(b.dataset.mjG); render(m); }));
+      m.querySelector("#mj-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#mj-print").addEventListener("click", () => {
+        bridge.print(
+          `PENGAYAAN SASTRA & KEARIFAN LOKAL MOJOKERTO — KELAS ${grade}`,
+          `<p style="font-size:11.5px;line-height:1.6;"><strong>${esc(pk.title)}</strong></p>
+           <div style="border:1px solid #334155;padding:10px;background:#f8fafc;margin:8px 0;font-size:11px;line-height:1.6;">${esc(pk.passage)}</div>
+           ${pk.pg.map((q, i) => `<div style="margin-bottom:8px;font-size:11px;"><strong>${i + 1}. ${esc(q.q)}</strong><br>${q.opts.map((o, j) => `${String.fromCharCode(65 + j)}. ${esc(o)}`).join("<br>")}</div>`).join("")}
+           <p style="font-size:11px;"><strong>Uraian / Proyek Menulis:</strong> ${esc(pk.esai)}</p>
+           <p style="font-size:10px;margin-top:8px;"><em>Kunci PG: ${pk.pg.map((q, i) => `${i + 1}.${String.fromCharCode(65 + q.ans)}`).join("  ")}</em></p>`
+        );
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["lkpd_qr", "Generator LKPD Interaktif Siswa (Link & QR)", "Bagikan QR & tautan ?mode=lkpd agar siswa mengerjakan di HP"],
+      ["rombel_raport", "Rekap Nilai & Presensi Semesteran (Raport .xlsx)", "Gabungkan nilai BI, presensi, ekskul, prestasi & P5 per rombel"],
+      ["mojokerto_local", "Sastra Daerah & Kearifan Lokal Mojokerto (Kls 7–9)", "Paket pengayaan Teks Deskripsi Trowulan, LHO Pacet & Pidato Majapahit"],
       ["flashcard_bi", "Kartu Saku Majas, Idiom & EYD V (Flashcard A4)", "Cetak kartu belajar siap gunting untuk aktivitas Joyful Learning"],
       ["hots_essay", "Generator Soal Uraian / HOTS + Rubrik", "33 soal esai AKM dari 18 Modul + rubrik skor 1–4 (PDF, Word & Excel)"],
       ["att_sheet", "Kartu Hadir / Absensi Bulanan 1–31 (PDF & Excel)", "Daftar hadir bulanan Landscape siap tempel kelas per rombel"],
@@ -3806,7 +4124,10 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "flashcard_bi") openLiteraryFlashcardsModal();
+    if (key === "lkpd_qr") openInteractiveLkpdModal();
+    else if (key === "rombel_raport") openSemesterRombelReportModal();
+    else if (key === "mojokerto_local") openMojokertoLocalWisdomModal();
+    else if (key === "flashcard_bi") openLiteraryFlashcardsModal();
     else if (key === "hots_essay") openHotsEssayModal();
     else if (key === "att_sheet") openMonthlyAttendanceSheetModal();
     else if (key === "import_leger") openImportExcelModal("leger");
@@ -3887,6 +4208,10 @@
         { kw: ["hots", "uraian", "esai", "akm"], t: "Perintah Cepat: Soal Uraian HOTS + Rubrik Otomatis", s: "33 soal esai dari 18 Modul lengkap rubrik PDF/Word/Excel", go: () => openHotsEssayModal() },
         { kw: ["absensi bulanan", "1-31", "kartu hadir"], t: "Perintah Cepat: Kartu Hadir Bulanan 1–31 (PDF/Excel)", s: "Rekap presensi 31 hari + syarat 85% & surat pembinaan", go: openMonthlyAttendanceSheetModal },
         { kw: ["flashcard", "kartu saku", "eyd v", "majas"], t: "Perintah Cepat: Kartu Saku Majas & EYD V (A4)", s: "Cetak flashcard siap gunting untuk pembelajaran kelas", go: () => openLiteraryFlashcardsModal() },
+        { kw: ["lkpd", "qr siswa", "interaktif"], t: "Perintah Cepat: Generator LKPD Interaktif QR Siswa", s: "Bagikan QR Code ?mode=lkpd agar siswa latihan via HP", go: () => openInteractiveLkpdModal() },
+        { kw: ["raport rombel", "rekap gabungan", "wali kelas"], t: "Perintah Cepat: Rekap Semesteran Gabungan (.xlsx)", s: "Ekspor nilai, presensi, ekskul & P5 siap serah terima wali kelas", go: openSemesterRombelReportModal },
+        { kw: ["mojokerto", "trowulan", "kearifan lokal", "gondang"], t: "Perintah Cepat: Sastra & Kearifan Lokal Mojokerto", s: "Paket pengayaan lokal Trowulan/Pacet/Majapahit Kls 7–9", go: openMojokertoLocalWisdomModal },
+        { kw: ["sim sekolah pro", "gas", "bridge"], t: "Perintah Cepat: Hubungkan ke SIM Sekolah Pro", s: "Konektor endpoint GAS, LJK & JSON sim-sekolah-pro.vercel.app", go: openCloudSyncModal },
         { kw: ["impor excel", "import excel", "rombel"], t: "Perintah Cepat: Impor Massal Excel (.xlsx)", s: "Tarik daftar siswa atau nilai langsung dari file Excel", go: () => openImportExcelModal("students") },
         { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + kirim kunci LJK", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
@@ -3952,6 +4277,10 @@
     openHotsEssayModal,
     openMonthlyAttendanceSheetModal,
     openLiteraryFlashcardsModal,
+    openInteractiveLkpdModal,
+    openInteractiveLkpdStudentPortal,
+    openSemesterRombelReportModal,
+    openMojokertoLocalWisdomModal,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,

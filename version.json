@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.13.0",
-  "build": 36,
-  "swVersion": "siadmin-bi-smp-v36",
+  "version": "3.14.0",
+  "build": 37,
+  "swVersion": "siadmin-bi-smp-v37",
   "releasedAt": "2027-01-02",
-  "notes": "Pembangkit massal tagihan LKPD otomatis per rombel & bab, penanda syarat kehadiran >=85% + cetak Surat Pembinaan Wali Murid PDF pada Absensi 1–31, serta Kartu Saku Flashcard Majas, Idiom & EYD V siap gunting A4.",
+  "notes": "Generator LKPD Interaktif Siswa via Tautan/QR (?mode=lkpd), Rekap Semesteran Gabungan per Rombel ke Raport_SiAdmin (.xlsx), Bank Soal Sastra Daerah & Kearifan Lokal Mojokerto (Kelas 7–9), serta Jembatan Integrasi Ekosistem SIM Sekolah Pro (sim-sekolah-pro.vercel.app / URL GAS).",
   "history": [
+    {
+      "version": "3.14.0",
+      "build": 37,
+      "date": "2027-01-02",
+      "notes": "Generator LKPD Interaktif Siswa via Link & QR (?mode=lkpd), Rekap Nilai+Presensi+Ekskul+P5 Gabungan ke Raport_SiAdmin (.xlsx), Pengayaan Sastra Daerah/Kearifan Lokal Mojokerto (Trowulan/Pacet/Gondang), & Bridge Integrasi SIM Sekolah Pro (se26_gas_url / LJK / JSON)."
+    },
     {
       "version": "3.13.0",
       "build": 36,
