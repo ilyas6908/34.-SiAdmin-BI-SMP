@@ -36,11 +36,11 @@ Setiap dokumen yang diekspor, diunduh, atau dicetak (CP/ATP, Prota, Promes, Modu
   - **Rata Kiri:** `<NAMA APLIKASI> by Ilyas Auliya Alqarany @<tahun berjalan>`
   - **Rata Kanan:** `<Tanggal & Waktu Unduh/Cetak>` (format Indonesia, contoh: `01 Jan 2027, 03:54 WIB`)
 
-## 5. Standar Navigasi Bawah Pill-Style (Multi-Device)
+## 5. Standar Navigasi Bawah 5-Slot Pill-Glass (Wajib Setiap Aplikasi)
 - **Struktur Menu (Maksimal 5 item):**
-  - Diawali **`Beranda`**, diikuti menu inti sesuai fungsi aplikasi (pada **SiAdmin BI SMP**: **`Perangkat`**, **`Jurnal`**, **`Nilai`**), dan diakhiri **`Lainnya`** dengan ikon kotak 4 titik (`GridView`).
-- **Gaya Visual Item Aktif (Pill Berbingkai):** Kapsul membulat (`16.dp`) dengan latar kontras lembut, garis bingkai tipis, ikon & label tebal warna aksen.
-- **Responsif Semua Perangkat:** Ponsel (< 600dp) memakai `PillBottomNavigationBar`; Tablet/Foldable/Desktop (>= 600dp) memakai `PillNavigationRail` bergaya pill yang sama. Area sentuh minimum **48.dp**.
+  - Diawali **`Beranda`** (ikon *gauge-arc*), diikuti 3 menu/aksi inti aplikasi (pada **SiAdmin BI SMP**: **`Jurnal`** ikon buku, **`Nilai`** ikon dokumen centang, **`Scan LJK`** ikon kamera langsung ke mesin LJK), dan diakhiri **`Lainnya`** dengan ikon kotak 4 titik (*drawer* & pusat **Perangkat Ajar Deep Learning**, Pengaturan, serta Semua Alat).
+- **Gaya Visual Item Aktif (Pill-Glass Teal-Mint):** Bilah gelap *teal-charcoal* (`#0F1D22`); item aktif berbentuk kapsul membulat (`16px`) dengan latar kaca lembut (`rgba(45, 212, 191, 0.12)`), garis bingkai tipis (`rgba(94, 234, 212, 0.34)`), serta ikon & label tebal cyan-mint (`#5EEAD4`; adaptif mode terang `#0D9488`).
+- **Responsif Semua Perangkat:** Ponsel, Tablet, iOS, iPad, Android, PC, Laptop & Mac (`env(safe-area-inset-bottom)`), area sentuh minimum `44px–48px`.
 
 ## 6. Standar Khusus Domain SiAdmin BI SMP & Deploy Web
 - **Pengelompokan Perangkat Ajar:** Dikelompokkan per jenjang **Kelas 7**, **Kelas 8**, dan **Kelas 9** (Kurikulum Merdeka Fase D — Bahasa Indonesia).
@@ -63,6 +63,7 @@ Setiap aplikasi dalam paket wajib menyediakan **10 komponen identitas sekolah re
 ## 8. Riwayat Build Standar (SiAdmin BI SMP)
 | Build | Versi | Tanggal | Ringkasan Pembaruan |
 | :---: | :---: | :---: | :--- |
+| Build 25 | v3.2.0 | 2027-01-02 | **Navigasi Bawah 5-Slot Pill-Glass Standar Baku** (`Beranda`, `Jurnal`, `Nilai`, `Scan LJK`, `Lainnya` + akses cepat `Perangkat Ajar Deep Learning` di `Lainnya` & `Beranda` dan ditambahkan permanen ke `PAKETAPLIKASI.MD`), **Sinkron Kunci Jawaban Otomatis Paket A/B → Mesin Koreksi LJK (`localStorage.ljk1`)**, **Generator RPP / Modul Ajar Ringkas 1-Halaman & LKPD PDF**, serta **Import Rombel & Nilai Massal langsung dari Excel `.xlsx`/`.xls` (`lib/xlsx.full.min.js`)**. |
 | Build 24 | v3.1.0 | 2027-01-02 | **Ekstraktor Bank Soal 18 Modul Ajar (`72 PG + 33 Esai`) + Kuis Interaktif & Acak Paket A/B PDF**, **Matriks Ceklis Minggu Efektif Interaktif pada Promes (`Jul–Jun`, Isi Otomatis & Cetak PDF `✓`)**, serta **Sinkronisasi Cloud Firestore Real-Time (`Push & Pull`) untuk `mitraShowcase`**. |
 | Build 23 | v3.0.0 | 2027-01-02 | **Reka Ulang 26 Pilar `PAKETAPLIKASI.MD` + Integrasi 33 Dokumen Deep Learning Nyata (`deep-learning-data.js`)** dari folder `#DEEP LEARNING 7/8/9 BARU` (CP BSKAP 046/H/KR/2025, ATP, Prota, Promes, KKTP & 18 Modul Ajar Bab 1–6 VII–IX), Manajer Lintas Periode (`Tahun Pelajaran × Semester`), Kalender Grid 1 Bulan + Badge WA & Lonceng, Parade Foto Sinar Mitra (`mitra-showcase.js`), `update-notifier.js`, Command Palette AI (`Ctrl+K`), Ekspor Excel multi-sheet `.xlsx`, Mode Baca Publik (`?mode=publik`) + QR Dinamis, Tur Sorot + Toast Undo, perbaikan bug Portofolio, serta sinkron GitHub & Vercel (`siadmin-bi-smp`). |
 | Build 22 | v2.9.0 | 2027-01-01 | **Piagam Juara Batch Landscape A4** (`v2.24`), **Daftar Hadir & Berita Acara Ruang Ujian Sinkron Label Meja (2 hal. A4)** (`v2.25`), **Analisis Ketercapaian KKTP & RTL AI/PDF** (`v2.26`), serta **Mode PWA Offline (`manifest.webmanifest`, `sw.js`) & Pengingat Tenggat di GitHub Pages** (`v2.27`, kini 22 modul paritas penuh). |

@@ -1,7 +1,7 @@
-/* SiAdmin BI SMP — Service Worker (Build 24 / v3.1.0)
+/* SiAdmin BI SMP — Service Worker (Build 25 / v3.2.0)
  * Menyediakan mode PWA offline penuh untuk Vercel & GitHub Pages tanpa mengganggu permintaan Firebase/eksternal.
  */
-const CACHE_NAME = "siadmin-bi-smp-v24";
+const CACHE_NAME = "siadmin-bi-smp-v25";
 const APP_SHELL = [
   "./",
   "./index.html",

@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.1.0";
-  const BUILD_NUMBER = "24";
+  const VERSION = "3.2.0";
+  const BUILD_NUMBER = "25";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -413,24 +413,24 @@
       <h3>Petunjuk Penggunaan SiAdmin BI SMP (v${VERSION})</h3>
       <div class="item-list" style="font-size:0.82rem;">
         <div class="item-card">
-          <strong>1. Perangkat Ajar Deep Learning &amp; Matriks Promes Interaktif</strong>
-          <p>Buka tab <strong>Perangkat</strong> → pilih jenjang <strong>Kelas 7 / 8 / 9</strong> → filter <code>CP</code>, <code>ATP</code>, <code>Prota</code>, <code>Promes</code>, <code>KKTP</code>, atau <code>Modul Ajar</code>. Pada <strong>Promes</strong>, Anda dapat mencentang matriks minggu efektif (Jul–Jun) atau klik <em>Isi Otomatis Minggu Efektif</em> lalu mencetak PDF beserta tanda centang.</p>
+          <strong>1. Navigasi Bawah 5-Slot Pill-Glass &amp; Perangkat Deep Learning</strong>
+          <p>Gunakan bilah navigasi bawah berdesain kapsul kaca untuk berpindah cepat antara <strong>Beranda</strong>, <strong>Jurnal</strong>, <strong>Nilai</strong>, <strong>Scan LJK</strong> (langsung ke kamera/foto LJK), dan <strong>Lainnya</strong> (pusat <strong>33 Perangkat Deep Learning</strong>, Pengaturan, Lintas Periode &amp; Semua Alat).</p>
         </div>
         <div class="item-card">
-          <strong>2. Ekstraktor Bank Soal Modul (72 PG + 33 Esai) &amp; Paket A/B</strong>
-          <p>Buka <strong>Bank Soal Modul</strong> di Beranda/Alat atau klik <em>Ambil Soal Modul Ini</em> saat membuka Modul Ajar untuk menjalankan kuis interaktif langsung ke Rekap Nilai atau mencetak naskah soal acak Paket A/B beserta kunci jawaban.</p>
+          <strong>2. Ekstraktor Bank Soal + Kirim Kunci ke Scan LJK &amp; RPP 1-Halaman</strong>
+          <p>Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), klik <em>Kirim Kunci ke Scan LJK</em> agar Paket A/B langsung jadi kunci aktif di Koreksi LJK Presisi. Di pembuka <strong>Modul Ajar</strong>, klik <em>Ringkas RPP 1-Hal &amp; LKPD</em> untuk cetak RPP/LKPD siap bawa ke kelas.</p>
         </div>
         <div class="item-card">
-          <strong>3. Kalender Agenda, Badge WA &amp; Lonceng</strong>
-          <p>Di bawah kartu statistik <strong>Beranda</strong> tersedia Kalender 1 Bulan interaktif. Klik tanggal mana saja untuk menambah agenda/pengumuman. Jumlah agenda otomatis muncul di badge merah berkedip pada ikon lonceng topbar dan tombol WhatsApp.</p>
+          <strong>3. Impor Excel Master (.xlsx) &amp; Matriks Promes Interaktif</strong>
+          <p>Pada <strong>Nilai → Siswa / Rekap Nilai</strong> tersedia tombol <em>Impor Excel (.xlsx)</em> untuk memasukkan daftar siswa atau nilai langsung dari file Excel tanpa konversi CSV. Pada <strong>Promes</strong>, centang langsung matriks minggu efektif (Jul–Jun) atau klik <em>Isi Otomatis</em>.</p>
         </div>
         <div class="item-card">
-          <strong>4. Command Palette (Ctrl+K), Tooltip Hover (Alt+H) &amp; Mode Publik</strong>
-          <p>Tekan <strong>Ctrl+K</strong> untuk mencari perangkat/siswa/alat atau ketik perintah cepat seperti <code>kelas 8</code>, <code>bank soal</code>, <code>mode terang</code>, <code>ekspor excel</code>. Bagikan tautan <code>?mode=publik</code> atau QR Code untuk mode baca Kepala Sekolah/Pengawas.</p>
+          <strong>4. Kalender Agenda, Command Palette (Ctrl+K) &amp; Mode Publik</strong>
+          <p>Klik tanggal pada Kalender 1 Bulan di <strong>Beranda</strong> untuk menambah agenda (otomatis terhubung ke badge merah lonceng &amp; WhatsApp). Tekan <strong>Ctrl+K</strong> untuk pencarian cerdas atau bagikan tautan <code>?mode=publik</code> &amp; QR Code.</p>
         </div>
         <div class="item-card">
           <strong>5. Parade Foto Sinar Mitra &amp; Sinkron Cloud Real-Time</strong>
-          <p>Di bagian bawah Beranda terdapat panggung sinar mitra &amp; logo resmi. Klik <em>Atur Foto &amp; Nama</em> untuk unggah foto profil/galeri (maks. 6 guru) dan gunakan <em>Sync Cloud</em> (Google Sign-In Firestore) agar foto mitra ikut tersinkron antar perangkat.</p>
+          <p>Unggah foto profil &amp; galeri maks. 6 guru di <em>Atur Foto &amp; Nama</em>, lalu sinkronkan lintas perangkat via <em>Sync Cloud</em> (Firebase Firestore Push &amp; Pull).</p>
         </div>
       </div>
       <div class="card-row">
@@ -501,8 +501,11 @@
     auth.classList.add("hidden");
     shell.classList.remove("hidden");
     nav.classList.remove("hidden");
+    const ljkOpen = !document.getElementById("ljk-overlay").classList.contains("hidden");
+    const navTarget = state.activeTab === "perangkat" ? "lainnya" : state.activeTab;
     document.querySelectorAll(".pill-nav-item").forEach((b) => {
-      b.classList.toggle("active", b.dataset.tab === state.activeTab);
+      const isLjkBtn = b.dataset.action === "scan-ljk";
+      b.classList.toggle("active", ljkOpen ? isLjkBtn : (!isLjkBtn && b.dataset.tab === navTarget));
     });
     const meta = {
       home: ["SiAdmin BI SMP", `Deep Learning Fase D • TP ${state.profile.academicYear} (${state.profile.semester})`],
@@ -1080,6 +1083,7 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn btn-primary btn-sm" id="dev-print-one">Cetak PDF Resmi</button>
           <button type="button" class="btn btn-outline btn-sm" id="dev-word-one">Unduh Word (.doc)</button>
+          ${d.category === "Modul Ajar" ? `<button type="button" class="btn btn-outline btn-sm" id="dev-rpp1-one" style="color:#7FD1AE;border-color:#7FD1AE;">Ringkas RPP 1-Hal &amp; LKPD</button>` : ""}
           ${d.category === "Modul Ajar" ? `<button type="button" class="btn btn-outline btn-sm" id="dev-qbank-one" style="color:var(--secondary);border-color:var(--secondary);">Ambil Soal Modul Ini</button>` : ""}
           ${isPublicMode ? "" : `<button type="button" class="btn btn-outline btn-sm" id="dev-edit-one">Edit Catatan / Isi</button>`}
         </div>
@@ -1120,6 +1124,8 @@
         });
       };
       if (d.dlType === "promes") bindPromesEvents();
+      const rpp1Btn = box.querySelector("#dev-rpp1-one");
+      if (rpp1Btn) rpp1Btn.addEventListener("click", () => openOnePageRppModal(d));
       const qBankBtn = box.querySelector("#dev-qbank-one");
       if (qBankBtn) qBankBtn.addEventListener("click", () => {
         if (window.SiAdminFeatures && window.SiAdminFeatures.openModulQuestionBankModal) {
@@ -1168,6 +1174,77 @@
             if (containerEl) renderPerangkat(containerEl);
           });
         }, { wide: true });
+      });
+    }, { wide: true });
+  }
+
+  function openOnePageRppModal(d) {
+    const raw = String(d.fullText || d.notes || "");
+    const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const extractBlock = (startRx, endRx, maxLines) => {
+      const i0 = lines.findIndex((l) => startRx.test(l));
+      if (i0 < 0) return [];
+      const out = [];
+      for (let i = i0 + 1; i < lines.length && out.length < (maxLines || 16); i++) {
+        if (endRx && endRx.test(lines[i])) break;
+        out.push(lines[i]);
+      }
+      return out;
+    };
+    const tpLines = extractBlock(/TUJUAN PEMBELAJARAN/i, /TOPIK PEMBELAJARAN|KERANGKA|LANGKAH/i, 12);
+    const stepLines = extractBlock(/LANGKAH-LANGKAH PEMBELAJARAN/i, /ASESMEN PEMBELAJARAN|PENGAYAAN|GLOSARIUM/i, 22);
+    const asesLines = extractBlock(/ASESMEN PEMBELAJARAN/i, /PENGAYAAN|GLOSARIUM|Contoh Tes/i, 12);
+
+    openModal(`
+      <h3>Ringkas RPP 1-Halaman &amp; LKPD (${esc(d.code)})</h3>
+      <p style="font-size:0.76rem;color:var(--text-muted);">Ekstrak otomatis komponen inti Modul Ajar Deep Learning untuk cetak ringkas 1 halaman atau lembar LKPD kelas.</p>
+      <div class="form-grid">
+        <label class="field">Tujuan Pembelajaran Inti<textarea id="rpp1-tp" rows="4">${esc(tpLines.join("\n") || d.notes || "")}</textarea></label>
+        <label class="field">Ringkasan Langkah Mindful • Meaningful • Joyful<textarea id="rpp1-steps" rows="5">${esc(stepLines.join("\n") || "Pendahuluan (Mindful), Kegiatan Inti Berdiferensiasi (Meaningful), Refleksi & Apresiasi (Joyful).")}</textarea></label>
+        <label class="field">Asesmen &amp; Instruksi LKPD Siswa<textarea id="rpp1-lkpd" rows="4">${esc(asesLines.join("\n") || "1. Analisis teks sesuai Bab.\n2. Diskusikan dalam kelompok.\n3. Presentasikan hasil karya dan refleksi.")}</textarea></label>
+      </div>
+      <div class="card-row">
+        <button type="button" class="btn btn-outline btn-sm" id="rpp1-close">Tutup</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="rpp1-print-lkpd">Cetak LKPD Siswa (PDF)</button>
+          <button type="button" class="btn btn-primary btn-sm" id="rpp1-print-rpp">Cetak RPP 1-Halaman (PDF)</button>
+        </div>
+      </div>`, (m) => {
+      m.querySelector("#rpp1-close").addEventListener("click", closeModal);
+      m.querySelector("#rpp1-print-rpp").addEventListener("click", () => {
+        const tp = m.querySelector("#rpp1-tp").value;
+        const stp = m.querySelector("#rpp1-steps").value;
+        const as = m.querySelector("#rpp1-lkpd").value;
+        closeModal();
+        triggerOfficialPrint(`RPP / MODUL AJAR RINGKAS 1 HALAMAN — ${d.code}`, `
+          <table class="print-table" style="margin-bottom:8px;">
+            <tbody>
+              <tr><td style="width:24%;"><strong>Mata Pelajaran</strong></td><td>Bahasa Indonesia (Kurikulum Merdeka Deep Learning)</td><td style="width:18%;"><strong>Kelas / Sem</strong></td><td>Kelas ${d.grade} / ${esc(d.semester || state.profile.semester)}</td></tr>
+              <tr><td><strong>Bab / Materi</strong></td><td>${esc(d.bab || d.title)}</td><td><strong>Alokasi Waktu</strong></td><td>${Number(d.jp || 0)} JP (${d.meetings || 4} Pertemuan)</td></tr>
+            </tbody>
+          </table>
+          <h4 style="margin:6px 0 3px;color:#1B365D;">A. Tujuan Pembelajaran</h4>
+          <div style="white-space:pre-line;font-size:10.5px;border:1px solid #bbb;padding:7px;border-radius:5px;">${esc(tp)}</div>
+          <h4 style="margin:8px 0 3px;color:#1B365D;">B. Langkah Pembelajaran Berdiferensiasi (Mindful • Meaningful • Joyful)</h4>
+          <div style="white-space:pre-line;font-size:10.5px;border:1px solid #bbb;padding:7px;border-radius:5px;">${esc(stp)}</div>
+          <h4 style="margin:8px 0 3px;color:#1B365D;">C. Asesmen &amp; Refleksi</h4>
+          <div style="white-space:pre-line;font-size:10.5px;border:1px solid #bbb;padding:7px;border-radius:5px;">${esc(as)}</div>`);
+      });
+      m.querySelector("#rpp1-print-lkpd").addEventListener("click", () => {
+        const tp = m.querySelector("#rpp1-tp").value;
+        const lkpd = m.querySelector("#rpp1-lkpd").value;
+        closeModal();
+        triggerOfficialPrint(`LEMBAR KERJA PESERTA DIDIK (LKPD) — ${d.code}`, `
+          <div style="border:1px solid #1B365D;padding:8px;font-size:11px;margin-bottom:10px;">
+            <div>Nama / Kelompok : ________________________________________ &nbsp;&nbsp; Kelas : __________ &nbsp;&nbsp; Tanggal : ____________</div>
+            <div style="margin-top:4px;">Topik : <strong>${esc(d.bab || d.title)}</strong></div>
+          </div>
+          <h4 style="color:#1B365D;">Tujuan Kegiatan</h4>
+          <div style="white-space:pre-line;font-size:11px;margin-bottom:8px;">${esc(tp)}</div>
+          <h4 style="color:#1B365D;">Petunjuk &amp; Tugas Siswa</h4>
+          <div style="white-space:pre-line;font-size:11px;border:1px solid #999;padding:10px;border-radius:6px;margin-bottom:10px;">${esc(lkpd)}</div>
+          <h4 style="color:#1B365D;">Lembar Jawaban / Hasil Diskusi</h4>
+          <div style="border:1px solid #999;border-radius:6px;height:180px;padding:8px;"></div>`, true);
       });
     }, { wide: true });
   }
@@ -1360,7 +1437,10 @@
     body.innerHTML = `
       <div class="tab-pane">
         <div class="card-row">
-          ${isPublicMode ? `<span></span>` : `<button type="button" class="btn btn-primary btn-sm" id="btn-add-score">+ Input Nilai</button>`}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${isPublicMode ? "" : `<button type="button" class="btn btn-primary btn-sm" id="btn-add-score">+ Input Nilai</button>`}
+            ${isPublicMode ? "" : `<button type="button" class="btn btn-outline btn-sm" id="btn-import-xlsx-scores">Impor Excel (.xlsx)</button>`}
+          </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-outline btn-sm" id="btn-export-xlsx">Ekspor Excel (.xlsx)</button>
             <button type="button" class="btn btn-outline btn-sm" id="btn-export-csv">Ekspor CSV</button>
@@ -1428,6 +1508,12 @@
         });
       });
     });
+    const impXlsxScore = body.querySelector("#btn-import-xlsx-scores");
+    if (impXlsxScore) impXlsxScore.addEventListener("click", () => {
+      if (window.SiAdminFeatures && window.SiAdminFeatures.openImportExcelModal) {
+        window.SiAdminFeatures.openImportExcelModal("scores");
+      }
+    });
     body.querySelector("#btn-export-xlsx").addEventListener("click", () => {
       if (window.SiAdminFeatures) window.SiAdminFeatures.exportAllExcelXlsx();
     });
@@ -1448,7 +1534,10 @@
       <div class="tab-pane">
         ${isPublicMode ? "" : `<div class="card-row">
           <button type="button" class="btn btn-primary btn-sm" id="btn-add-st">+ Tambah Siswa</button>
-          <label class="btn btn-outline btn-sm" style="cursor:pointer;">Impor CSV<input type="file" accept=".csv,text/csv" id="in-csv-st" class="hidden" /></label>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-import-xlsx-st">Impor Excel (.xlsx)</button>
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;">Impor CSV<input type="file" accept=".csv,text/csv" id="in-csv-st" class="hidden" /></label>
+          </div>
         </div>`}
         <div class="item-list">
           ${state.students.map((s) => `
@@ -1499,6 +1588,12 @@
           saveState(); closeModal(); showToast("Siswa ditambahkan."); renderNilaiSiswa(body);
         });
       });
+    });
+    const impXlsxSt = body.querySelector("#btn-import-xlsx-st");
+    if (impXlsxSt) impXlsxSt.addEventListener("click", () => {
+      if (window.SiAdminFeatures && window.SiAdminFeatures.openImportExcelModal) {
+        window.SiAdminFeatures.openImportExcelModal("students");
+      }
     });
     const csvIn = body.querySelector("#in-csv-st");
     if (csvIn) csvIn.addEventListener("change", (ev) => {
@@ -1703,6 +1798,21 @@
 
     el.innerHTML = `
       <div class="tab-pane">
+        <!-- Akses Cepat 33 Perangkat Deep Learning dari Lainnya -->
+        <div class="magic-card">
+          <div class="magic-card-inner card-row">
+            <div>
+              <strong>Perangkat Ajar Deep Learning (${state.devices.length} Dokumen)</strong>
+              <p style="font-size:0.76rem;color:#BAC6D6;">CP, ATP, Prota, Promes Interaktif, KKTP &amp; 18 Modul Ajar Bab 1–6 (Kelas VII, VIII, IX).</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" data-go-perangkat="7">Kelas 7</button>
+              <button type="button" class="btn btn-primary btn-sm" data-go-perangkat="8">Kelas 8</button>
+              <button type="button" class="btn btn-primary btn-sm" data-go-perangkat="9">Kelas 9</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Arsitektur Lintas Periode (Pilar 25) -->
         <div class="card">
           <div class="card-row">
@@ -1813,6 +1923,12 @@
           <button type="button" class="btn btn-danger" id="btn-logout-web">Kembali ke Layar Awal</button>
         </div>
       </div>`;
+
+    el.querySelectorAll("[data-go-perangkat]").forEach((b) => b.addEventListener("click", () => {
+      state.selectedGrade = Number(b.dataset.goPerangkat);
+      state.activeTab = "perangkat";
+      saveState(); setActiveView();
+    }));
 
     const applyPerBtn = el.querySelector("#btn-apply-period");
     if (applyPerBtn) applyPerBtn.addEventListener("click", () => {
@@ -2298,7 +2414,13 @@
   });
 
   document.querySelectorAll(".pill-nav-item").forEach((btn) => btn.addEventListener("click", () => {
-    state.activeTab = btn.dataset.tab; saveState(); setActiveView();
+    if (btn.dataset.action === "scan-ljk") {
+      openLjkOverlay();
+      return;
+    }
+    closeLjkOverlay();
+    state.activeTab = btn.dataset.tab;
+    saveState(); setActiveView();
   }));
   document.getElementById("btn-topbar-theme").addEventListener("click", () => {
     state.theme = state.theme === "dark" ? "light" : "dark";
@@ -2336,10 +2458,17 @@
       iframe.src = "koreksi-ljk.html";
     }
     overlay.classList.remove("hidden");
+    document.querySelectorAll(".pill-nav-item").forEach((b) => {
+      b.classList.toggle("active", b.dataset.action === "scan-ljk");
+    });
   }
 
   function closeLjkOverlay() {
     document.getElementById("ljk-overlay").classList.add("hidden");
+    const navTarget = state.activeTab === "perangkat" ? "lainnya" : state.activeTab;
+    document.querySelectorAll(".pill-nav-item").forEach((b) => {
+      b.classList.toggle("active", b.dataset.action !== "scan-ljk" && b.dataset.tab === navTarget);
+    });
   }
 
   function syncLjkIdentity() {

@@ -703,6 +703,37 @@
   function openAchievementsModal() {
     const bridge = B();
     if (!Array.isArray(extra.achievements)) extra.achievements = [];
+    const syncKeysToLjk = (pgList, paketLabel) => {
+      try {
+        const raw = localStorage.getItem("ljk1");
+        const S = raw ? JSON.parse(raw) : { cfg: { sekolah: "SMPN 1 GONDANG", tp: "2026/2027", sem: "Ganjil", kelas: "", tgl: "", guru: "ILYAS, S.Pd.", nipG: "196908052007011026", kepsek: "SUBAI, S.Pd.", nipK: "196812071997031003", mapel: "Bahasa Indonesia", kkm: 75 }, keys: {}, hasil: [], thr: 0.3, tv: 140, fm: "all" };
+        S.cfg = S.cfg || {};
+        S.cfg.mapel = "Bahasa Indonesia";
+        S.keys = S.keys || {};
+        const letters = ["A", "B", "C", "D", "E"];
+        const pgArr = Array(60).fill("");
+        pgList.slice(0, 60).forEach((q, idx) => {
+          const ansIdx = Number(q.ans || 0);
+          pgArr[idx] = letters[Math.min(3, Math.max(0, ansIdx))] || "A";
+        });
+        const suffix = paketLabel === "B" ? "|B" : "";
+        const ids = [`Bahasa Indonesia#${grade}${suffix}`, `Bahasa Indonesia${suffix}`];
+        ids.forEach((kid) => {
+          const existing = S.keys[kid] || { nIS: 5, isk: Array(20).fill(""), iss: Array(20).fill(2), bl: Array(5).fill("BS"), pg: Array(60).fill(""), kk: [[], [], [], [], []], bs: Array(5).fill().map(() => Array(5).fill("")), nPG: 30, nKK: 5, nBS: 5, mu: 20, w: { pg: 50, kk: 15, bs: 15, ur: 20 } };
+          existing.pg = pgArr.slice();
+          existing.nPG = Math.min(60, Math.max(1, pgList.length));
+          existing.on = true;
+          S.keys[kid] = existing;
+        });
+        localStorage.setItem("ljk1", JSON.stringify(S));
+        const iframe = document.getElementById("ljk-iframe");
+        if (iframe && iframe.contentWindow) iframe.contentWindow.location.reload();
+        bridge.toast(`Kunci ${pgList.length} PG (${modCode} • Kelas ${grade} • Paket ${paketLabel}) dikirim ke Scan LJK!`);
+      } catch (e) {
+        bridge.toast("Gagal mengirim kunci ke Scan LJK.");
+      }
+    };
+
     const render = (m) => {
       const list = extra.achievements;
       m.innerHTML = `
@@ -846,6 +877,37 @@
     let selGrp = "SEMUA";
     let kktp = 75;
     let draft = "";
+
+    const syncKeysToLjk = (pgList, paketLabel) => {
+      try {
+        const raw = localStorage.getItem("ljk1");
+        const S = raw ? JSON.parse(raw) : { cfg: { sekolah: "SMPN 1 GONDANG", tp: "2026/2027", sem: "Ganjil", kelas: "", tgl: "", guru: "ILYAS, S.Pd.", nipG: "196908052007011026", kepsek: "SUBAI, S.Pd.", nipK: "196812071997031003", mapel: "Bahasa Indonesia", kkm: 75 }, keys: {}, hasil: [], thr: 0.3, tv: 140, fm: "all" };
+        S.cfg = S.cfg || {};
+        S.cfg.mapel = "Bahasa Indonesia";
+        S.keys = S.keys || {};
+        const letters = ["A", "B", "C", "D", "E"];
+        const pgArr = Array(60).fill("");
+        pgList.slice(0, 60).forEach((q, idx) => {
+          const ansIdx = Number(q.ans || 0);
+          pgArr[idx] = letters[Math.min(3, Math.max(0, ansIdx))] || "A";
+        });
+        const suffix = paketLabel === "B" ? "|B" : "";
+        const ids = [`Bahasa Indonesia#${grade}${suffix}`, `Bahasa Indonesia${suffix}`];
+        ids.forEach((kid) => {
+          const existing = S.keys[kid] || { nIS: 5, isk: Array(20).fill(""), iss: Array(20).fill(2), bl: Array(5).fill("BS"), pg: Array(60).fill(""), kk: [[], [], [], [], []], bs: Array(5).fill().map(() => Array(5).fill("")), nPG: 30, nKK: 5, nBS: 5, mu: 20, w: { pg: 50, kk: 15, bs: 15, ur: 20 } };
+          existing.pg = pgArr.slice();
+          existing.nPG = Math.min(60, Math.max(1, pgList.length));
+          existing.on = true;
+          S.keys[kid] = existing;
+        });
+        localStorage.setItem("ljk1", JSON.stringify(S));
+        const iframe = document.getElementById("ljk-iframe");
+        if (iframe && iframe.contentWindow) iframe.contentWindow.location.reload();
+        bridge.toast(`Kunci ${pgList.length} PG (${modCode} • Kelas ${grade} • Paket ${paketLabel}) dikirim ke Scan LJK!`);
+      } catch (e) {
+        bridge.toast("Gagal mengirim kunci ke Scan LJK.");
+      }
+    };
 
     const render = (m) => {
       const filtered = selGrp === "SEMUA" ? st.assessments : st.assessments.filter((a) => a.classGroup === selGrp);
@@ -1424,6 +1486,37 @@
       };
     };
 
+    const syncKeysToLjk = (pgList, paketLabel) => {
+      try {
+        const raw = localStorage.getItem("ljk1");
+        const S = raw ? JSON.parse(raw) : { cfg: { sekolah: "SMPN 1 GONDANG", tp: "2026/2027", sem: "Ganjil", kelas: "", tgl: "", guru: "ILYAS, S.Pd.", nipG: "196908052007011026", kepsek: "SUBAI, S.Pd.", nipK: "196812071997031003", mapel: "Bahasa Indonesia", kkm: 75 }, keys: {}, hasil: [], thr: 0.3, tv: 140, fm: "all" };
+        S.cfg = S.cfg || {};
+        S.cfg.mapel = "Bahasa Indonesia";
+        S.keys = S.keys || {};
+        const letters = ["A", "B", "C", "D", "E"];
+        const pgArr = Array(60).fill("");
+        pgList.slice(0, 60).forEach((q, idx) => {
+          const ansIdx = Number(q.ans || 0);
+          pgArr[idx] = letters[Math.min(3, Math.max(0, ansIdx))] || "A";
+        });
+        const suffix = paketLabel === "B" ? "|B" : "";
+        const ids = [`Bahasa Indonesia#${grade}${suffix}`, `Bahasa Indonesia${suffix}`];
+        ids.forEach((kid) => {
+          const existing = S.keys[kid] || { nIS: 5, isk: Array(20).fill(""), iss: Array(20).fill(2), bl: Array(5).fill("BS"), pg: Array(60).fill(""), kk: [[], [], [], [], []], bs: Array(5).fill().map(() => Array(5).fill("")), nPG: 30, nKK: 5, nBS: 5, mu: 20, w: { pg: 50, kk: 15, bs: 15, ur: 20 } };
+          existing.pg = pgArr.slice();
+          existing.nPG = Math.min(60, Math.max(1, pgList.length));
+          existing.on = true;
+          S.keys[kid] = existing;
+        });
+        localStorage.setItem("ljk1", JSON.stringify(S));
+        const iframe = document.getElementById("ljk-iframe");
+        if (iframe && iframe.contentWindow) iframe.contentWindow.location.reload();
+        bridge.toast(`Kunci ${pgList.length} PG (${modCode} • Kelas ${grade} • Paket ${paketLabel}) dikirim ke Scan LJK!`);
+      } catch (e) {
+        bridge.toast("Gagal mengirim kunci ke Scan LJK.");
+      }
+    };
+
     const render = (m) => {
       const modCodes = ["SEMUA", ...new Set(qb.pg.filter((q) => q.grade === grade).map((q) => q.code))];
       if (!modCodes.includes(modCode)) modCode = "SEMUA";
@@ -1476,6 +1569,7 @@
           <div class="card-row" style="flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" id="qb-mode-quiz">Mulai Kuis Interaktif (${pgList.length} PG)</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-print-ab">Cetak Paket A/B + Kunci PDF</button>
+            <button type="button" class="btn btn-outline btn-sm" id="qb-send-ljk" style="color:#7FD1AE;border-color:#7FD1AE;">Kirim Kunci ke Scan LJK</button>
           </div>`;
       }
 
@@ -1543,7 +1637,167 @@
             `${pA.body}<div style="page-break-before:always;"></div>${pB.body}<div style="page-break-before:always;"></div><h4>KUNCI JAWABAN</h4><p><strong>Paket A:</strong> ${esc(pA.keyLine)}</p><p style="margin-top:6px;"><strong>Paket B:</strong> ${esc(pB.keyLine)}</p>`
           );
         });
+        const sendLjkBtn = m.querySelector("#qb-send-ljk");
+        if (sendLjkBtn) sendLjkBtn.addEventListener("click", () => {
+          if (!pgList.length) { bridge.toast("Tidak ada soal PG untuk dikirim."); return; }
+          syncKeysToLjk(pgList, "A");
+          bridge.closeModal();
+          bridge.openLjk();
+        });
       }
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
+  /* ==================== 8C. IMPOR EXCEL MASTER (.XLSX / .XLS) ROMBEL & NILAI ==================== */
+  function openImportExcelModal(defaultMode) {
+    const bridge = B();
+    let targetMode = defaultMode === "scores" ? "scores" : "students";
+    let parsedWb = null;
+    let sheetNames = [];
+    let selectedSheet = "";
+    let rowsPreview = [];
+
+    const parseRows = (ws) => {
+      const XLSX = window.XLSX;
+      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      return aoa.filter((r) => Array.isArray(r) && r.some((c) => String(c || "").trim() !== ""));
+    };
+
+    const detectCols = (aoa) => {
+      let headerIdx = aoa.findIndex((r) => r.some((c) => /nama|siswa|peserta/i.test(String(c || ""))));
+      if (headerIdx < 0) headerIdx = 0;
+      const hdr = aoa[headerIdx].map((c) => String(c || "").toLowerCase().trim());
+      const findCol = (rx, fb) => {
+        const i = hdr.findIndex((h) => rx.test(h));
+        return i >= 0 ? i : fb;
+      };
+      return {
+        headerIdx,
+        nameCol: findCol(/nama|siswa|peserta/i, 0),
+        nisnCol: findCol(/nisn|nis|induk/i, 1),
+        jkCol: findCol(/^jk$|kelamin|gender|l\/p/i, 2),
+        kelasCol: findCol(/kelas|rombel|klp/i, 3),
+        scoreCol: findCol(/nilai|skor|rerata|rata|akhir|sumatif/i, 4)
+      };
+    };
+
+    const render = (m) => {
+      const meta = rowsPreview.length ? detectCols(rowsPreview) : null;
+      const dataRows = meta ? rowsPreview.slice(meta.headerIdx + 1) : [];
+      m.innerHTML = `
+        <h3>Impor Massal Excel (.xlsx / .xls)</h3>
+        <p style="font-size:0.78rem;color:var(--text-muted);">Baca file Excel langsung di browser (client-side) untuk mengimpor daftar <strong>Siswa/Rombel</strong> atau <strong>Rekap Nilai</strong> sekaligus.</p>
+        <div class="form-grid cols-2">
+          <label class="field">Target Impor
+            <select id="ix-mode">
+              <option value="students" ${targetMode === "students" ? "selected" : ""}>Data Siswa / Rombel</option>
+              <option value="scores" ${targetMode === "scores" ? "selected" : ""}>Rekap Nilai Siswa</option>
+            </select>
+          </label>
+          <label class="field">Pilih File Excel (.xlsx / .xls)
+            <input type="file" id="ix-file" accept=".xlsx,.xls,.csv" />
+          </label>
+        </div>
+        ${sheetNames.length ? `
+        <div class="form-grid cols-2">
+          <label class="field">Pilih Sheet
+            <select id="ix-sheet">${sheetNames.map((s) => `<option value="${esc(s)}" ${s === selectedSheet ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>
+          </label>
+          ${targetMode === "scores" ? `<label class="field">Judul Asesmen<input id="ix-title" value="Impor Excel Master" /></label>` : `<div style="display:flex;align-items:flex-end;font-size:0.76rem;color:var(--text-muted);">Terdeteksi ${dataRows.length} baris data.</div>`}
+        </div>
+        <div class="dl-table-wrap" style="max-height:34vh;">
+          <table class="dl-table">
+            <thead><tr><th>No</th><th>Nama</th><th>NISN</th><th>JK</th><th>Kelas</th>${targetMode === "scores" ? "<th>Nilai</th>" : ""}</tr></thead>
+            <tbody>
+              ${dataRows.slice(0, 25).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r[meta.nameCol] || "")}</td><td>${esc(r[meta.nisnCol] || "")}</td><td>${esc(r[meta.jkCol] || "")}</td><td>${esc(r[meta.kelasCol] || "")}</td>${targetMode === "scores" ? `<td>${esc(r[meta.scoreCol] || "")}</td>` : ""}</tr>`).join("")}
+            </tbody>
+          </table>
+        </div>` : `<div class="empty-state"><p style="font-size:0.8rem;">Pilih berkas Excel (.xlsx / .xls) Anda untuk melihat pratinjau otomatis.</p></div>`}
+        <div class="card-row">
+          <button type="button" class="btn btn-outline btn-sm" id="ix-close">Tutup</button>
+          ${dataRows.length ? `<button type="button" class="btn btn-primary btn-sm" id="ix-apply">Impor ${dataRows.length} Baris Sekarang</button>` : ""}
+        </div>`;
+
+      m.querySelector("#ix-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#ix-mode").addEventListener("change", (ev) => { targetMode = ev.target.value; render(m); });
+      m.querySelector("#ix-file").addEventListener("change", async (ev) => {
+        const f = ev.target.files[0];
+        if (!f) return;
+        bridge.toast("Membaca file Excel...");
+        try {
+          await bridge.loadScriptOnce("lib/xlsx.full.min.js");
+          const buf = await f.arrayBuffer();
+          parsedWb = window.XLSX.read(buf, { type: "array" });
+          sheetNames = parsedWb.SheetNames || [];
+          selectedSheet = sheetNames[0] || "";
+          rowsPreview = selectedSheet ? parseRows(parsedWb.Sheets[selectedSheet]) : [];
+          render(m);
+        } catch (err) {
+          bridge.toast("Gagal membaca file Excel: " + (err && err.message ? err.message : "Error"));
+        }
+      });
+      const shSel = m.querySelector("#ix-sheet");
+      if (shSel) shSel.addEventListener("change", (ev) => {
+        selectedSheet = ev.target.value;
+        rowsPreview = parsedWb && selectedSheet ? parseRows(parsedWb.Sheets[selectedSheet]) : [];
+        render(m);
+      });
+      const applyBtn = m.querySelector("#ix-apply");
+      if (applyBtn) applyBtn.addEventListener("click", () => {
+        const st = bridge.getState();
+        let added = 0;
+        if (targetMode === "students") {
+          const existing = new Set(st.students.map((s) => `${s.name.toLowerCase()}|${s.classGroup.toLowerCase()}`));
+          dataRows.forEach((r) => {
+            const name = String(r[meta.nameCol] || "").trim();
+            if (!name || /^(no|nama|jumlah)/i.test(name)) return;
+            const cg = String(r[meta.kelasCol] || "VII-A").trim();
+            const key = `${name.toLowerCase()}|${cg.toLowerCase()}`;
+            if (existing.has(key)) return;
+            existing.add(key);
+            const jkRaw = String(r[meta.jkCol] || "L").trim().toUpperCase();
+            const grade = cg.toUpperCase().startsWith("IX") || cg.startsWith("9") ? 9 : cg.toUpperCase().startsWith("VIII") || cg.startsWith("8") ? 8 : 7;
+            st.students.push({
+              id: uid("xs"),
+              name,
+              nisn: String(r[meta.nisnCol] || "").trim(),
+              gender: jkRaw.startsWith("P") ? "P" : "L",
+              classGroup: cg,
+              grade
+            });
+            added++;
+          });
+          bridge.saveAndRefresh();
+          bridge.closeModal();
+          launchConfetti();
+          bridge.toast(`Berhasil mengimpor ${added} siswa dari Excel!`);
+        } else {
+          const title = String(m.querySelector("#ix-title")?.value || "Impor Excel Master").trim();
+          dataRows.forEach((r) => {
+            const name = String(r[meta.nameCol] || "").trim();
+            const scRaw = parseFloat(String(r[meta.scoreCol] || "").replace(",", "."));
+            if (!name || !isFinite(scRaw)) return;
+            const cg = String(r[meta.kelasCol] || "VII-A").trim();
+            const grade = cg.toUpperCase().startsWith("IX") || cg.startsWith("9") ? 9 : cg.toUpperCase().startsWith("VIII") || cg.startsWith("8") ? 8 : 7;
+            st.assessments.unshift({
+              id: uid("xa"),
+              date: new Date().toISOString().slice(0, 10),
+              studentName: name,
+              grade,
+              classGroup: cg,
+              type: "Sumatif LM",
+              title,
+              score: Math.max(0, Math.min(100, Math.round(scRaw)))
+            });
+            added++;
+          });
+          bridge.saveAndRefresh();
+          bridge.closeModal();
+          launchConfetti();
+          bridge.toast(`Berhasil mengimpor ${added} nilai dari Excel!`);
+        }
+      });
     };
     bridge.openModal(`<div></div>`, render, { wide: true });
   }
@@ -1551,7 +1805,8 @@
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
-      ["modul_qbank", "Ekstraktor Bank Soal 18 Modul + Paket A/B", "72 PG & 33 Esai nyata dari Modul Ajar VII–IX + kuis & cetak Paket A/B"],
+      ["modul_qbank", "Ekstraktor Bank Soal 18 Modul + Paket A/B", "72 PG & 33 Esai nyata + Kirim Kunci ke Scan LJK & cetak Paket A/B"],
+      ["xlsx_import", "Impor Massal Excel (.xlsx / .xls)", "Tarik data rombel siswa & nilai langsung dari file Excel"],
       ["xlsx_export", "Ekspor Excel Multi-Sheet (.xlsx)", "Unduh Perangkat, Jurnal, Siswa, Nilai & Kalender berfooter resmi"],
       ["summary_png", "Buat Kartu Ringkasan Visual (PNG)", "Siap unduh & bagikan ke WhatsApp / Kepala Sekolah"],
       ["qr_public", "QR Code & Mode Baca Publik", "Tautan ?mode=publik aman dibagikan tanpa izin edit"],
@@ -1595,6 +1850,7 @@
     const bridge = B();
     if (!bridge) return;
     if (key === "modul_qbank") openModulQuestionBankModal();
+    else if (key === "xlsx_import") openImportExcelModal("students");
     else if (key === "xlsx_export") { bridge.closeModal(); exportAllExcelXlsx(); }
     else if (key === "summary_png") openSummaryCardModal();
     else if (key === "qr_public") bridge.openQrPublic && bridge.openQrPublic();
@@ -1640,7 +1896,8 @@
         { kw: ["kelas 9", "ix"], t: "Perintah Cepat: Buka Perangkat Kelas 9", s: "Langsung ke 11 dokumen Deep Learning Kelas IX", go: () => bridge.gotoTab("perangkat", 9) },
         { kw: ["terang", "light", "siang"], t: "Perintah Cepat: Aktifkan Mode Terang", s: "Ubah tema menjadi Warm Light", go: () => bridge.setTheme && bridge.setTheme("light") },
         { kw: ["gelap", "dark", "malam"], t: "Perintah Cepat: Aktifkan Mode Gelap", s: "Ubah tema menjadi Deep Ink Navy", go: () => bridge.setTheme && bridge.setTheme("dark") },
-        { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + cetak Paket A/B", go: () => openModulQuestionBankModal() },
+        { kw: ["impor excel", "import excel", "rombel"], t: "Perintah Cepat: Impor Massal Excel (.xlsx)", s: "Tarik daftar siswa atau nilai langsung dari file Excel", go: () => openImportExcelModal("students") },
+        { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + kirim kunci LJK", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
         { kw: ["ljk", "scan", "koreksi"], t: "Perintah Cepat: Buka Koreksi LJK Presisi", s: "Pindai LJK kamera/foto", go: () => bridge.openLjk() },
         { kw: ["genap"], t: "Perintah Cepat: Pindah ke Semester Genap", s: "Beralih arsip periode Semester Genap", go: () => bridge.switchPeriod && bridge.switchPeriod(st.profile.academicYear, "Genap") },
@@ -1684,6 +1941,7 @@
     openPwaRemindersModal,
     openCloudSyncModal,
     exportAllExcelXlsx,
+    openImportExcelModal,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,

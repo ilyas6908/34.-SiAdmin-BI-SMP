@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.1.0",
-  "build": 24,
-  "swVersion": "siadmin-bi-smp-v24",
+  "version": "3.2.0",
+  "build": 25,
+  "swVersion": "siadmin-bi-smp-v25",
   "releasedAt": "2027-01-02",
-  "notes": "Ekstraktor Bank Soal 18 Modul Ajar (72 PG + 33 Esai + Acak Paket A/B PDF), Matriks Ceklis Minggu Efektif Interaktif di Promes (Jul–Jun), dan Sinkronisasi Cloud Firestore Real-Time untuk Parade Foto Sinar Mitra (mitraShowcase).",
+  "notes": "Navigasi bawah standar baku 5-Slot Pill-Glass (Beranda, Jurnal, Nilai, Scan LJK, Lainnya + PAKETAPLIKASI.MD), Kirim Kunci Jawaban Paket A/B langsung ke Scan LJK Presisi, Generator RPP Ringkas 1-Halaman & LKPD PDF, serta Impor Massal Excel (.xlsx/.xls) untuk Siswa & Nilai.",
   "history": [
+    {
+      "version": "3.2.0",
+      "build": 25,
+      "date": "2027-01-02",
+      "notes": "Navigasi Bawah 5-Slot Pill-Glass Teal-Mint standar baru PAKETAPLIKASI.MD (Beranda, Jurnal, Nilai, Scan LJK, Lainnya + akses cepat Perangkat Deep Learning), Kirim Kunci Jawaban Otomatis Paket A/B ke Mesin Koreksi LJK (ljk1), Ringkas RPP 1-Halaman & LKPD PDF dari 18 Modul Ajar, serta Impor Massal Excel (.xlsx/.xls) di tab Nilai & Siswa."
+    },
     {
       "version": "3.1.0",
       "build": 24,
@@ -23,12 +29,6 @@
       "build": 22,
       "date": "2027-01-01",
       "notes": "Piagam Juara Batch Landscape A4, Daftar Hadir & Berita Acara Ruang Ujian sinkron Label Meja (2 hal. A4), Analisis KKTP & RTL, serta Mode PWA Offline di GitHub Pages."
-    },
-    {
-      "version": "2.8.0",
-      "build": 21,
-      "date": "2027-01-01",
-      "notes": "Sinkronisasi Cloud Firebase & Bridge JSON Web-Android, Label Nama Meja (12/hal. A4), Rekap Prestasi BI & Bank Soal Multigenre ANBK Kelas 7–9."
     }
   ]
 }
