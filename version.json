@@ -1,11 +1,17 @@
 {
   "name": "SiAdmin BI SMP",
-  "version": "3.11.0",
-  "build": 34,
-  "swVersion": "siadmin-bi-smp-v34",
+  "version": "3.12.0",
+  "build": 35,
+  "swVersion": "siadmin-bi-smp-v35",
   "releasedAt": "2027-01-02",
-  "notes": "Impor massal Leger e-Rapor (.xlsx) dengan deteksi tuntas/remedial lintas kelas, cetak massal Piagam Penghargaan Literasi GLS & Mading Terbaik (A4 Landscape), serta Kalkulator Target JP Semester & Kalender Efektif Libur Nasional.",
+  "notes": "Generator Soal Uraian/HOTS AKM + Rubrik Penskoran Otomatis (PDF, Word & Excel), Kartu Hadir / Absensi Kelas Bulanan 1–31 Landscape PDF & Excel, serta Papan Rekap Tugas & Tagihan LKPD dengan filter belum tuntas + kirim pengingat WhatsApp.",
   "history": [
+    {
+      "version": "3.12.0",
+      "build": 35,
+      "date": "2027-01-02",
+      "notes": "Generator Soal Uraian / HOTS + Kunci Rubrik Otomatis (PDF, .doc, .xlsx) dari 18 Modul Ajar, Mode Cetak Kartu Hadir / Absensi Bulanan 1–31 Landscape PDF & Excel di tab Presensi, serta Papan Rekap Tugas & Tagihan LKPD berfilter Belum Tuntas + Kirim WA Pengingat."
+    },
     {
       "version": "3.11.0",
       "build": 34,

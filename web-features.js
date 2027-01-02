@@ -510,17 +510,105 @@
   }
 
   function openTasksModal() {
-    openSimpleListModal({
-      key: "tasks",
-      title: "Daftar Cek Kelengkapan Tugas",
-      fields: [
-        { name: "taskTitle", label: "Nama Tugas / LKPD / Proyek", req: true },
-        { name: "studentName", label: "Nama Siswa & Rombel", req: true },
-        { name: "status", label: "Status (Tuntas / Belum / Remedi)", ph: "Tuntas" }
-      ],
-      rowTitle: (x) => `${x.studentName} — ${x.taskTitle}`,
-      rowSub: (x) => `Status: ${x.status || "Tuntas"} • ${x.date}`
-    });
+    const bridge = B();
+    const st = bridge.getState();
+    let filterStatus = "SEMUA"; // SEMUA | BELUM | TUNTAS
+
+    const render = (m) => {
+      const list = Array.isArray(extra.tasks) ? extra.tasks : [];
+      const isIncomplete = (x) => /belum|remedi|kurang|pending/i.test(String(x.status || ""));
+      const filtered = list.filter((x) => filterStatus === "SEMUA" || (filterStatus === "BELUM" ? isIncomplete(x) : !isIncomplete(x)));
+      const belumCount = list.filter(isIncomplete).length;
+
+      m.innerHTML = `
+        <h3>Papan Rekap Tugas &amp; Tagihan LKPD</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Pantau status tugas/LKPD siswa, filter tagihan belum tuntas (${belumCount}), dan kirim pengingat via WhatsApp.</p>
+        <form id="tk-form" class="form-grid" style="margin-bottom:8px;">
+          <div class="form-grid cols-2">
+            <label class="field">Nama Tugas / LKPD<input name="taskTitle" required placeholder="cth. LKPD Bab 1 Teks Deskripsi" /></label>
+            <label class="field">Siswa &amp; Rombel<input name="studentName" required placeholder="cth. Ahmad Fajar (VII-A)" /></label>
+          </div>
+          <div class="form-grid cols-2">
+            <label class="field">Status
+              <select name="status">
+                <option value="Belum Tuntas">Belum Tuntas</option>
+                <option value="Remedi">Perlu Remedi</option>
+                <option value="Tuntas">Tuntas</option>
+              </select>
+            </label>
+            <div style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn-primary btn-sm" style="width:100%;">+ Catat Tugas</button></div>
+          </div>
+        </form>
+        <div class="h-scroll" style="margin-bottom:8px;">
+          <button type="button" class="chip ${filterStatus === "SEMUA" ? "active" : ""}" data-tk-f="SEMUA">Semua (${list.length})</button>
+          <button type="button" class="chip ${filterStatus === "BELUM" ? "active" : ""}" data-tk-f="BELUM">Belum Tuntas / Remedi (${belumCount})</button>
+          <button type="button" class="chip ${filterStatus === "TUNTAS" ? "active" : ""}" data-tk-f="TUNTAS">Tuntas (${list.length - belumCount})</button>
+        </div>
+        <div class="item-list" style="max-height:36vh;overflow-y:auto;">
+          ${filtered.map((it) => {
+            const inc = isIncomplete(it);
+            return `<div class="item-card">
+              <div class="card-row">
+                <strong>${esc(it.studentName)} — ${esc(it.taskTitle)}</strong>
+                <span class="badge ${inc ? "badge-danger" : "badge-ready"}">${esc(it.status || "Tuntas")}</span>
+              </div>
+              <p style="font-size:0.74rem;color:var(--text-muted);">Dicatat: ${esc(it.date || "-")}</p>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+                <button type="button" class="btn btn-outline btn-sm" data-tk-tog="${esc(it.id)}">${inc ? "✓ Tandai Tuntas" : "Tandai Belum"}</button>
+                ${inc ? `<button type="button" class="btn btn-primary btn-sm" data-tk-wa="${esc(it.id)}" style="background:#16a34a;border-color:#16a34a;color:#fff;">Kirim WA Pengingat</button>` : ""}
+                <button type="button" class="btn btn-danger btn-sm" data-tk-del="${esc(it.id)}">Hapus</button>
+              </div>
+            </div>`;
+          }).join("") || `<div class="empty-state"><p>Tidak ada catatan tugas pada filter ini.</p></div>`}
+        </div>
+        <div class="card-row">
+          <button type="button" class="btn btn-outline btn-sm" id="tk-close">Tutup</button>
+          <button type="button" class="btn btn-primary btn-sm" id="tk-print">Cetak Tagihan Tugas PDF</button>
+        </div>`;
+
+      m.querySelector("#tk-close").addEventListener("click", bridge.closeModal);
+      m.querySelectorAll("[data-tk-f]").forEach((b) => b.addEventListener("click", () => { filterStatus = b.dataset.tkF; render(m); }));
+      m.querySelector("#tk-form").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        extra.tasks.unshift({
+          id: uid("tasks"),
+          date: new Date().toISOString().slice(0, 10),
+          taskTitle: String(fd.get("taskTitle") || "").trim(),
+          studentName: String(fd.get("studentName") || "").trim(),
+          status: String(fd.get("status") || "Belum Tuntas")
+        });
+        saveExtra(extra); bridge.toast("Catatan tugas disimpan."); render(m);
+      });
+      m.querySelectorAll("[data-tk-tog]").forEach((b) => b.addEventListener("click", () => {
+        const it = extra.tasks.find((x) => x.id === b.dataset.tkTog);
+        if (it) it.status = isIncomplete(it) ? "Tuntas" : "Belum Tuntas";
+        saveExtra(extra); render(m);
+      }));
+      m.querySelectorAll("[data-tk-del]").forEach((b) => b.addEventListener("click", () => {
+        extra.tasks = extra.tasks.filter((x) => x.id !== b.dataset.tkDel);
+        saveExtra(extra); render(m);
+      }));
+      m.querySelectorAll("[data-tk-wa]").forEach((b) => b.addEventListener("click", () => {
+        const it = extra.tasks.find((x) => x.id === b.dataset.tkWa);
+        if (!it) return;
+        const p = st.profile;
+        const raw = window.prompt(`Nomor WA Siswa / Wali (${it.studentName}) format +628... (kosongkan untuk pilih di WA):`, "");
+        if (raw === null) return;
+        const digits = String(raw || "").replace(/[^0-9]/g, "");
+        const waNum = digits.startsWith("0") ? "62" + digits.slice(1) : digits;
+        const msg = `Assalamualaikum Wr. Wb.\nPengingat tugas Bahasa Indonesia (${p.schoolName}):\n\n• Siswa: *${it.studentName}*\n• Tugas/LKPD: *${it.taskTitle}*\n• Status: *${it.status}*\n\nMohon segera menyelesaikan & mengumpulkan pada pertemuan berikutnya. Terima kasih.\n— ${p.teacherName}`;
+        window.open(waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+      }));
+      m.querySelector("#tk-print").addEventListener("click", () => {
+        const trs = filtered.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.studentName)}</td><td>${esc(it.taskTitle)}</td><td><strong>${esc(it.status)}</strong></td><td>${esc(it.date)}</td></tr>`).join("") || `<tr><td colspan="5">Kosong</td></tr>`;
+        bridge.print(
+          `REKAP TUGAS & TAGIHAN LKPD (${filterStatus})`,
+          `<table class="print-table"><thead><tr><th>No</th><th>Siswa &amp; Rombel</th><th>Nama Tugas / LKPD</th><th>Status</th><th>Tanggal</th></tr></thead><tbody>${trs}</tbody></table>`
+        );
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
   }
 
   function openExamCardsModal() {
@@ -1639,6 +1727,7 @@
             <button type="button" class="btn btn-outline btn-sm" id="qb-word-ab" style="color:#93C5FD;border-color:#93C5FD;">Unduh Word (.doc) A/B + Kisi-Kisi</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-kisi">Buat Kisi-Kisi PDF/Excel</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-kartu" style="color:#FDE68A;border-color:#F59E0B;">Kartu Soal ANBK (PDF/Word)</button>
+            <button type="button" class="btn btn-outline btn-sm" id="qb-hots" style="color:#F9A8D4;border-color:#EC4899;">Uraian HOTS + Rubrik</button>
             <button type="button" class="btn btn-outline btn-sm" id="qb-send-ljk" style="color:#7FD1AE;border-color:#7FD1AE;">Kirim Kunci ke Scan LJK</button>
           </div>`;
       }
@@ -1741,6 +1830,8 @@
         if (kisiBtn) kisiBtn.addEventListener("click", () => openKisiKisiModal(grade, modCode));
         const kartuBtn = m.querySelector("#qb-kartu");
         if (kartuBtn) kartuBtn.addEventListener("click", () => openKartuSoalModal(grade, modCode));
+        const hotsBtn = m.querySelector("#qb-hots");
+        if (hotsBtn) hotsBtn.addEventListener("click", () => openHotsEssayModal(grade, modCode));
         const wordBtn = m.querySelector("#qb-word-ab");
         if (wordBtn) wordBtn.addEventListener("click", () => {
           if (!pgList.length && !esList.length) { bridge.toast("Tidak ada soal pada filter ini."); return; }
@@ -3351,9 +3442,199 @@
     bridge.openModal(`<div></div>`, render, { wide: true });
   }
 
+  /* ==================== 8Q. GENERATOR SOAL URAIAN / HOTS + RUBRIK OTOMATIS ==================== */
+  function openHotsEssayModal(defaultGrade, defaultCode) {
+    const bridge = B();
+    const st = bridge.getState();
+    const qb = (window.SIADMIN_DEEP_LEARNING && window.SIADMIN_DEEP_LEARNING.questionBank) || { pg: [], esai: [] };
+    let grade = Number(defaultGrade || st.selectedGrade || 7);
+    let modCode = defaultCode || "SEMUA";
+
+    const buildHotsRows = () => {
+      const list = (qb.esai || []).filter((e) => Number(e.grade) === grade && (modCode === "SEMUA" || e.code === modCode));
+      return list.map((e, idx) => {
+        const modDoc = (st.devices || []).find((d) => d.code === e.code);
+        const excerpt = String(modDoc?.notes || modDoc?.bab || e.bab).slice(0, 120);
+        return {
+          no: idx + 1,
+          code: e.code,
+          bab: e.bab,
+          q: e.q,
+          stimulus: `Konteks ${e.bab}: ${excerpt}`,
+          rubrik: "Skor 4: Gagasan kritis & bukti tekstual sangat lengkap sesuai EYD V; Skor 3: Tepat & runtut; Skor 2: Cukup relevan; Skor 1: Perlu bimbingan."
+        };
+      });
+    };
+
+    const render = (m) => {
+      const modCodes = ["SEMUA", ...new Set((qb.esai || []).filter((x) => Number(x.grade) === grade).map((x) => x.code))];
+      const rows = buildHotsRows();
+      m.innerHTML = `
+        <h3>Generator Soal Uraian / HOTS + Kunci Rubrik (Kelas ${grade})</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">33 Soal Esai/Uraian HOTS nyata dari 18 Modul Ajar lengkap stimulus teks &amp; rubrik penskoran AKM/ANBK.</p>
+        <div class="form-grid cols-2">
+          <label class="field">Kelas
+            <select id="ho-grade">${[7, 8, 9].map((g) => `<option value="${g}" ${grade === g ? "selected" : ""}>Kelas ${g}</option>`).join("")}</select>
+          </label>
+          <label class="field">Modul / Bab
+            <select id="ho-mod">${modCodes.map((c) => `<option value="${esc(c)}" ${modCode === c ? "selected" : ""}>${c === "SEMUA" ? "Semua Bab (" + rows.length + " Soal)" : c}</option>`).join("")}</select>
+          </label>
+        </div>
+        <div class="item-list" style="max-height:42vh;">
+          ${rows.map((r) => `
+            <div class="item-card">
+              <div class="card-row"><span class="badge">${esc(r.code)} • HOTS #${r.no}</span><span class="badge badge-ready">L3 Penalaran</span></div>
+              <p style="font-size:0.74rem;color:var(--text-muted);"><em>${esc(r.stimulus)}</em></p>
+              <strong style="font-size:0.82rem;">${esc(r.q)}</strong>
+              <p style="font-size:0.73rem;margin-top:4px;color:#7FD1AE;"><strong>Rubrik:</strong> ${esc(r.rubrik)}</p>
+            </div>`).join("") || `<div class="empty-state"><p>Tidak ada soal esai pada filter ini.</p></div>`}
+        </div>
+        <div class="card-row" style="flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="ho-close">Tutup</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="ho-xlsx">Ekspor Excel (.xlsx)</button>
+            <button type="button" class="btn btn-outline btn-sm" id="ho-doc">Unduh Word (.doc)</button>
+            <button type="button" class="btn btn-primary btn-sm" id="ho-print">Cetak HOTS + Rubrik PDF</button>
+          </div>
+        </div>`;
+
+      m.querySelector("#ho-grade").addEventListener("change", (ev) => { grade = Number(ev.target.value); modCode = "SEMUA"; render(m); });
+      m.querySelector("#ho-mod").addEventListener("change", (ev) => { modCode = ev.target.value; render(m); });
+      m.querySelector("#ho-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#ho-print").addEventListener("click", () => {
+        const trs = rows.map((r) => `<tr><td>${r.no}</td><td>${esc(r.code)}</td><td><em>${esc(r.stimulus)}</em><br><strong>${esc(r.q)}</strong></td><td style="font-size:10px;">${esc(r.rubrik)}</td></tr>`).join("");
+        bridge.print(
+          `SOAL URAIAN / HOTS AKM & RUBRIK PENSKORAN — KELAS ${grade} (${modCode})`,
+          `<table class="print-table"><thead><tr><th>No</th><th>Modul</th><th>Stimulus &amp; Pertanyaan HOTS</th><th>Pedoman / Rubrik Penskoran</th></tr></thead><tbody>${trs}</tbody></table>`
+        );
+      });
+      m.querySelector("#ho-doc").addEventListener("click", () => {
+        const p = st.profile;
+        const yr = new Date().getFullYear();
+        const trs = rows.map((r) => `<tr><td>${r.no}</td><td>${esc(r.code)}</td><td><em>${esc(r.stimulus)}</em><br><strong>${esc(r.q)}</strong></td><td>${esc(r.rubrik)}</td></tr>`).join("");
+        const docHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:'Times New Roman',serif;font-size:11pt;margin:1.2cm;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #334155;padding:5px 7px;vertical-align:top;text-align:left;}th{background:#f1f5f9;}</style></head><body>` +
+          `<h3>SOAL URAIAN HOTS &amp; RUBRIK PENSKORAN — KELAS ${grade} (${esc(p.schoolName)})</h3>` +
+          `<table><thead><tr><th>No</th><th>Modul</th><th>Stimulus &amp; Soal HOTS</th><th>Rubrik Skor 1–4</th></tr></thead><tbody>${trs}</tbody></table>` +
+          `<p style="margin-top:12px;font-size:9pt;color:#475569;">${bridge.appName} by ${bridge.developer} @${yr} • v${bridge.version} • Waktu Unduh: ${bridge.nowStampId()}</p></body></html>`;
+        const blob = new Blob(["\ufeff" + docHtml], { type: "application/msword" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Soal_Uraian_HOTS_Kls${grade}_${modCode}.doc`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        bridge.toast(`Word (.doc) Soal HOTS Kelas ${grade} diunduh.`);
+      });
+      m.querySelector("#ho-xlsx").addEventListener("click", async () => {
+        await bridge.loadScriptOnce("lib/xlsx.full.min.js");
+        const XLSX = window.XLSX;
+        if (!XLSX) return;
+        const aoa = [
+          [`BANK SOAL URAIAN / HOTS BAHASA INDONESIA KELAS ${grade} (${modCode})`],
+          [`${st.profile.schoolName} • TP ${st.profile.academicYear}`],
+          [],
+          ["No", "Kode Modul", "Bab", "Stimulus", "Pertanyaan Uraian HOTS", "Rubrik Penskoran"],
+          ...rows.map((r) => [r.no, r.code, r.bab, r.stimulus, r.q, r.rubrik]),
+          [],
+          [`SiAdmin BI SMP by Ilyas Auliya Alqarany @${new Date().getFullYear()} • v${bridge.version}`, "", "", "", "", `Waktu Unduh: ${bridge.nowStampId()}`]
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), `HOTS Kls ${grade}`);
+        XLSX.writeFile(wb, `Soal_Uraian_HOTS_Kls${grade}_${modCode}.xlsx`);
+        bridge.toast("Excel Soal Uraian HOTS diunduh.");
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
+  /* ==================== 8R. KARTU ABSENSI KELAS BULANAN 1–31 (PDF & EXCEL) ==================== */
+  function openMonthlyAttendanceSheetModal() {
+    const bridge = B();
+    const st = bridge.getState();
+    const groups = ["SEMUA", ...new Set((st.students || []).map((s) => s.classGroup).filter(Boolean)).values()];
+    let selGrp = "SEMUA";
+    let selMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
+
+    const render = (m) => {
+      const students = (st.students || []).filter((s) => selGrp === "SEMUA" || s.classGroup === selGrp);
+      const days = Array.from({ length: 31 }, (_, i) => i + 1);
+      const rows = students.map((s, idx) => {
+        let H = 0, S = 0, I = 0, A = 0;
+        const cols = days.map((d) => {
+          const iso = `${selMonth}-${String(d).padStart(2, "0")}`;
+          const code = (st.attendance && st.attendance[iso] && st.attendance[iso][s.id]) || "";
+          if (code === "H") H++; else if (code === "S") S++; else if (code === "I") I++; else if (code === "A") A++;
+          return code;
+        });
+        return { no: idx + 1, stu: s, cols, H, S, I, A };
+      });
+
+      m.innerHTML = `
+        <h3>Kartu Hadir / Absensi Kelas Bulanan (Tgl 1–31)</h3>
+        <p style="font-size:0.76rem;color:var(--text-muted);">Cetak daftar hadir bulanan siap tempel kelas (Landscape A4) atau unduh rekap 31 hari dalam format Excel.</p>
+        <div class="form-grid cols-2">
+          <label class="field">Filter Rombel
+            <select id="att-m-grp">${groups.map((g) => `<option value="${esc(g)}" ${selGrp === g ? "selected" : ""}>${esc(g)}</option>`).join("")}</select>
+          </label>
+          <label class="field">Bulan &amp; Tahun
+            <input type="month" id="att-m-ym" value="${esc(selMonth)}" />
+          </label>
+        </div>
+        <div class="dl-table-wrap" style="max-height:38vh;">
+          <table class="dl-table">
+            <thead><tr><th>No</th><th>Nama Siswa</th><th>Rombel</th><th>H</th><th>S</th><th>I</th><th>A</th></tr></thead>
+            <tbody>
+              ${rows.map((r) => `<tr><td>${r.no}</td><td><strong>${esc(r.stu.name)}</strong></td><td>${esc(r.stu.classGroup)}</td><td>${r.H}</td><td>${r.S}</td><td>${r.I}</td><td>${r.A}</td></tr>`).join("") || `<tr><td colspan="7">Tidak ada siswa.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+        <div class="card-row" style="flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="att-m-close">Tutup</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="att-m-xlsx">Ekspor Excel 1–31 (.xlsx)</button>
+            <button type="button" class="btn btn-primary btn-sm" id="att-m-print">Cetak Kartu Hadir 1–31 PDF</button>
+          </div>
+        </div>`;
+
+      m.querySelector("#att-m-grp").addEventListener("change", (ev) => { selGrp = ev.target.value; render(m); });
+      m.querySelector("#att-m-ym").addEventListener("change", (ev) => { selMonth = ev.target.value || selMonth; render(m); });
+      m.querySelector("#att-m-close").addEventListener("click", bridge.closeModal);
+      m.querySelector("#att-m-print").addEventListener("click", () => {
+        const hdrDays = days.map((d) => `<th style="font-size:8px;padding:2px;text-align:center;">${d}</th>`).join("");
+        const trs = rows.map((r) => `<tr><td>${r.no}</td><td style="white-space:nowrap;">${esc(r.stu.name)}</td>${r.cols.map((c) => `<td style="font-size:8px;padding:2px;text-align:center;">${esc(c)}</td>`).join("")}<td style="text-align:center;">${r.H}</td><td style="text-align:center;">${r.S}</td><td style="text-align:center;">${r.I}</td><td style="text-align:center;">${r.A}</td></tr>`).join("");
+        bridge.print(
+          `DAFTAR HADIR SISWA BULANAN (${selMonth}) — ROMBEL ${selGrp}`,
+          `<table class="print-table"><thead><tr><th>No</th><th>Nama Siswa</th>${hdrDays}<th>H</th><th>S</th><th>I</th><th>A</th></tr></thead><tbody>${trs}</tbody></table>`,
+          true
+        );
+      });
+      m.querySelector("#att-m-xlsx").addEventListener("click", async () => {
+        await bridge.loadScriptOnce("lib/xlsx.full.min.js");
+        const XLSX = window.XLSX;
+        if (!XLSX) return;
+        const aoa = [
+          [`DAFTAR HADIR BULANAN (${selMonth}) — ROMBEL ${selGrp}`],
+          [st.profile.schoolName + " • TP " + st.profile.academicYear],
+          [],
+          ["No", "NISN", "Nama Siswa", "Rombel", ...days.map((d) => String(d)), "H", "S", "I", "A"],
+          ...rows.map((r) => [r.no, r.stu.nisn || "", r.stu.name, r.stu.classGroup, ...r.cols, r.H, r.S, r.I, r.A]),
+          [],
+          [`SiAdmin BI SMP by Ilyas Auliya Alqarany @${new Date().getFullYear()} • v${bridge.version}`, "", "", "", `Waktu Unduh: ${bridge.nowStampId()}`]
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), `Absensi ${selMonth}`);
+        XLSX.writeFile(wb, `Absensi_Bulanan_${selMonth}_${selGrp}.xlsx`);
+        bridge.toast(`Excel Absensi 1–31 (${selMonth}) diunduh.`);
+      });
+    };
+    bridge.openModal(`<div></div>`, render, { wide: true });
+  }
+
   function openAllToolsModal() {
     const bridge = B();
     const tools = [
+      ["hots_essay", "Generator Soal Uraian / HOTS + Rubrik", "33 soal esai AKM dari 18 Modul + rubrik skor 1–4 (PDF, Word & Excel)"],
+      ["att_sheet", "Kartu Hadir / Absensi Bulanan 1–31 (PDF & Excel)", "Daftar hadir bulanan Landscape siap tempel kelas per rombel"],
       ["import_leger", "Impor Massal Leger e-Rapor (.xlsx)", "Tinjau tuntas/remedial lintas kelas & impor nilai + deskripsi"],
       ["literacy_cert", "Piagam Literasi GLS & Mading Terbaik (PDF)", "Cetak massal piagam A4 Landscape bernomor urut untuk pembaca/penulis terbaik"],
       ["dapodik_csv", "Ekspor CSV Siap Dapodik & e-Rapor", "Unduh CSV Nilai, Deskripsi e-Rapor & Rekap Presensi H/S/I/A ber-NISN"],
@@ -3412,7 +3693,9 @@
   function runTool(key) {
     const bridge = B();
     if (!bridge) return;
-    if (key === "import_leger") openImportExcelModal("leger");
+    if (key === "hots_essay") openHotsEssayModal();
+    else if (key === "att_sheet") openMonthlyAttendanceSheetModal();
+    else if (key === "import_leger") openImportExcelModal("leger");
     else if (key === "literacy_cert") openLiteracyCertBatchModal();
     else if (key === "dapodik_csv") openDapodikEraporCsvModal();
     else if (key === "slide_focus") openPresentationModeModal();
@@ -3487,6 +3770,8 @@
         { kw: ["presentasi", "lcd", "slide", "focus"], t: "Perintah Cepat: Mode Presentasi Mengajar LCD", s: "Tampilan slide 18 Modul proyektor kelas + timer 5/15 menit", go: () => openPresentationModeModal() },
         { kw: ["leger", "e-rapor impor", "nilai massal"], t: "Perintah Cepat: Impor Massal Leger e-Rapor (.xlsx)", s: "Tinjau tuntas/remedial lintas kelas dari leger Excel", go: () => openImportExcelModal("leger") },
         { kw: ["piagam literasi", "sertifikat gls", "mading terbaik"], t: "Perintah Cepat: Piagam Literasi GLS & Mading PDF", s: "Cetak massal piagam A4 Landscape pembaca/penulis terbaik", go: openLiteracyCertBatchModal },
+        { kw: ["hots", "uraian", "esai", "akm"], t: "Perintah Cepat: Soal Uraian HOTS + Rubrik Otomatis", s: "33 soal esai dari 18 Modul lengkap rubrik PDF/Word/Excel", go: () => openHotsEssayModal() },
+        { kw: ["absensi bulanan", "1-31", "kartu hadir"], t: "Perintah Cepat: Kartu Hadir Bulanan 1–31 (PDF/Excel)", s: "Rekap presensi 31 hari Landscape per rombel", go: openMonthlyAttendanceSheetModal },
         { kw: ["impor excel", "import excel", "rombel"], t: "Perintah Cepat: Impor Massal Excel (.xlsx)", s: "Tarik daftar siswa atau nilai langsung dari file Excel", go: () => openImportExcelModal("students") },
         { kw: ["soal", "bank soal", "paket a", "paket b", "ulangan"], t: "Perintah Cepat: Ekstraktor Bank Soal 18 Modul", s: "72 PG & 33 Esai nyata Kelas VII–IX + kirim kunci LJK", go: () => openModulQuestionBankModal() },
         { kw: ["excel", "xlsx"], t: "Perintah Cepat: Ekspor Excel Multi-Sheet (.xlsx)", s: "Unduh seluruh perangkat, jurnal, nilai & agenda", go: exportAllExcelXlsx },
@@ -3549,6 +3834,8 @@
     openPresentationModeModal,
     downloadExcelImportTemplate,
     openLiteracyCertBatchModal,
+    openHotsEssayModal,
+    openMonthlyAttendanceSheetModal,
     launchConfetti,
     openSummaryCardModal,
     openModulQuestionBankModal,

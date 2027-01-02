@@ -9,8 +9,8 @@
 
   const APP_NAME = "SiAdmin BI SMP";
   const DEVELOPER = "Ilyas Auliya Alqarany";
-  const VERSION = "3.11.0";
-  const BUILD_NUMBER = "34";
+  const VERSION = "3.12.0";
+  const BUILD_NUMBER = "35";
   const STORE_KEY = "siadmin_bi_smp_web_state_v18";
   const DISMISS_KEY = "siadmin_dismissed_build";
   const TOOLTIP_PREF_KEY = "siadmin_tooltips_enabled";
@@ -417,12 +417,12 @@
           <p>Panggung <strong>Parade Foto &amp; Sinar Mitra</strong> tampil di bagian paling atas Beranda &amp; Halaman Awal. Gunakan bilah navigasi bawah untuk berpindah cepat antara <strong>Beranda</strong>, <strong>Jurnal</strong>, <strong>Nilai</strong>, <strong>Scan LJK</strong>, dan <strong>Lainnya</strong> (pusat <strong>33 Perangkat Deep Learning</strong> &amp; Pengaturan).</p>
         </div>
         <div class="item-card">
-          <strong>2. Ekstraktor Bank Soal, Timer Proktor, Kartu Soal, Word A/B &amp; Slide LCD</strong>
-          <p>Di <strong>Modul Ajar</strong>, klik <em>Mode Presentasi LCD</em> untuk proyektor kelas. Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), jalankan kuis ber-<em>Timer Proktor (10/15/30m)</em> dengan auto-kumpul, cetak <em>Paket A/B</em>, unduh <em>Word (.doc)</em>, <em>Kisi-Kisi</em>, <em>Kartu Soal ANBK</em>, atau <em>Kirim Kunci ke LJK</em>.</p>
+          <strong>2. Ekstraktor Bank Soal, Soal HOTS + Rubrik, Timer Proktor &amp; Slide LCD</strong>
+          <p>Di <strong>Modul Ajar</strong>, klik <em>Mode Presentasi LCD</em> untuk proyektor kelas. Di <strong>Bank Soal Modul</strong> (72 PG + 33 Esai), buka <em>Uraian HOTS + Rubrik</em>, jalankan kuis ber-<em>Timer Proktor</em>, cetak <em>Paket A/B</em>, unduh <em>Word (.doc)</em>, <em>Kisi-Kisi</em>, <em>Kartu Soal ANBK</em>, atau <em>Kirim Kunci ke LJK</em>.</p>
         </div>
         <div class="item-card">
-          <strong>3. Leger e-Rapor, Piagam GLS/Mading &amp; Kalkulator Target JP Efektif</strong>
-          <p>Di tab <strong>Nilai</strong>, impor massal nilai/deskripsi lewat <em>Leger e-Rapor (.xlsx)</em>, unduh <em>Template Dapodik</em>, nilai praktik via <em>Rubrik Keterampilan</em>, dan cetak <em>Portofolio Kokurikuler</em>. Dari Beranda, buka <em>Progres JP</em> untuk <strong>Kalkulator Target JP Semester &amp; Hari Efektif</strong> serta <em>Piagam Literasi GLS/Mading PDF</em>.</p>
+          <strong>3. Absensi Bulanan 1–31, Papan Tugas WA, Leger e-Rapor &amp; Target JP Efektif</strong>
+          <p>Di tab <strong>Nilai → Presensi</strong>, cetak <em>Absensi 1–31 (PDF/Excel)</em>. Di <strong>Semua Alat → Daftar Tugas</strong>, filter tagihan belum tuntas &amp; <em>Kirim WA Pengingat</em>. Tersedia pula <em>Leger e-Rapor (.xlsx)</em>, <em>Piagam GLS/Mading A4</em>, dan <em>Kalkulator Target JP Efektif</em>.</p>
         </div>
         <div class="item-card">
           <strong>4. Pengingat JadwalPro Harian, Jurnal → Promes &amp; Snapshot `.zip`</strong>
@@ -1945,7 +1945,8 @@
             <label class="field">Tanggal Presensi<input type="date" id="att-date" value="${esc(key)}" /></label>
             <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
               ${isPublicMode ? "" : `<button type="button" class="btn btn-primary btn-sm" id="btn-all-h">Semua Hadir</button>`}
-              <button type="button" class="btn btn-outline btn-sm" id="btn-print-att">Cetak PDF</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-att-monthly">Absensi 1–31 (PDF/Excel)</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-print-att">Cetak Harian</button>
             </div>
           </div>
         </div>
@@ -1975,6 +1976,11 @@
         saveState(); renderNilaiPresensi(body);
       }));
     }
+    body.querySelector("#btn-att-monthly").addEventListener("click", () => {
+      if (window.SiAdminFeatures && window.SiAdminFeatures.openMonthlyAttendanceSheetModal) {
+        window.SiAdminFeatures.openMonthlyAttendanceSheetModal();
+      }
+    });
     body.querySelector("#btn-print-att").addEventListener("click", () => {
       const dm = state.attendance[key] || {};
       const rows = state.students.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}</td><td>${esc(s.classGroup)}</td><td>${esc(dm[s.id] || "H")}</td></tr>`).join("");
